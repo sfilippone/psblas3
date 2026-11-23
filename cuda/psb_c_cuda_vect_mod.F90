@@ -1072,10 +1072,10 @@ contains
     complex(psb_spk_), intent(in)           :: y(:)
     integer(psb_ipk_), intent(in)        :: n
     complex(psb_spk_)                :: res
-    complex(psb_spk_), external      :: cdot
-    
+    complex(psb_spk_), external      :: cdotc
+
     if (x%is_dev()) call x%sync()
-    res = cdot(n,y,1,x%v,1)
+    res = cdotc(n,y,1,x%v,1)
 
   end function c_cuda_dot_a
     
