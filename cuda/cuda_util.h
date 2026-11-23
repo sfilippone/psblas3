@@ -122,6 +122,7 @@ void psi_c_cuda_comm_buf_free(void);
 double psi_c_cuda_ipc_warmup(int);
 int psi_c_cuda_comm_buf_reserve(size_t);
 int psi_c_cuda_halo_warmup_mode(int);
+void psi_c_cuda_reset(void);
 void freeDouble(void *);
 
 int allocateFloatComplex(void **, int);

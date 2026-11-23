@@ -119,6 +119,12 @@ module psb_cuda_env_mod
     end subroutine psb_cuda_innerReset
   end interface
 
+  interface
+    ! Device reset, after MPI_Finalize if MPI has handled device buffers
+    subroutine psi_c_cuda_reset() bind(c,name='psi_c_cuda_reset')
+    end subroutine psi_c_cuda_reset
+  end interface
+
   interface 
     subroutine psb_cuda_innerClose() &
          & bind(c,name='gpuClose')
@@ -448,7 +454,7 @@ Contains
     call psi_c_cuda_comm_buf_free()
     res =  closeFcusparse()
     call psb_cuda_innerClose()
-    call psb_cuda_innerReset()
+    call psi_c_cuda_reset()
   end subroutine psb_cuda_exit
 
   function psb_cuda_DeviceHasUVA() result(res)

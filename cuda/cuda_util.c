@@ -1010,6 +1010,56 @@ double etime()
  */
 #define PSB_AWARE_TEST_N 16384
 
+/* Set when device buffers have been handed to MPI (self test attempted) */
+static int psb_mpi_saw_device = 0;
+
+/*
+ * Device reset at psb_cuda_exit. When MPI has handled device buffers, the
+ * CUDA-aware transports (UCX cuda_copy/cuda_ipc) own streams and events in
+ * the primary context of the device and destroy them in MPI_Finalize:
+ * resetting the device before that makes every one of those calls fail
+ * ("context is destroyed" warnings). All PSBLAS resources are released by
+ * psb_cuda_exit before this call; only the destruction of the context is
+ * moved after MPI_Finalize (atexit) when MPI is still active. Otherwise
+ * (host-buffer exchange, or MPI already finalized) the reset is immediate,
+ * as before.
+ */
+static int psb_reset_verbose(void)
+{
+  const char *ev = getenv("PSB_CUDA_COMM_BUF_VERBOSE");
+  return (ev != NULL && atoi(ev) > 0);
+}
+
+static void psb_cuda_deferred_reset(void)
+{
+  cudaError_t err = cudaDeviceReset();
+  /* At process exit the runtime may already be unloading: nothing to do */
+  if (psb_reset_verbose())
+    fprintf(stderr, "PSBLAS CUDA: device reset after MPI_Finalize: %s\n",
+            cudaGetErrorString(err));
+}
+
+void psi_c_cuda_reset(void)
+{
+  static int registered = 0;
+  int init = 0, fin = 0;
+
+  if (psb_mpi_saw_device) {
+    MPI_Initialized(&init);
+    if (init) MPI_Finalized(&fin);
+    if (init && !fin) {
+      cudaDeviceSynchronize();
+      if (!registered) registered = (atexit(psb_cuda_deferred_reset) == 0);
+      if (registered) {
+        if (psb_reset_verbose())
+          fprintf(stderr, "PSBLAS CUDA: device reset deferred after MPI_Finalize\n");
+        return;
+      }
+    }
+  }
+  cudaReset();
+}
+
 int psi_c_cuda_aware_selftest(int want, int fcomm)
 {
   MPI_Comm comm, ucomm = MPI_Comm_f2c((MPI_Fint) fcomm);
@@ -1022,6 +1072,8 @@ int psi_c_cuda_aware_selftest(int want, int fcomm)
   MPI_Comm_set_errhandler(comm, MPI_ERRORS_RETURN);
   if (MPI_Allreduce(&want, &allwant, 1, MPI_INT, MPI_MIN, comm) != MPI_SUCCESS) allwant = 0;
   if (!allwant) { MPI_Comm_free(&comm); return 0; }
+  /* From here on MPI (UCX) handles device memory: see psi_c_cuda_reset */
+  psb_mpi_saw_device = 1;
   MPI_Comm_rank(comm, &rank);
   MPI_Comm_size(comm, &np);
   right = (rank + 1) % np;
