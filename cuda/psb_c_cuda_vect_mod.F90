@@ -95,10 +95,11 @@ module psb_c_cuda_vect_mod
     procedure, pass(x) :: free_buffer  => c_cuda_free_buffer
     procedure, pass(x) :: maybe_free_buffer  => c_cuda_maybe_free_buffer
     procedure, pass(x) :: dev_comm      => c_cuda_dev_comm
-    procedure, pass(x) :: dev_comm_buf  => c_cuda_dev_comm_buf
+    procedure, pass(x) :: comm_buf_ptr  => c_cuda_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy => c_cuda_comm_buf_copy
     procedure, pass(x) :: dev_comm_begin => c_cuda_dev_comm_begin
     procedure, pass(x) :: dev_comm_end   => c_cuda_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => c_cuda_dev_comm_reserve
     procedure, pass(x) :: dot_v    => c_cuda_dot_v
     procedure, pass(x) :: dot_a    => c_cuda_dot_a
     procedure, pass(y) :: axpby_v  => c_cuda_axpby_v
@@ -164,17 +165,9 @@ contains
     else
       call psb_realloc(n,x%combuf,info)
     end if
-    if (c_associated(x%dt_buf)) then 
-      if (x%dt_buf_sz < n) then
-        call freeFloatComplex(x%dt_buf)
-        x%dt_buf = c_null_ptr
-        x%dt_buf_sz = 0
-      end if
-    end if
-    if (.not.c_associated(x%dt_buf)) then
-      info       =  allocateFloatComplex(x%dt_buf,n)
-      x%dt_buf_sz = n
-    end if
+    ! DT_BUF (device staging of COMBUF) is allocated lazily by
+    ! c_cuda_dtbuf_need, only on the paths that use it: not needed with
+    ! UVA (pinned COMBUF) nor with the shared device buffer (CUDA-aware MPI)
     if (c_associated(x%i_buf)) then 
       if (x%i_buf_sz < n) then
         call freeInt(x%i_buf)
@@ -207,6 +200,26 @@ contains
     x%combuf_reg = (info == 0)
     if (info /= 0) write(0,*) 'Error from inner_register (combuf) ',info
   end subroutine c_cuda_combuf_pin
+
+  !
+  ! DT_BUF large enough to stage the whole COMBUF (offsets as in COMBUF);
+  ! the previous exchange is complete (device_wait), so it can be replaced.
+  !
+  subroutine c_cuda_dtbuf_need(x,info)
+    implicit none
+    class(psb_c_vect_cuda), intent(inout) :: x
+    integer, intent(out) :: info
+    integer :: n
+    info = 0
+    n = 0
+    if (allocated(x%combuf)) n = size(x%combuf)
+    if (c_associated(x%dt_buf).and.(x%dt_buf_sz >= n)) return
+    if (c_associated(x%dt_buf)) call freeFloatComplex(x%dt_buf)
+    x%dt_buf    = c_null_ptr
+    x%dt_buf_sz = 0
+    info = allocateFloatComplex(x%dt_buf,max(n,1))
+    if (info == 0) x%dt_buf_sz = max(n,1)
+  end subroutine c_cuda_dtbuf_need
 
   subroutine c_cuda_maybe_free_buffer(x,info)
     use psb_realloc_mod
@@ -395,7 +408,8 @@ contains
              & 0, n, i, ii%deviceVect, i,x%dt_c_buf, 1)
 
       else
-        info = igathMultiVecDeviceFloatComplexVecIdx(x%deviceVect,&
+        call c_cuda_dtbuf_need(x,info)
+        if (info == 0) info = igathMultiVecDeviceFloatComplexVecIdx(x%deviceVect,&
              & 0, n, i, ii%deviceVect, i,x%dt_buf, 1)
         if (info == 0) &
              &  info = readFloatComplex(i,x%dt_buf,x%combuf(i:),n,1)
@@ -417,7 +431,8 @@ contains
           info = igathMultiVecDeviceFloatComplex(x%deviceVect,&
                & 0, n, i, x%i_buf, i,x%dc_buf, 1)
         else
-          info = igathMultiVecDeviceFloatComplex(x%deviceVect,&
+          call c_cuda_dtbuf_need(x,info)
+          if (info == 0) info = igathMultiVecDeviceFloatComplex(x%deviceVect,&
                & 0, n, i, x%i_buf, i,x%dt_buf, 1)
           if (info == 0) &
                &  info = readFloatComplex(i,x%dt_buf,x%combuf(i:),n,1)
@@ -459,6 +474,15 @@ contains
     x%dc_buf = c_null_ptr
   end subroutine c_cuda_dev_comm_end
 
+  subroutine c_cuda_dev_comm_reserve(x,hidx,wmode,warm)
+    use psb_cuda_env_mod
+    implicit none
+    class(psb_c_vect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    logical, intent(out) :: wmode, warm
+    call psb_cuda_comm_reserve_halo(hidx,int((2*psb_sizeof_sp),psb_ipk_),wmode,warm)
+  end subroutine c_cuda_dev_comm_reserve
+
   function c_cuda_dev_comm(x) result(res)
     implicit none
     class(psb_c_vect_cuda), intent(in) :: x
@@ -466,12 +490,20 @@ contains
     res = x%dc_on
   end function c_cuda_dev_comm
 
-  function c_cuda_dev_comm_buf(x) result(res)
+  ! Shared device buffer while held (dev_comm_begin/end), else host COMBUF
+  function c_cuda_comm_buf_ptr(x) result(res)
     implicit none
-    class(psb_c_vect_cuda), intent(in) :: x
+    class(psb_c_vect_cuda), intent(in), target :: x
     type(c_ptr) :: res
-    res = x%dc_buf
-  end function c_cuda_dev_comm_buf
+    if (x%dc_on) then
+      res = x%dc_buf
+    else
+      res = c_null_ptr
+      if (allocated(x%combuf)) then
+        if (size(x%combuf) > 0) res = c_loc(x%combuf)
+      end if
+    end if
+  end function c_cuda_comm_buf_ptr
 
   subroutine c_cuda_comm_buf_copy(x,dst,src,n)
     implicit none
@@ -643,8 +675,9 @@ contains
         if (info == 0) info = iscatMultiVecDeviceFloatComplexVecIdx(y%deviceVect,&
              & 0, n, i, ii%deviceVect, i, y%dt_c_buf, 1,beta)
       else 
-        info = writeFloatComplex(i,y%dt_buf,y%combuf(i:),n,1)
-        info = iscatMultiVecDeviceFloatComplexVecIdx(y%deviceVect,&
+        call c_cuda_dtbuf_need(y,info)
+        if (info == 0) info = writeFloatComplex(i,y%dt_buf,y%combuf(i:),n,1)
+        if (info == 0) info = iscatMultiVecDeviceFloatComplexVecIdx(y%deviceVect,&
              & 0, n, i, ii%deviceVect, i, y%dt_buf, 1,beta)
 
       end if
@@ -664,7 +697,8 @@ contains
           info = iscatMultiVecDeviceFloatComplex(y%deviceVect,&
                & 0, n, i, y%i_buf, i, y%dc_buf, 1,beta)
         else
-          info = writeFloatComplex(i,y%dt_buf,y%combuf(i:),n,1)
+          call c_cuda_dtbuf_need(y,info)
+          if (info == 0) info = writeFloatComplex(i,y%dt_buf,y%combuf(i:),n,1)
           if (info == 0) info = iscatMultiVecDeviceFloatComplex(y%deviceVect,&
                & 0, n, i, y%i_buf, i, y%dt_buf, 1,beta)
         end if

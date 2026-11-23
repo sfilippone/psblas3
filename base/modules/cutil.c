@@ -34,7 +34,7 @@ static char *psi_c_elem_ptr(void *buf, int first, MPI_Datatype dt)
   return ((char *) buf) + ((size_t) (first - 1)) * ((size_t) sz);
 }
 
-int psi_c_dev_isend(void *buf, int first, int count, MPI_Fint dtype, int dest,
+int psi_c_buf_isend(void *buf, int first, int count, MPI_Fint dtype, int dest,
                     int tag, MPI_Fint comm, MPI_Fint *req)
 {
   MPI_Datatype dt = MPI_Type_f2c(dtype);
@@ -45,7 +45,7 @@ int psi_c_dev_isend(void *buf, int first, int count, MPI_Fint dtype, int dest,
   return ret;
 }
 
-int psi_c_dev_irecv(void *buf, int first, int count, MPI_Fint dtype, int src,
+int psi_c_buf_irecv(void *buf, int first, int count, MPI_Fint dtype, int src,
                     int tag, MPI_Fint comm, MPI_Fint *req)
 {
   MPI_Datatype dt = MPI_Type_f2c(dtype);
@@ -102,25 +102,28 @@ int psi_c_cuda_aware_mpi(void)
   return (q == 1 ? 1 : 0);
 }
 
-/* Rank of the calling process among the processes of its node */
-int psi_c_node_local_rank(void)
+/* Rank of the calling process among the processes of its node that
+ * belong to the communicator FCOMM (Fortran handle). Collective on FCOMM. */
+int psi_c_node_local_rank(int fcomm)
 {
-  MPI_Comm node;
+  MPI_Comm node, comm;
   int rank = 0, init = 0;
   MPI_Initialized(&init);
   if (!init) return 0;
-  if (MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, 0,
+  comm = MPI_Comm_f2c((MPI_Fint) fcomm);
+  if (comm == MPI_COMM_NULL) return 0;
+  if (MPI_Comm_split_type(comm, MPI_COMM_TYPE_SHARED, 0,
                           MPI_INFO_NULL, &node) != MPI_SUCCESS) return 0;
   MPI_Comm_rank(node, &rank);
   MPI_Comm_free(&node);
   return rank;
 }
 #else
-int psi_c_dev_isend(void *buf, int first, int count, int dtype, int dest,
+int psi_c_buf_isend(void *buf, int first, int count, int dtype, int dest,
                     int tag, int comm, int *req) { return -1; }
-int psi_c_dev_irecv(void *buf, int first, int count, int dtype, int src,
+int psi_c_buf_irecv(void *buf, int first, int count, int dtype, int src,
                     int tag, int comm, int *req) { return -1; }
 int psi_c_mpi_cuda_query(void) { return 0; }
 int psi_c_cuda_aware_mpi(void) { return 0; }
-int psi_c_node_local_rank(void) { return 0; }
+int psi_c_node_local_rank(int fcomm) { return 0; }
 #endif

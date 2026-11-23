@@ -190,19 +190,28 @@ module psb_cuda_env_mod
   ! from PSB_CUDA_AWARE (0/1/auto) and what the MPI library reports.
   !
   logical, private, save :: gpu_dev_comm = .false.
+  !
+  ! Experimental (PSB_CUDA_HALO_WARMUP=1): at vector assembly, one halo
+  ! exchange when the descriptor has neighbours never contacted before.
+  ! GPU_WARM_PEER(p): process p (rank in the context) already contacted.
+  !
+  logical, private, save :: gpu_halo_warm = .false.
+  logical, allocatable, private, save :: gpu_warm_peer(:)
+  integer, private, save :: gpu_me = 0
 
   interface
     function psi_c_cuda_aware_mpi() result(res) bind(c,name='psi_c_cuda_aware_mpi')
       use iso_c_binding
       integer(c_int) :: res
     end function psi_c_cuda_aware_mpi
-    function psi_c_node_local_rank() result(res) bind(c,name='psi_c_node_local_rank')
+    function psi_c_node_local_rank(fcomm) result(res) bind(c,name='psi_c_node_local_rank')
       use iso_c_binding
+      integer(c_int), value :: fcomm
       integer(c_int) :: res
     end function psi_c_node_local_rank
-    function psi_c_cuda_aware_selftest(want) result(res) bind(c,name='psi_c_cuda_aware_selftest')
+    function psi_c_cuda_aware_selftest(want,fcomm) result(res) bind(c,name='psi_c_cuda_aware_selftest')
       use iso_c_binding
-      integer(c_int), value :: want
+      integer(c_int), value :: want, fcomm
       integer(c_int) :: res
     end function psi_c_cuda_aware_selftest
     function psi_c_cuda_comm_buf_acquire(nbytes,buf) result(res) &
@@ -216,10 +225,23 @@ module psb_cuda_env_mod
     end subroutine psi_c_cuda_comm_buf_release
     subroutine psi_c_cuda_comm_buf_free() bind(c,name='psi_c_cuda_comm_buf_free')
     end subroutine psi_c_cuda_comm_buf_free
-    function psi_c_cuda_ipc_warmup() result(res) bind(c,name='psi_c_cuda_ipc_warmup')
+    function psi_c_cuda_ipc_warmup(fcomm) result(res) bind(c,name='psi_c_cuda_ipc_warmup')
       use iso_c_binding
+      integer(c_int), value :: fcomm
       real(c_double) :: res
     end function psi_c_cuda_ipc_warmup
+    function psi_c_cuda_comm_buf_reserve(nbytes) result(res) &
+         & bind(c,name='psi_c_cuda_comm_buf_reserve')
+      use iso_c_binding
+      integer(c_size_t), value :: nbytes
+      integer(c_int) :: res
+    end function psi_c_cuda_comm_buf_reserve
+    function psi_c_cuda_halo_warmup_mode(fcomm) result(res) &
+         & bind(c,name='psi_c_cuda_halo_warmup_mode')
+      use iso_c_binding
+      integer(c_int), value :: fcomm
+      integer(c_int) :: res
+    end function psi_c_cuda_halo_warmup_mode
   end interface
 
 Contains
@@ -250,6 +272,48 @@ Contains
     res = (psi_c_cuda_comm_buf_acquire(nbytes,buf) == 0)
   end function psb_cuda_comm_buf_acquire
 
+  !
+  ! Called at vector assembly (psb_geasb) with the halo exchange list HIDX
+  ! of the descriptor and the size in bytes of one entry: grows the shared
+  ! device buffer to the size of this halo, so that it does not grow inside
+  ! a solve. WMODE: the experimental halo warm-up is on (same value on all
+  ! processes); WARM: this process has neighbours never contacted (they are
+  ! now marked as contacted). The caller reduces WARM over the context and,
+  ! if any process needs it, all of them exchange the halo once.
+  !
+  subroutine psb_cuda_comm_reserve_halo(hidx,elsz,wmode,warm)
+    use psb_desc_const_mod, only : psb_proc_id_, psb_n_elem_recv_, psb_n_elem_send_
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    integer(psb_ipk_), intent(in) :: elsz
+    logical, intent(out) :: wmode, warm
+    integer(psb_ipk_) :: ip, proc, nerv, nesd
+    integer(c_int) :: res
+
+    wmode = .false.
+    warm  = .false.
+    if (.not.gpu_dev_comm) return
+    res = psi_c_cuda_comm_buf_reserve(int(max(size(hidx),1),c_size_t)*int(elsz,c_size_t))
+    wmode = gpu_halo_warm
+    if (.not.wmode) return
+    ip = 1
+    do
+      if (ip + psb_n_elem_recv_ > size(hidx)) exit
+      proc = hidx(ip+psb_proc_id_)
+      if (proc == -1) exit
+      nerv = hidx(ip+psb_n_elem_recv_)
+      if (ip+nerv+psb_n_elem_send_ > size(hidx)) exit
+      nesd = hidx(ip+nerv+psb_n_elem_send_)
+      if ((proc /= gpu_me).and.(proc >= lbound(gpu_warm_peer,1)).and.&
+           & (proc <= ubound(gpu_warm_peer,1))) then
+        if (.not.gpu_warm_peer(proc)) then
+          warm = .true.
+          gpu_warm_peer(proc) = .true.
+        end if
+      end if
+      ip = ip + nerv + nesd + 3
+    end do
+  end subroutine psb_cuda_comm_reserve_halo
+
   subroutine psb_cuda_comm_buf_release()
     call psi_c_cuda_comm_buf_release()
   end subroutine psb_cuda_comm_buf_release
@@ -279,7 +343,7 @@ Contains
     integer, intent(in), optional   :: dev
 
     integer :: np, npavail, iam, info, count, dev_, mode
-    integer(c_int) :: want
+    integer(c_int) :: want, fcomm
     real(c_double) :: twarm
     Integer(Psb_ipk_)  :: err_act
 
@@ -287,8 +351,13 @@ Contains
     call psb_erractionsave(err_act)
 #if defined(PSB_SERIAL_MPI) 
     iam = 0
+    np  = 1
+    fcomm = 0
 #else
     call psb_info(ctxt,iam,np)
+    ! Communicator of the context: device choice, self test and warm-up are
+    ! collective on the processes of CTXT only
+    fcomm = int(psb_get_mpi_comm(ctxt),c_int)
 #endif
 
     count = psb_cuda_getDeviceCount()
@@ -305,7 +374,7 @@ Contains
         ! devices of the node visible lets CUDA-aware MPI use CUDA IPC/NVLink
         ! between the GPUs of the same node.
         !
-        dev_ = mod(psi_c_node_local_rank(),count)
+        dev_ = mod(psi_c_node_local_rank(fcomm),count)
       else
         dev_ = 0
       end if
@@ -330,16 +399,24 @@ Contains
       want = 0
     end if
     ! Collective on all processes, decision consistent everywhere
-    gpu_dev_comm = (psi_c_cuda_aware_selftest(want) == 1)
+    gpu_dev_comm = (psi_c_cuda_aware_selftest(want,fcomm) == 1)
     ! Open the device-to-device paths inside the node now (cheap on an
     ! almost empty device) instead of at the first halo exchange
     twarm = -1.0_c_double
-    if (gpu_dev_comm) twarm = psi_c_cuda_ipc_warmup()
+    if (gpu_dev_comm) twarm = psi_c_cuda_ipc_warmup(fcomm)
+    gpu_halo_warm = .false.
+    if (gpu_dev_comm) gpu_halo_warm = (psi_c_cuda_halo_warmup_mode(fcomm) == 1)
+    if (allocated(gpu_warm_peer)) deallocate(gpu_warm_peer)
+    allocate(gpu_warm_peer(0:max(np,1)-1))
+    gpu_warm_peer = .false.
+    gpu_me = iam
     if (iam == 0) then
       if (gpu_dev_comm) then
         write(psb_out_unit,'(a)') ' PSBLAS CUDA: halo exchange on device buffers (CUDA-aware MPI)'
         if (twarm >= 0.0_c_double) write(psb_out_unit,'(a,f10.1,a)') &
              & ' PSBLAS CUDA: IPC warm-up inside the node:',twarm,' ms'
+        if (gpu_halo_warm) write(psb_out_unit,'(a)') &
+             & ' PSBLAS CUDA: halo warm-up at vector assembly (experimental)'
       else
         write(psb_out_unit,'(a)') ' PSBLAS CUDA: halo exchange through host buffers'
         if (mode == 2) write(psb_out_unit,'(a)') &
