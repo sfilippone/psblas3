@@ -781,14 +781,16 @@ int psi_c_cuda_comm_buf_reserve(size_t nbytes)
   return(r);
 }
 
-/* Experimental: PSB_CUDA_HALO_WARMUP=1 -> at vector assembly, exchange the
- * halo once with neighbours never contacted before (see psb_geasb). Same
- * decision on every process of FCOMM (collective). */
+/* Halo warm-up at vector assembly: exchange the halo once with neighbours
+ * never contacted before (see psb_geasb), so that the first contact between
+ * GPUs of different nodes is paid in the setup and not in the first solve.
+ * On by default with the CUDA-aware exchange, PSB_CUDA_HALO_WARMUP=0
+ * disables it. Same decision on every process of FCOMM (collective). */
 int psi_c_cuda_halo_warmup_mode(int fcomm)
 {
   MPI_Comm comm = MPI_Comm_f2c((MPI_Fint) fcomm);
   const char *ev = getenv("PSB_CUDA_HALO_WARMUP");
-  int on = ((ev != NULL) && (atoi(ev) > 0)) ? 1 : 0, allon = 0;
+  int on = ((ev != NULL) && (atoi(ev) <= 0)) ? 0 : 1, allon = 0;
   if (comm == MPI_COMM_NULL) return(0);
   if (MPI_Allreduce(&on, &allon, 1, MPI_INT, MPI_MIN, comm) != MPI_SUCCESS) return(0);
   return(allon);

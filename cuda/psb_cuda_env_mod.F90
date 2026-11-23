@@ -197,8 +197,9 @@ module psb_cuda_env_mod
   !
   logical, private, save :: gpu_dev_comm = .false.
   !
-  ! Experimental (PSB_CUDA_HALO_WARMUP=1): at vector assembly, one halo
-  ! exchange when the descriptor has neighbours never contacted before.
+  ! Halo warm-up (on with the CUDA-aware exchange, PSB_CUDA_HALO_WARMUP=0
+  ! disables it): at vector assembly, one halo exchange when the descriptor
+  ! has neighbours never contacted before.
   ! GPU_WARM_PEER(p): process p (rank in the context) already contacted.
   !
   logical, private, save :: gpu_halo_warm = .false.
@@ -282,7 +283,7 @@ Contains
   ! Called at vector assembly (psb_geasb) with the halo exchange list HIDX
   ! of the descriptor and the size in bytes of one entry: grows the shared
   ! device buffer to the size of this halo, so that it does not grow inside
-  ! a solve. WMODE: the experimental halo warm-up is on (same value on all
+  ! a solve. WMODE: the halo warm-up is on (same value on all
   ! processes); WARM: this process has neighbours never contacted (they are
   ! now marked as contacted). The caller reduces WARM over the context and,
   ! if any process needs it, all of them exchange the halo once.
@@ -422,7 +423,7 @@ Contains
         if (twarm >= 0.0_c_double) write(psb_out_unit,'(a,f10.1,a)') &
              & ' PSBLAS CUDA: IPC warm-up inside the node:',twarm,' ms'
         if (gpu_halo_warm) write(psb_out_unit,'(a)') &
-             & ' PSBLAS CUDA: halo warm-up at vector assembly (experimental)'
+             & ' PSBLAS CUDA: halo warm-up with new neighbours at vector assembly'
       else
         write(psb_out_unit,'(a)') ' PSBLAS CUDA: halo exchange through host buffers'
         if (mode == 2) write(psb_out_unit,'(a)') &
