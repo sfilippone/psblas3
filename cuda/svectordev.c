@@ -226,6 +226,22 @@ int dotMultiVecDeviceFloat(float* y_res, int n, void* devMultiVecA, void* devMul
   return(i);
 }
 
+/* Fused y1.x, y2.x, y3.x (devVecY3 may be NULL; y's conjugated if complex):
+   one kernel, one transfer */
+int dot3MultiVecDeviceFloat(float* y_res, int n, void* devVecX, void* devVecY1,
+			     void* devVecY2, void* devVecY3)
+{ int i=0;
+  struct MultiVectDevice *vX  = (struct MultiVectDevice *) devVecX;
+  struct MultiVectDevice *vY1 = (struct MultiVectDevice *) devVecY1;
+  struct MultiVectDevice *vY2 = (struct MultiVectDevice *) devVecY2;
+  struct MultiVectDevice *vY3 = (struct MultiVectDevice *) devVecY3;
+  spgpuHandle_t handle=psb_cudaGetHandle();
+
+  spgpuSdot3(handle, y_res, n, (float*)vX->v_, (float*)vY1->v_, (float*)vY2->v_,
+	     (vY3 == NULL) ? NULL : (float*)vY3->v_);
+  return(i);
+}
+
 int axpbyMultiVecDeviceFloat(int n,float alpha, void* devMultiVecX, 
 			      float beta, void* devMultiVecY)
 { int j=0, i=0;

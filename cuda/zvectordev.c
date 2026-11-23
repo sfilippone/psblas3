@@ -235,6 +235,22 @@ int dotMultiVecDeviceDoubleComplex(cuDoubleComplex* y_res, int n,
   return(i);
 }
 
+/* Fused y1.x, y2.x, y3.x (devVecY3 may be NULL; y's conjugated if complex):
+   one kernel, one transfer */
+int dot3MultiVecDeviceDoubleComplex(cuDoubleComplex* y_res, int n, void* devVecX, void* devVecY1,
+			     void* devVecY2, void* devVecY3)
+{ int i=0;
+  struct MultiVectDevice *vX  = (struct MultiVectDevice *) devVecX;
+  struct MultiVectDevice *vY1 = (struct MultiVectDevice *) devVecY1;
+  struct MultiVectDevice *vY2 = (struct MultiVectDevice *) devVecY2;
+  struct MultiVectDevice *vY3 = (struct MultiVectDevice *) devVecY3;
+  spgpuHandle_t handle=psb_cudaGetHandle();
+
+  spgpuZdot3(handle, y_res, n, (cuDoubleComplex*)vX->v_, (cuDoubleComplex*)vY1->v_, (cuDoubleComplex*)vY2->v_,
+	     (vY3 == NULL) ? NULL : (cuDoubleComplex*)vY3->v_);
+  return(i);
+}
+
 int upd_xyzMultiVecDeviceDoubleComplex(int n,cuDoubleComplex  alpha,
 				       cuDoubleComplex  beta, cuDoubleComplex  gamma, cuDoubleComplex  delta, 
 				       void* devMultiVecX, void* devMultiVecY, void* devMultiVecZ)

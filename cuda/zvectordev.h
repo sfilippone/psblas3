@@ -75,6 +75,7 @@ int amaxMultiVecDeviceDoubleComplex(double* y_res, int n, void* devVecA);
 int asumMultiVecDeviceDoubleComplex(double* y_res, int n, void* devVecA);
 int dotMultiVecDeviceDoubleComplex(cuDoubleComplex* y_res, int n, 
 				   void* devVecA, void* devVecB);
+int dot3MultiVecDeviceDoubleComplex(cuDoubleComplex* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3);
 
 int axpbyMultiVecDeviceDoubleComplex(int n, cuDoubleComplex alpha, void* devVecX, 
 				     cuDoubleComplex beta, void* devVecY);

@@ -1008,8 +1008,9 @@ contains
 
   !
   ! Fused local dot products y1.x, y2.x [, y3.x] in one kernel and one
-  ! device->host transfer (same meaning as the base dot3v). Falls back to
-  ! the base implementation when an operand is not a CUDA vector.
+  ! device->host transfer (same meaning as the base dot3v: the y's are
+  ! conjugated in the complex case). Falls back to the base implementation
+  ! when an operand is not a CUDA vector.
   !
   subroutine d_cuda_dot3v(n,x,y1,y2,res,y3)
     implicit none

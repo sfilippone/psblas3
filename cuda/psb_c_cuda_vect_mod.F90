@@ -102,6 +102,7 @@ module psb_c_cuda_vect_mod
     procedure, pass(x) :: dev_comm_reserve => c_cuda_dev_comm_reserve
     procedure, pass(x) :: dot_v    => c_cuda_dot_v
     procedure, pass(x) :: dot_a    => c_cuda_dot_a
+    procedure, pass(x) :: dot3v    => c_cuda_dot3v
     procedure, pass(y) :: axpby_v  => c_cuda_axpby_v
     procedure, pass(y) :: axpby_a  => c_cuda_axpby_a
     procedure, pass(z) :: upd_xyz  => c_cuda_upd_xyz
@@ -1005,6 +1006,65 @@ contains
 
   end function c_cuda_dot_v
 
+  !
+  ! Fused local dot products y1.x, y2.x [, y3.x] in one kernel and one
+  ! device->host transfer (same meaning as the base dot3v: the y's are
+  ! conjugated in the complex case). Falls back to the base implementation
+  ! when an operand is not a CUDA vector.
+  !
+  subroutine c_cuda_dot3v(n,x,y1,y2,res,y3)
+    implicit none
+    class(psb_c_vect_cuda), intent(inout)      :: x
+    class(psb_c_base_vect_type), intent(inout) :: y1, y2
+    integer(psb_ipk_), intent(in)              :: n
+    complex(psb_spk_), intent(out)                :: res(:)
+    class(psb_c_base_vect_type), intent(inout), optional :: y3
+    complex(c_float_complex)  :: r3(3)
+    integer(psb_ipk_) :: info
+    logical           :: on_dev
+
+    on_dev = .false.
+    select type(yy1 => y1)
+    type is (psb_c_vect_cuda)
+      select type(yy2 => y2)
+      type is (psb_c_vect_cuda)
+        if (present(y3)) then
+          select type(yy3 => y3)
+          type is (psb_c_vect_cuda)
+            on_dev = .true.
+            if (x%is_host())   call x%sync()
+            if (yy1%is_host()) call yy1%sync()
+            if (yy2%is_host()) call yy2%sync()
+            if (yy3%is_host()) call yy3%sync()
+            info = dot3MultiVecDevice(r3,n,x%deviceVect,yy1%deviceVect,&
+                 & yy2%deviceVect,yy3%deviceVect)
+          end select
+        else
+          on_dev = .true.
+          if (x%is_host())   call x%sync()
+          if (yy1%is_host()) call yy1%sync()
+          if (yy2%is_host()) call yy2%sync()
+          info = dot3MultiVecDevice(r3,n,x%deviceVect,yy1%deviceVect,&
+               & yy2%deviceVect,c_null_ptr)
+        end if
+      end select
+    end select
+
+    if (on_dev) then
+      if (info /= 0) then
+        info = psb_err_internal_error_
+        call psb_errpush(info,'c_cuda_dot3v')
+      end if
+      res(1) = r3(1)
+      res(2) = r3(2)
+      if (present(y3)) res(3) = r3(3)
+    else
+      res(1) = y1%dot(n,x)
+      res(2) = y2%dot(n,x)
+      if (present(y3)) res(3) = y3%dot(n,x)
+    end if
+
+  end subroutine c_cuda_dot3v
 
   function c_cuda_dot_a(n,x,y) result(res)
     implicit none 
