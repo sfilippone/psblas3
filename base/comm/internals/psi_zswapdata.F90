@@ -93,12 +93,6 @@ submodule (psi_z_comm_v_mod) psi_z_swapdata_impl
   use psb_base_mod
 contains
   module subroutine psi_zswapdata_vect(flag, beta, y, desc_a, work, info, data)
-#ifdef PSB_MPI_MOD
-    use mpi
-#endif
-#ifdef PSB_MPI_H
-    include 'mpif.h'
-#endif
     implicit none
     integer(psb_ipk_), intent(in)   :: flag
     complex(psb_dpk_)                  :: beta
@@ -167,12 +161,6 @@ contains
   !   this one takes the index list and does the actual exchange. 
   !   
   module subroutine psi_zswap_vidx_vect(ctxt, flag, beta, y, idx, totxch, totsnd, totrcv, work, info)
-#ifdef PSB_MPI_MOD
-    use mpi
-#endif
-#ifdef PSB_MPI_H
-    include 'mpif.h'
-#endif
     implicit none
     type(psb_ctxt_type), intent(in)             :: ctxt
     integer(psb_ipk_), intent(in)               :: flag
@@ -401,14 +389,7 @@ contains
   !   receive calls must pass the same value.
   !   
   module subroutine psi_zswapdata_multivect(flag, beta, y, desc_a, work, info, data, col)
-#ifdef PSB_MPI_MOD
-    use mpi
-#endif
     implicit none
-#ifdef PSB_MPI_H
-    include 'mpif.h'
-#endif
-
     integer(psb_ipk_), intent(in)         :: flag
     integer(psb_ipk_), intent(out)        :: info
     class(psb_z_base_multivect_type) :: y
@@ -477,12 +458,6 @@ contains
   !   this one takes the index list and does the actual exchange. 
   !   
   module subroutine psi_zswap_vidx_multivect(ctxt, flag, beta, y, idx, totxch, totsnd, totrcv, work, info, col)
-#ifdef PSB_MPI_MOD
-    use mpi
-#endif
-#ifdef PSB_MPI_H
-    include 'mpif.h'
-#endif
     implicit none
     type(psb_ctxt_type), intent(in)             :: ctxt
     integer(psb_ipk_), intent(in)               :: flag

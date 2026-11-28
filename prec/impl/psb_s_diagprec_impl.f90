@@ -367,7 +367,7 @@ subroutine psb_s_diag_precbld(a, desc_a, prec, info, amold, vmold, imold)
     prec%d(i) = sone
   end do
 
-  allocate(prec%dv, stat = info) 
+  if(.not. allocated(prec%dv)) allocate(prec%dv, stat = info) 
   if(info == psb_success_) then 
     if(present(vmold)) then 
       allocate(prec%dv%v, mold = vmold, stat = info) 
