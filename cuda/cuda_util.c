@@ -31,8 +31,9 @@
   
 
 #include "cuda_util.h"
+#if !defined(PSB_SERIAL_MPI)
 #include <mpi.h>
-
+#endif
 
 static int hasUVA=-1;
 static struct cudaDeviceProp *prop=NULL;
@@ -339,6 +340,7 @@ int getGPUMemoryClockRate()
 #endif
   return(count);
 }
+
 int getGPUWarpSize()
 { int count=0;
   if (prop!=NULL) 
@@ -705,8 +707,10 @@ int psi_c_cuda_comm_buf_acquire(size_t nbytes, void **buf)
         verbose = (ev != NULL) && (atoi(ev) > 0);
       }
       nalloc++;
-      if (verbose) fprintf(stderr,"PSBLAS CUDA comm buffer: allocation %d, %zu bytes (request %zu)\n",
-                           nalloc, sz, nbytes);
+      if (verbose)
+	fprintf(stderr,
+		"PSBLAS CUDA comm buffer: allocation %d, %zu bytes (request %zu)\n",
+		nalloc, sz, nbytes);
     }
   }
   psb_comm_buf_busy = 1;
@@ -727,6 +731,9 @@ int psi_c_cuda_comm_buf_acquire(size_t nbytes, void **buf)
 #define PSB_IPC_WARMUP_BYTES (4u << 20)
 double psi_c_cuda_ipc_warmup(void)
 {
+#if defined(PSB_SERIAL_MPI)
+  return((double)-1.0);
+#else 
   MPI_Comm node;
   int nrank, nsize, s, ok = 1, allok = 0, doit = 1;
   double t0, t = 0.0, tmax = -1.0;
@@ -747,7 +754,8 @@ double psi_c_cuda_ipc_warmup(void)
   for (s = 1; (s < nsize) && ok; s++) {
     int to = (nrank + s) % nsize, from = (nrank - s + nsize) % nsize;
     if (MPI_Sendrecv(buf, PSB_IPC_WARMUP_BYTES, MPI_BYTE, to, 4721,
-                     (char *) buf + PSB_IPC_WARMUP_BYTES, PSB_IPC_WARMUP_BYTES, MPI_BYTE, from, 4721,
+                     (char *) buf + PSB_IPC_WARMUP_BYTES,
+		     PSB_IPC_WARMUP_BYTES, MPI_BYTE, from, 4721,
                      node, MPI_STATUS_IGNORE) != MPI_SUCCESS) ok = 0;
   }
   cudaDeviceSynchronize();
@@ -757,6 +765,7 @@ double psi_c_cuda_ipc_warmup(void)
   MPI_Allreduce(&ok, &allok, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
   MPI_Allreduce(&t, &tmax, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
   return(allok ? tmax : -1.0);
+#endif
 }
 
 void psi_c_cuda_comm_buf_release(void)

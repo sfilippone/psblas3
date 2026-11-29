@@ -151,7 +151,7 @@ contains
     else
       return
     end if
-    call stringc2f(name,fname)
+    call psb_stringc2f(name,fname)
 
     call ap%print(fname,head='PSBLAS Cbinding Interface')
 

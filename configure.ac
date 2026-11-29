@@ -563,14 +563,14 @@ fi
 if test x"$pac_cv_lpk_size" == x"" ; then
   pac_cv_lpk_size=8
 fi
-PSB_IPKDEF="#define PSB_IPK$pac_cv_ipk_size"
-PSB_LPKDEF="#define PSB_LPK$pac_cv_lpk_size"
 # Enforce sensible combination
 if (( $pac_cv_lpk_size < $pac_cv_ipk_size )); then
    AC_MSG_NOTICE([[Invalid combination of size specs PSB_IPK ${pac_cv_ipk_size} PSB_LPK ${pac_cv_lpk_size}. ]]);
    AC_MSG_NOTICE([[Forcing equal values]])	
    pac_cv_lpk_size=$pac_cv_ipk_size;	
 fi				
+PSB_IPKDEF="#define PSB_IPK$pac_cv_ipk_size"
+PSB_LPKDEF="#define PSB_LPK$pac_cv_lpk_size"
 FDEFINES="$psblas_cv_define_prepend-DPSB_IPK${pac_cv_ipk_size} $FDEFINES";
 FDEFINES="$psblas_cv_define_prepend-DPSB_LPK${pac_cv_lpk_size} $FDEFINES";	
 dnl CDEFINES="-DPSB_IPK${pac_cv_ipk_size} -DPSB_LPK${pac_cv_lpk_size} $CDEFINES"
@@ -699,9 +699,26 @@ PSBLASDUPNUL=`cat $CFILE| grep dupl_null | $AWK '{print $6;}'`;
 PSBLASDUPADD=`cat $CFILE| grep "psb_dupl_add_   =" | $AWK '{print $6;}'`;
 PSBLASDUPOVW=`cat $CFILE| grep dupl_ovwrt| $AWK '{print $6;}'`;
 PSBLASDUPERR=`cat $CFILE| grep dupl_err| $AWK '{print $6;}'`;
-PSBLASDUPDEF=`cat $CFILE| grep dupl_def| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$//`;
+PSBLASDUPDEF=`cat $CFILE| grep dupl_def| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$// `;
+PSBLASUPDSRC=`cat $CFILE| grep "psb_upd_srch_   ="| $AWK '{print $6;}' `;
+PSBLASUPDPRM=`cat $CFILE| grep "psb_upd_perm_   ="| $AWK '{print $6;}' `;
+PSBLASUPDDEF=`cat $CFILE| grep "psb_upd_dflt_   ="| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$//`;
 PSBLASBLDNOR=`cat $CFILE| grep matbld_noremote| $AWK '{print $6;}'`;
 PSBLASBLDRMT=`cat $CFILE| grep matbld_remote| $AWK '{print $6;}'`;	
+
+CFILE="base/modules/desc/psb_desc_const_mod.f90";
+PSBSWPSND=`cat $CFILE| grep swap_send| $AWK '{print $6;}'`;
+PSBSWPRCV=`cat $CFILE| grep swap_recv| $AWK '{print $6;}'`;
+PSBSWPSYN=`cat $CFILE| grep swap_sync| $AWK '{print $6;}'`;
+PSBSWPMPI=`cat $CFILE| grep swap_mpi| $AWK '{print $6;}'`;	
+PSBNONE=`cat $CFILE| grep psb_none| $AWK '{print $6;}'`;
+PSBSUM=`cat $CFILE| grep psb_sum| $AWK '{print $6;}'`;
+PSBAVG=`cat $CFILE| grep psb_avg| $AWK '{print $6;}'`;
+PSBSQRT=`cat $CFILE| grep square_root| $AWK '{print $6;}'`;
+PSBSETZ=`cat $CFILE| grep psb_setzero| $AWK '{print $6;}'`;
+PSBCLCSTR=`cat $CFILE| grep collective_start| $AWK '{print $6;}'`;
+PSBCLCEND=`cat $CFILE| grep collective_end| $AWK '{print $6;}'`;
+PSBCLCSYN=`cat $CFILE| grep collective_sync| $AWK '{print $6;}'`;
 
 AC_MSG_RESULT([ version  $PSBLASSTRING])
 
@@ -893,7 +910,7 @@ else
          CUDAD=cudad;
          CUDAMODS=cudamods;
          CUDALD=cudald;
-         LPSB_CUDA="-lpsb_cuda";	
+         LPSB_CUDA="-lpsb_cuda -lpsb_ext";	
          EXTRALDLIBS="-lstdc++";
          AC_MSG_NOTICE([At this point GPUTARGET is $CUDAD $CUDALD])
    
@@ -938,11 +955,11 @@ if test x"$pac_cv_openacc" == x"yes" ; then
     dnl CXXOPENACC="$ax_cv_prog_cxx_openacc";	
     dnl FCOPENACC="$ax_cv_prog_fc_openacc";   
    dnl else   
-dnl   AC_MSG_NOTICE([OpenACC 1 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC])	   
+dnl   AC_MSG_NOTICE([OpenACC 1 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC])   
    PAC_ARG_WITH_FLAGS(ccopenacc,CCOPENACC)	
    PAC_ARG_WITH_FLAGS(cxxopenacc,CXXOPENACC)
    PAC_ARG_WITH_FLAGS(fcopenacc,FCOPENACC)
-dnl   AC_MSG_NOTICE([OpenACC 2 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC])		
+dnl   AC_MSG_NOTICE([OpenACC 2 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC])	
 dnl   CCOPENACC="$ax_cv_prog_c_openacc";
 dnl   CXXOPENACC="$ax_cv_prog_cxx_openacc";	
 dnl   FCOPENACC="$ax_cv_prog_fc_openacc";   
@@ -1075,8 +1092,26 @@ AC_SUBST(PSBLASDUPADD)
 AC_SUBST(PSBLASDUPOVW)
 AC_SUBST(PSBLASDUPERR)
 AC_SUBST(PSBLASDUPDEF)
+AC_SUBST(PSBLASDUPDEF)
+AC_SUBST(PSBLASUPDSRC)
+AC_SUBST(PSBLASUPDPRM)
+AC_SUBST(PSBLASUPDDEF)
 AC_SUBST(PSBLASBLDNOR)
 AC_SUBST(PSBLASBLDRMT)
+
+AC_SUBST(PSBSWPSND)
+AC_SUBST(PSBSWPRCV)
+AC_SUBST(PSBSWPSYN)
+AC_SUBST(PSBSWPMPI)
+AC_SUBST(PSBNONE)
+AC_SUBST(PSBSUM)
+AC_SUBST(PSBAVG)
+AC_SUBST(PSBSQRT)
+AC_SUBST(PSBSETZ)
+AC_SUBST(PSBCLCSTR)
+AC_SUBST(PSBCLCEND)
+AC_SUBST(PSBCLCSYN)
+
 
 AC_SUBST(CSERIALMPI)
 AC_SUBST(CHAVE_OPENMP)
@@ -1158,7 +1193,7 @@ AC_MSG_NOTICE([
 
         EXTRA_OPT             : ${EXTRA_OPT}
 
-	CUDA 		      : ${PSB_HAVE_CUDA}
+	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
 
 	OPENACC		      : ${pac_cv_openacc}

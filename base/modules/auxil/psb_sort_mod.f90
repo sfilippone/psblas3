@@ -46,7 +46,12 @@ module psb_sort_mod
   use psb_const_mod
   use psb_ip_reord_mod
   use psi_serial_mod
-  
+   
+  use psb_i2_hsort_mod
+  use psb_i2_isort_mod
+  use psb_i2_msort_mod
+  use psb_i2_qsort_mod
+   
   use psb_m_hsort_mod
   use psb_m_isort_mod
   use psb_m_msort_mod
@@ -77,6 +82,7 @@ module psb_sort_mod
   use psb_z_msort_mod
   use psb_z_qsort_mod
 
+  use psb_i2_hsort_x_mod
   use psb_i_hsort_x_mod
   use psb_l_hsort_x_mod
   use psb_s_hsort_x_mod

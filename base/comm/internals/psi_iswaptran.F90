@@ -146,7 +146,7 @@ subroutine psi_iswaptran_vect(flag,beta,y,desc_a,work,info,data)
     data_ = psb_comm_halo_
   end if
   
-  call desc_a%get_list(data_,d_vidx,totxch,idxr,idxs,info) 
+  call desc_a%get_list_p(data_,d_vidx,totxch,idxr,idxs,info) 
   if (info /= psb_success_) then 
     call psb_errpush(psb_err_internal_error_,name,a_err='psb_cd_get_list')
     goto 9999
@@ -197,24 +197,24 @@ subroutine psi_itran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
   ! MPI on the communication buffer of the vector, given by its address:
   ! host COMBUF or a device buffer (CUDA-aware MPI), see cutil.c
   !
-  interface
-    function psi_c_buf_isend(buf,first,count,dtype,dest,tag,comm,req) &
-         & result(res) bind(c,name='psi_c_buf_isend')
-      import :: c_int, c_ptr
-      type(c_ptr), value    :: buf
-      integer(c_int), value :: first, count, dtype, dest, tag, comm
-      integer(c_int)        :: req
-      integer(c_int)        :: res
-    end function psi_c_buf_isend
-    function psi_c_buf_irecv(buf,first,count,dtype,src,tag,comm,req) &
-         & result(res) bind(c,name='psi_c_buf_irecv')
-      import :: c_int, c_ptr
-      type(c_ptr), value    :: buf
-      integer(c_int), value :: first, count, dtype, src, tag, comm
-      integer(c_int)        :: req
-      integer(c_int)        :: res
-    end function psi_c_buf_irecv
-  end interface
+!!$  interface
+!!$    function psi_c_buf_isend(buf,first,count,dtype,dest,tag,comm,req) &
+!!$         & result(res) bind(c,name='psi_c_buf_isend')
+!!$      import :: c_int, c_ptr
+!!$      type(c_ptr), value    :: buf
+!!$      integer(c_int), value :: first, count, dtype, dest, tag, comm
+!!$      integer(c_int)        :: req
+!!$      integer(c_int)        :: res
+!!$    end function psi_c_buf_isend
+!!$    function psi_c_buf_irecv(buf,first,count,dtype,src,tag,comm,req) &
+!!$         & result(res) bind(c,name='psi_c_buf_irecv')
+!!$      import :: c_int, c_ptr
+!!$      type(c_ptr), value    :: buf
+!!$      integer(c_int), value :: first, count, dtype, src, tag, comm
+!!$      integer(c_int)        :: req
+!!$      integer(c_int)        :: res
+!!$    end function psi_c_buf_irecv
+!!$  end interface
 
   type(psb_ctxt_type), intent(in)    :: ctxt
   integer(psb_mpk_), intent(in)      :: icomm
@@ -295,7 +295,7 @@ subroutine psi_itran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
       if ((nesd>0).and.(proc_to_comm /= me)) then 
         if (debug) write(*,*) me,'Posting receive from',prcid(i),rcv_pt
         iret = psi_c_buf_irecv(cbuf,int(snd_pt,c_int),&
-             & int(nesd,c_int),int(psb_mpi_ipk_,c_int),&
+             & int(nesd,c_int),int(psb_mpi_ipk_,c_int),int(psb_sizeof_ip,c_int),&
              & int(prcid(i),c_int),int(p2ptag,c_int),int(icomm,c_int),&
              & y%comid(i,2))
       end if
@@ -343,7 +343,7 @@ subroutine psi_itran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
 
       if ((nerv>0).and.(proc_to_comm /= me)) then 
         iret = psi_c_buf_isend(cbuf,int(rcv_pt,c_int),&
-             & int(nerv,c_int),int(psb_mpi_ipk_,c_int),&
+             & int(nerv,c_int),int(psb_mpi_ipk_,c_int),int(psb_sizeof_ip,c_int),&
              & int(prcid(i),c_int),int(p2ptag,c_int),int(icomm,c_int),&
              & y%comid(i,1))
       end if
@@ -523,7 +523,7 @@ subroutine psi_iswaptran_multivect(flag,beta,y,desc_a,work,info,data)
     data_ = psb_comm_halo_
   end if
   
-  call desc_a%get_list(data_,d_vidx,totxch,idxr,idxs,info) 
+  call desc_a%get_list_p(data_,d_vidx,totxch,idxr,idxs,info) 
   if (info /= psb_success_) then 
     call psb_errpush(psb_err_internal_error_,name,a_err='psb_cd_get_list')
     goto 9999

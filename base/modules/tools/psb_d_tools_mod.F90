@@ -1,3 +1,4 @@
+
 !
 !                Parallel Sparse BLAS  version 3.5
 !      (C) Copyright 2006-2018
@@ -250,13 +251,14 @@ Module psb_d_tools_mod
   end interface
 
   interface psb_spasb
-    subroutine psb_dspasb(a,desc_a, info, afmt, upd, mold, bld_and)
+    subroutine psb_dspasb(a,desc_a, info, afmt, upd, mold, dupl, bld_and)
       import
       implicit none
       type(psb_dspmat_type), intent (inout)   :: a
       type(psb_desc_type), intent(inout)        :: desc_a
       integer(psb_ipk_), intent(out)                    :: info
       integer(psb_ipk_),optional, intent(in)            :: upd
+      integer(psb_ipk_),optional, intent(in)            :: dupl
       character(len=*), optional, intent(in)  :: afmt
       class(psb_d_base_sparse_mat), intent(in), optional :: mold
       logical, intent(in), optional :: bld_and
