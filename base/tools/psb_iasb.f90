@@ -133,7 +133,7 @@ subroutine psb_iasb_vect(x, desc_a, info, mold, scratch)
   end if
   !
   ! Device classes: size the halo communication buffer for this descriptor
-  ! now (setup), and, if the experimental halo warm-up is on, exchange the
+  ! now (setup), and, if the halo warm-up is on, exchange the
   ! halo once when some process meets neighbours never contacted before.
   !
   if (allocated(x%v).and.allocated(desc_a%v_halo_index%v)) then

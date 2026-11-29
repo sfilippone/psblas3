@@ -2242,7 +2242,7 @@ contains
   !! \memberof  psb_d_base_vect_type
   !! \brief  Called at vector assembly with the halo exchange list HIDX of
   !!         the descriptor: a device class can size its communication
-  !!         buffer here. WMODE/WARM drive the (experimental) halo warm-up,
+  !!         buffer here. WMODE/WARM drive the halo warm-up,
   !!         see psb_geasb. Base version: nothing.
   !!
   subroutine d_base_dev_comm_reserve(x,hidx,wmode,warm)
