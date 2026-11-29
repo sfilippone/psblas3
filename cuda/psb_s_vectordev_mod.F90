@@ -32,6 +32,16 @@ module psb_s_vectordev_mod
 
   use psb_base_vectordev_mod
  
+  ! Debug print of size and device pointer of a vector (check_addr)
+  interface
+    function checkMultiVecDeviceFloat(deviceVec) &
+         & result(res) bind(c,name='checkMultiVecDeviceFloat')
+      use iso_c_binding
+      integer(c_int) :: res
+      type(c_ptr), value :: deviceVec
+    end function checkMultiVecDeviceFloat
+  end interface
+
   interface registerMapped
     function registerMappedFloat(buf,d_p,n,dummy) &
          & result(res) bind(c,name='registerMappedFloat')
