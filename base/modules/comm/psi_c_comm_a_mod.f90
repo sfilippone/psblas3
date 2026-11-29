@@ -35,43 +35,45 @@ module psi_c_comm_a_mod
        & psb_spk_, psb_i_base_vect_type
 
   interface psi_swapdata
-    module subroutine psi_cswapdatam(flag,n,beta,y,desc_a,work,info,data)
+    subroutine psi_cswapdatam(flag,n,beta,y,desc_a,work,info,data)
+      import 
       integer(psb_mpk_), intent(in)         :: n
       integer(psb_ipk_), intent(in)         :: flag
       integer(psb_ipk_), intent(out)        :: info
-      complex(psb_spk_), intent(in)           :: beta
-      complex(psb_spk_), intent(inout)        :: y(:,:)
+      complex(psb_spk_)           :: y(:,:), beta
       complex(psb_spk_),target    :: work(:)
       type(psb_desc_type), target :: desc_a
       integer(psb_ipk_), optional           :: data
     end subroutine psi_cswapdatam
-    module subroutine psi_cswapdatav(flag,beta,y,desc_a,work,info,data)
+    subroutine psi_cswapdatav(flag,beta,y,desc_a,work,info,data)
+      import 
       integer(psb_ipk_), intent(in)         :: flag
       integer(psb_ipk_), intent(out)        :: info
-      complex(psb_spk_), intent(in)           :: beta
-      complex(psb_spk_), intent(inout)        :: y(:)
+      complex(psb_spk_)           :: y(:), beta 
       complex(psb_spk_),target    :: work(:)
       type(psb_desc_type), target :: desc_a
       integer(psb_ipk_), optional           :: data
     end subroutine psi_cswapdatav
-    module subroutine psi_cswapidxm(ctxt,flag,n,beta,y,idx,&
+      subroutine psi_cswapidxm(ctxt,icomm,flag,n,beta,y,idx,&
          & totxch,totsnd,totrcv,work,info)
+      import 
       type(psb_ctxt_type), intent(in) :: ctxt
+      integer(psb_mpk_), intent(in)   :: icomm
       integer(psb_mpk_), intent(in)   :: n
       integer(psb_ipk_), intent(in)   :: flag
       integer(psb_ipk_), intent(out)  :: info
-      complex(psb_spk_), intent(in)     :: beta
-      complex(psb_spk_), intent(inout)  :: y(:,:)
+      complex(psb_spk_)        :: y(:,:), beta
       complex(psb_spk_),target :: work(:)
       integer(psb_ipk_), intent(in)      :: idx(:),totxch,totsnd,totrcv
     end subroutine psi_cswapidxm
-    module subroutine psi_cswapidxv(ctxt,flag,beta,y,idx,&
+    subroutine psi_cswapidxv(ctxt,icomm,flag,beta,y,idx,&
          & totxch,totsnd,totrcv,work,info)
+      import 
       type(psb_ctxt_type), intent(in) :: ctxt
+      integer(psb_Mpk_), intent(in)   :: icomm
       integer(psb_ipk_), intent(in)   :: flag
       integer(psb_ipk_), intent(out)  :: info
-      complex(psb_spk_), intent(in)     :: beta
-      complex(psb_spk_), intent(inout)  :: y(:)
+      complex(psb_spk_)        :: y(:), beta
       complex(psb_spk_),target :: work(:)
       integer(psb_ipk_), intent(in)      :: idx(:),totxch,totsnd,totrcv
     end subroutine psi_cswapidxv
@@ -79,56 +81,60 @@ module psi_c_comm_a_mod
 
 
   interface psi_swaptran
-    module subroutine psi_cswaptranm(flag,n,beta,y,desc_a,work,info,data)
+    subroutine psi_cswaptranm(flag,n,beta,y,desc_a,work,info,data)
+      import 
       integer(psb_ipk_), intent(in)         :: flag
       integer(psb_Mpk_), intent(in)         :: n
       integer(psb_ipk_), intent(out)        :: info
-      complex(psb_spk_), intent(in)           :: beta
-      complex(psb_spk_), intent(inout)        :: y(:,:)
+      complex(psb_spk_)           :: y(:,:), beta
       complex(psb_spk_),target    :: work(:)
       type(psb_desc_type), target :: desc_a
       integer(psb_ipk_), optional           :: data
     end subroutine psi_cswaptranm
-    module subroutine psi_cswaptranv(flag,beta,y,desc_a,work,info,data)
+    subroutine psi_cswaptranv(flag,beta,y,desc_a,work,info,data)
+      import 
       integer(psb_ipk_), intent(in)         :: flag
       integer(psb_ipk_), intent(out)        :: info
-      complex(psb_spk_), intent(in)           :: beta
-      complex(psb_spk_), intent(inout)        :: y(:)
+      complex(psb_spk_)           :: y(:), beta
       complex(psb_spk_),target    :: work(:)
       type(psb_desc_type), target :: desc_a
       integer(psb_ipk_), optional           :: data
     end subroutine psi_cswaptranv
-    module subroutine psi_ctranidxm(ctxt,flag,n,beta,y,idx,&
+    subroutine psi_ctranidxm(ctxt,icomm,flag,n,beta,y,idx,&
          & totxch,totsnd,totrcv,work,info)
+      import 
       type(psb_ctxt_type), intent(in) :: ctxt
+      integer(psb_mpk_), intent(in)   :: icomm
       integer(psb_mpk_), intent(in)   :: n
       integer(psb_ipk_), intent(in)   :: flag
       integer(psb_ipk_), intent(out)  :: info
-      complex(psb_spk_), intent(in)     :: beta
-      complex(psb_spk_), intent(inout)  :: y(:,:)
+      complex(psb_spk_)        :: y(:,:), beta
       complex(psb_spk_),target :: work(:)
       integer(psb_ipk_), intent(in)       :: idx(:),totxch,totsnd,totrcv
     end subroutine psi_ctranidxm
-    module subroutine psi_ctranidxv(ctxt,flag,beta,y,idx,&
+    subroutine psi_ctranidxv(ctxt,icomm,flag,beta,y,idx,&
          & totxch,totsnd,totrcv,work,info)
+      import 
       type(psb_ctxt_type), intent(in) :: ctxt
+      integer(psb_mpk_), intent(in)   :: icomm
       integer(psb_ipk_), intent(in)   :: flag
       integer(psb_ipk_), intent(out)  :: info
-      complex(psb_spk_), intent(in)     :: beta
-      complex(psb_spk_), intent(inout)  :: y(:)
+      complex(psb_spk_)        :: y(:), beta
       complex(psb_spk_),target :: work(:)
       integer(psb_ipk_), intent(in)      :: idx(:),totxch,totsnd,totrcv
     end subroutine psi_ctranidxv
   end interface psi_swaptran
- 
+
   interface psi_ovrl_upd
-    module subroutine  psi_covrl_updr1(x,desc_a,update,info)
+    subroutine  psi_covrl_updr1(x,desc_a,update,info)
+      import 
       complex(psb_spk_), intent(inout), target :: x(:)
       type(psb_desc_type), intent(in)  :: desc_a
       integer(psb_ipk_), intent(in)    :: update
       integer(psb_ipk_), intent(out)   :: info
     end subroutine psi_covrl_updr1
-    module subroutine  psi_covrl_updr2(x,desc_a,update,info)
+    subroutine  psi_covrl_updr2(x,desc_a,update,info)
+      import 
       complex(psb_spk_), intent(inout), target :: x(:,:)
       type(psb_desc_type), intent(in)    :: desc_a
       integer(psb_ipk_), intent(in)      :: update
@@ -137,13 +143,15 @@ module psi_c_comm_a_mod
   end interface psi_ovrl_upd
 
   interface psi_ovrl_save
-    module subroutine  psi_covrl_saver1(x,xs,desc_a,info)
+    subroutine  psi_covrl_saver1(x,xs,desc_a,info)
+      import 
       complex(psb_spk_), intent(inout) :: x(:)
       complex(psb_spk_), allocatable   :: xs(:)
       type(psb_desc_type), intent(in)  :: desc_a
       integer(psb_ipk_), intent(out)   :: info
     end subroutine psi_covrl_saver1
-    module subroutine  psi_covrl_saver2(x,xs,desc_a,info)
+    subroutine  psi_covrl_saver2(x,xs,desc_a,info)
+      import 
       complex(psb_spk_), intent(inout) :: x(:,:)
       complex(psb_spk_), allocatable   :: xs(:,:)
       type(psb_desc_type), intent(in)  :: desc_a
@@ -152,13 +160,15 @@ module psi_c_comm_a_mod
   end interface psi_ovrl_save
 
   interface psi_ovrl_restore
-    module subroutine  psi_covrl_restrr1(x,xs,desc_a,info)
+    subroutine  psi_covrl_restrr1(x,xs,desc_a,info)
+      import 
       complex(psb_spk_), intent(inout)  :: x(:)
       complex(psb_spk_)                 :: xs(:)
       type(psb_desc_type), intent(in)  :: desc_a
       integer(psb_ipk_), intent(out)   :: info
     end subroutine psi_covrl_restrr1
-    module subroutine  psi_covrl_restrr2(x,xs,desc_a,info)
+    subroutine  psi_covrl_restrr2(x,xs,desc_a,info)
+      import 
       complex(psb_spk_), intent(inout) :: x(:,:)
       complex(psb_spk_)                :: xs(:,:)
       type(psb_desc_type), intent(in)  :: desc_a

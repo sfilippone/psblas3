@@ -211,8 +211,10 @@ module psb_const_mod
   integer(psb_ipk_), parameter :: psb_matbld_noremote_ = 0
   integer(psb_ipk_), parameter :: psb_matbld_remote_   = 1
 
-  integer(psb_ipk_), parameter :: psb_vect_null_=0, psb_vect_bld_=1
-  integer(psb_ipk_), parameter :: psb_vect_asb_=2, psb_vect_upd_=4
+  integer(psb_ipk_), parameter :: psb_vect_null_=0
+  integer(psb_ipk_), parameter :: psb_vect_bld_=1
+  integer(psb_ipk_), parameter :: psb_vect_asb_=2
+  integer(psb_ipk_), parameter :: psb_vect_upd_=4
 
   
   integer(psb_ipk_), parameter :: psb_ireg_flgs_=10, psb_ip2_=0
@@ -331,6 +333,17 @@ module psb_const_mod
   integer(psb_ipk_), parameter, public :: psb_err_topology_invalid_args_  = 7001
   integer(psb_ipk_), parameter, public :: psb_err_topology_args_mismatch_ = 7002
 
+  ! Entry positions for detailed_sizeof()
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_indxmap_        = 1
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_halo_index_     = 2
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ext_index_      = 3
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_bnd_elem_       = 4
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_index_   = 5
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_elem_    = 6
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_mst_idx_ = 7
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_array_size_     = 7
+
+  
   type :: psb_ctxt_type
     integer(psb_mpk_), allocatable :: ctxt
   contains

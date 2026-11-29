@@ -106,7 +106,7 @@
 !
 
 subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace, irst, istop)
+     & itmax,iter,err,itrace, irst, istop,s1,s2)
   use psb_base_mod
   use psb_prec_mod
   use psb_d_linsolve_conv_mod
@@ -124,19 +124,21 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, irst, istop
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   real(psb_dpk_), Optional, Intent(out) :: err
+  type(psb_d_vect_type), intent(inout), optional   :: s1, s2
   ! =   local data
   real(psb_dpk_), allocatable   :: alpha(:), h(:,:)
   type(psb_d_vect_type), allocatable :: z(:), c(:), c_scale(:)
   type(psb_d_vect_type)   ::  r
   
   real(psb_dpk_) :: r_norm, b_norm, a_norm, derr
-  integer(psb_ipk_) :: n_col, err_act
+  integer(psb_ipk_) :: n_col, naux, err_act
   integer(psb_lpk_) :: mglob
   integer(psb_ipk_) :: debug_level, debug_unit
   type(psb_ctxt_type) :: ctxt
   integer(psb_ipk_) :: np, me
   integer(psb_ipk_) ::  i, j, it, itx, istop_, itmax_, itrace_, nl, m, nrst
   real(psb_dpk_) :: hjj
+  real(psb_dpk_), allocatable, target   :: aux(:)
   character(len=20)           :: name
   type(psb_itconv_type)       :: stopdat
   character(len=*), parameter :: methdname='GCR'
@@ -230,6 +232,10 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
     goto 9999
   endif
   
+  naux=4*n_col 
+  allocate(aux(naux),h(nl+1,nl+1),&
+       &c_scale(nl+1),c(nl+1),z(nl+1), alpha(nl+1), stat=info)
+  
   h = dzero
   if (info /= psb_success_) then 
     info=psb_err_from_subroutine_non_ 
@@ -248,7 +254,8 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
   itx = 0
   
   nrst = -1
-  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,desc_a,stopdat,info)
+  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
+       & desc_a,stopdat,info,s1=s1,s2=s2)
   restart: do 
     if (itx>= itmax_) exit restart 
     h = dzero
@@ -264,14 +271,14 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
     
     
     call psb_geaxpby(done, b, dzero, r, desc_a, info) 
-    call psb_spmm(-done,a,x,done,r,desc_a,info)
+    call psb_spmm(-done,a,x,done,r,desc_a,info,work=aux)
     if (info /= psb_success_) then 
       info=psb_err_from_subroutine_non_ 
       call psb_errpush(info,name)
       goto 9999
     end if
     
-    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
         
     nrst = nrst + 1 
     
@@ -281,9 +288,9 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
       it = it + 1
       j = it    
       !Apply preconditioner
-      call prec%apply(r,z(j),desc_a,info)  
+      call prec%apply(r,z(j),desc_a,info,work=aux)  
       
-      call psb_spmm(done,a,z(j),dzero,c(1),desc_a,info)
+      call psb_spmm(done,a,z(j),dzero,c(1),desc_a,info,work=aux)
       do i =1, j - 1
         
         h(i,j) = psb_gedot(c_scale(i), c(i), desc_a, info)   
@@ -302,9 +309,9 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
       call psb_geaxpby(done, r, dzero, r, desc_a, info)   
       call psb_geaxpby(-alpha(j), c_scale(j), done, r, desc_a, info)   
       
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
       
-      if (j >= irst) exit iteration
+      if (j >= nl) exit iteration
       
       
     end do iteration
@@ -350,7 +357,7 @@ subroutine psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
     if (info == psb_success_) call psb_gefree(c(i),desc_a,info)   
   end do
   
-  if (info == psb_success_) deallocate(h,c_scale,z,c,alpha,stat=info)
+  if (info == psb_success_) deallocate(aux,h,c_scale,z,c,alpha,stat=info)
   if (info /= psb_success_) then
     info=psb_err_from_subroutine_non_
     call psb_errpush(info,name)

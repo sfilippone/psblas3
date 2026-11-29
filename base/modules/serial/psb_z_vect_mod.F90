@@ -56,28 +56,14 @@ module psb_z_vect_mod
     procedure, pass(x) :: get_fmt  => z_vect_get_fmt
     procedure, pass(x) :: is_remote_build => z_vect_is_remote_build
     procedure, pass(x) :: set_remote_build => z_vect_set_remote_build
+    procedure, pass(x) :: get_dupl => z_vect_get_dupl
+    procedure, pass(x) :: set_dupl => z_vect_set_dupl 
     procedure, pass(x) :: get_nrmv => z_vect_get_nrmv
     procedure, pass(x) :: set_nrmv => z_vect_set_nrmv
     procedure, pass(x) :: all      => z_vect_all
     procedure, pass(x) :: reall    => z_vect_reall
     procedure, pass(x) :: zero     => z_vect_zero
     procedure, pass(x) :: asb      => z_vect_asb
-    procedure, pass(x) :: set_dupl => z_vect_set_dupl 
-    procedure, pass(x) :: get_dupl => z_vect_get_dupl
-    procedure, pass(x) :: set_ncfs => z_vect_set_ncfs 
-    procedure, pass(x) :: get_ncfs => z_vect_get_ncfs
-    procedure, pass(x) :: set_state => z_vect_set_state
-    procedure, pass(x) :: set_null  => z_vect_set_null
-    procedure, pass(x) :: set_bld   => z_vect_set_bld
-    procedure, pass(x) :: set_upd   => z_vect_set_upd
-    procedure, pass(x) :: set_asb   => z_vect_set_asb
-    procedure, pass(x) :: get_state => z_vect_get_state
-    procedure, pass(x) :: is_null   => z_vect_is_null
-    procedure, pass(x) :: is_bld    => z_vect_is_bld
-    procedure, pass(x) :: is_upd    => z_vect_is_upd
-    procedure, pass(x) :: is_asb    => z_vect_is_asb
-    procedure, pass(x) :: reinit    => z_vect_reinit
-
     procedure, pass(x) :: gthab    => z_vect_gthab
     procedure, pass(x) :: gthzv    => z_vect_gthzv
     generic, public    :: gth      => gthab, gthzv
@@ -113,6 +99,7 @@ module psb_z_vect_mod
     procedure, pass(x) :: dot_v    => z_vect_dot_v
     procedure, pass(x) :: dot_a    => z_vect_dot_a
     generic, public    :: dot      => dot_v, dot_a
+    procedure, pass(x) :: dot3v    => z_vect_dot3v
     procedure, pass(y) :: axpby_v  => z_vect_axpby_v
     procedure, pass(y) :: axpby_a  => z_vect_axpby_a
     procedure, pass(z) :: axpby_v2  => z_vect_axpby_v2
@@ -128,10 +115,10 @@ module psb_z_vect_mod
     procedure, pass(z) :: mlt_av   => z_vect_mlt_av
     generic, public    :: mlt      => mlt_v, mlt_a, mlt_a_2,&
          & mlt_v_2, mlt_av, mlt_va
-    procedure, pass(x) :: div_v    => z_vect_div_v
+    procedure, pass(y) :: div_v    => z_vect_div_v
     procedure, pass(z) :: div_v2    => z_vect_div_v2
-    procedure, pass(x) :: div_v_check => z_vect_div_v_check
-    procedure, pass(x) :: div_v2_check => z_vect_div_v2_check
+    procedure, pass(y) :: div_v_check => z_vect_div_v_check
+    procedure, pass(y) :: div_v2_check => z_vect_div_v2_check
     procedure, pass(z) :: div_a2   => z_vect_div_a2
     procedure, pass(z) :: div_a2_check => z_vect_div_a2_check
     generic, public    :: div      => div_v, div_v2, div_v_check, &
@@ -203,11 +190,7 @@ contains
     implicit none
     class(psb_z_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_dupl()
-    else
-      res = psb_dupl_null_
-    end if
+    res = x%dupl
   end function z_vect_get_dupl
 
   subroutine z_vect_set_dupl(x,val)
@@ -215,116 +198,12 @@ contains
     class(psb_z_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in), optional :: val
 
-    if (allocated(x%v)) then 
-      if (present(val)) then
-        call x%v%set_dupl(val)
-      else
-        call x%v%set_dupl(psb_dupl_def_)
-      end if
+    if (present(val)) then
+      x%dupl = val
+    else
+      x%dupl = psb_dupl_def_
     end if
   end subroutine z_vect_set_dupl
-
-  function z_vect_get_ncfs(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_ncfs()
-    else
-      res = 0
-    end if
-  end function z_vect_get_ncfs
-
-  subroutine z_vect_set_ncfs(x,val)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (allocated(x%v)) then 
-      if (present(val)) then
-        call x%v%set_ncfs(val)
-      else
-        call x%v%set_ncfs(0)
-      end if
-    end if
-  end subroutine z_vect_set_ncfs
-
-  function z_vect_get_state(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_state()
-    else
-      res = psb_vect_null_
-    end if
-  end function z_vect_get_state
-
-  function z_vect_is_null(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_null_)
-  end function z_vect_is_null
-
-  function z_vect_is_bld(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_bld_)
-  end function z_vect_is_bld
-
-  function z_vect_is_upd(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_upd_)
-  end function z_vect_is_upd
-
-  function z_vect_is_asb(x) result(res)
-    implicit none
-    class(psb_z_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_asb_)
-  end function z_vect_is_asb
-
-  subroutine  z_vect_set_state(n,x)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    if (allocated(x%v)) then 
-      call x%v%set_state(n)
-    end if
-  end subroutine z_vect_set_state
-
-
-  subroutine  z_vect_set_null(x)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_null_)
-  end subroutine z_vect_set_null
-
-  subroutine  z_vect_set_bld(x)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_bld_)
-  end subroutine z_vect_set_bld
-
-  subroutine  z_vect_set_upd(x)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_upd_)
-  end subroutine z_vect_set_upd
-
-  subroutine  z_vect_set_asb(x)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_asb_)
-  end subroutine z_vect_set_asb
 
   function z_vect_get_nrmv(x) result(res)
     implicit none
@@ -340,6 +219,7 @@ contains
 
     x%nrmv = val
   end subroutine z_vect_set_nrmv
+        
 
   function z_vect_is_remote_build(x) result(res)
     implicit none
@@ -420,20 +300,11 @@ contains
     end if
   end subroutine z_vect_clone
 
-  subroutine z_vect_bld_x(x,invect,mold,scratch)
+  subroutine z_vect_bld_x(x,invect,mold)
     complex(psb_dpk_), intent(in)          :: invect(:)
     class(psb_z_vect_type), intent(inout) :: x
     class(psb_z_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
-
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
 
     info = psb_success_
     if (allocated(x%v)) &
@@ -445,25 +316,17 @@ contains
       allocate(x%v,stat=info, mold=psb_z_get_base_vect_default())
     endif
 
-    if (info == psb_success_) call x%v%bld(invect,scratch=scratch_)
+    if (info == psb_success_) call x%v%bld(invect)
 
   end subroutine z_vect_bld_x
 
 
-  subroutine z_vect_bld_mn(x,n,mold,scratch)
+  subroutine z_vect_bld_mn(x,n,mold)
     integer(psb_mpk_), intent(in) :: n
     class(psb_z_vect_type), intent(inout) :: x
     class(psb_z_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
     class(psb_z_base_vect_type), pointer :: mld
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
 
     info = psb_success_
     if (allocated(x%v)) &
@@ -474,25 +337,17 @@ contains
     else
       allocate(x%v,stat=info, mold=psb_z_get_base_vect_default())
     endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
+    if (info == psb_success_) call x%v%bld(n)
 
   end subroutine z_vect_bld_mn
 
-  subroutine z_vect_bld_en(x,n,mold,scratch)
+  subroutine z_vect_bld_en(x,n,mold)
     integer(psb_epk_), intent(in) :: n
     class(psb_z_vect_type), intent(inout) :: x
     class(psb_z_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
 
     info = psb_success_
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
 
     if (allocated(x%v)) &
          & call x%free(info)
@@ -502,7 +357,7 @@ contains
     else
       allocate(x%v,stat=info, mold=psb_z_get_base_vect_default())
     endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
+    if (info == psb_success_) call x%v%bld(n)
 
   end subroutine z_vect_bld_en
 
@@ -611,20 +466,8 @@ contains
     else
       info = psb_err_alloc_dealloc_
     end if
-    call x%set_bld()
   end subroutine z_vect_all
 
-  subroutine z_vect_reinit(x, info, clear)
-    implicit none
-    class(psb_z_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)      :: info
-    logical, intent(in), optional       :: clear
-
-    if (allocated(x%v)) call x%v%reinit(info,clear)
-    call x%set_upd()
-
-  end subroutine z_vect_reinit
- 
   subroutine z_vect_reall(n, x, info)
 
     implicit none
@@ -649,18 +492,16 @@ contains
 
   end subroutine z_vect_zero
 
-  subroutine z_vect_asb(n, x, info, scratch)
+  subroutine z_vect_asb(n, x, info)
     use psi_serial_mod
     use psb_realloc_mod
     implicit none
     integer(psb_ipk_), intent(in)         :: n
     class(psb_z_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)        :: info
-    logical, intent(in), optional        :: scratch
 
     if (allocated(x%v)) then
-      call x%v%asb(n,info,scratch=scratch)
-      call x%set_asb()
+      call x%v%asb(n,info)
     end if
   end subroutine z_vect_asb
 
@@ -715,11 +556,11 @@ contains
 
   end subroutine z_vect_free
 
-  subroutine z_vect_ins_a(n,irl,val,x,maxr,info)
+  subroutine z_vect_ins_a(n,irl,val,x,info)
     use psi_serial_mod
     implicit none
     class(psb_z_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
+    integer(psb_ipk_), intent(in)               :: n
     integer(psb_ipk_), intent(in)               :: irl(:)
     complex(psb_dpk_), intent(in)        :: val(:)
     integer(psb_ipk_), intent(out)              :: info
@@ -732,15 +573,15 @@ contains
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
+    call  x%v%ins(n,irl,val,dupl,info)
 
   end subroutine z_vect_ins_a
 
-  subroutine z_vect_ins_v(n,irl,val,x,maxr,info)
+  subroutine z_vect_ins_v(n,irl,val,x,info)
     use psi_serial_mod
     implicit none
     class(psb_z_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
+    integer(psb_ipk_), intent(in)               :: n
     class(psb_i_vect_type), intent(inout)       :: irl
     class(psb_z_vect_type), intent(inout)       :: val
     integer(psb_ipk_), intent(out)              :: info
@@ -753,7 +594,7 @@ contains
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl%v,val%v,dupl,maxr,info)
+    call  x%v%ins(n,irl%v,val%v,dupl,info)
 
   end subroutine z_vect_ins_v
 
@@ -775,7 +616,6 @@ contains
       if (allocated(x%v%v)) then 
         call x%v%sync()
         if (info == psb_success_) call tmp%bld(x%v%v)
-        call x%v%base_cpy(tmp)
         call x%v%free(info)
       endif
     end if
@@ -863,11 +703,12 @@ contains
     if (allocated(x%v)) res = x%v%get_entry(index)
   end function z_vect_get_entry
 
-  subroutine z_vect_set_entry(x,index,val)
+  subroutine z_vect_set_entry(x,index,val) 
     implicit none
     class(psb_z_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in)        :: index
     complex(psb_dpk_) :: val
+
     if (allocated(x%v)) call x%v%set_entry(index,val)
   end subroutine z_vect_set_entry
 
@@ -882,6 +723,24 @@ contains
          & res = x%v%dot(n,y%v)
 
   end function z_vect_dot_v
+
+  subroutine z_vect_dot3v(n,x,y1,y2,res,y3)
+    implicit none
+    class(psb_z_vect_type), intent(inout) :: x, y1, y2
+    integer(psb_ipk_), intent(in)           :: n
+    complex(psb_dpk_), intent(out)             :: res(:)
+    class(psb_z_vect_type), intent(inout), optional :: y3
+
+    res = zzero
+    if (.not.(allocated(x%v).and.allocated(y1%v).and.allocated(y2%v))) return
+    if (present(y3)) then
+      if (.not.allocated(y3%v)) return
+      call x%v%dot3v(n,y1%v,y2%v,res,y3%v)
+    else
+      call x%v%dot3v(n,y1%v,y2%v,res)
+    end if
+
+  end subroutine z_vect_dot3v
 
   function z_vect_dot_a(n,x,y) result(res)
     implicit none
@@ -1100,7 +959,7 @@ contains
 
     info = 0
     if (allocated(x%v).and.allocated(y%v)) &
-         & call x%v%div(y%v,info)
+         & call y%v%div(x%v,info)
 
   end subroutine z_vect_div_v
 
@@ -1130,7 +989,7 @@ contains
 
     info = 0
     if (allocated(x%v).and.allocated(y%v)) &
-         & call x%v%div(y%v,info,flag)
+         & call y%v%div(x%v,info,flag)
 
   end subroutine z_vect_div_v_check
 
@@ -1669,20 +1528,19 @@ contains
   end subroutine z_mvect_bld_x
 
 
-  subroutine z_mvect_bld_n(x,m,n,mold,scratch)
+  subroutine z_mvect_bld_n(x,m,n,mold)
     integer(psb_ipk_), intent(in) :: m,n
     class(psb_z_multivect_type), intent(out) :: x
     class(psb_z_base_multivect_type), intent(in), optional :: mold
     integer(psb_ipk_) :: info
-    logical, intent(in), optional        :: scratch
-    
+
     info = psb_success_
     if (present(mold)) then
       allocate(x%v,stat=info,mold=mold)
     else
       allocate(x%v,stat=info, mold=psb_z_get_base_multivect_default())
     endif
-    if (info == psb_success_) call x%v%bld(m,n,scratch=scratch)
+    if (info == psb_success_) call x%v%bld(m,n)
 
   end subroutine z_mvect_bld_n
 
@@ -1912,11 +1770,11 @@ contains
 
   end subroutine z_mvect_free
 
-  subroutine z_mvect_ins(n,irl,val,x,maxr,info)
+  subroutine z_mvect_ins(n,irl,val,x,info)
     use psi_serial_mod
     implicit none
     class(psb_z_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n,maxr
+    integer(psb_ipk_), intent(in)               :: n
     integer(psb_ipk_), intent(in)               :: irl(:)
     complex(psb_dpk_), intent(in)        :: val(:,:)
     integer(psb_ipk_), intent(out)              :: info
@@ -1929,7 +1787,7 @@ contains
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
+    call  x%v%ins(n,irl,val,dupl,info)
 
   end subroutine z_mvect_ins
 
@@ -2163,4 +2021,3 @@ contains
 !!$  end function z_mvect_asum
 
 end module psb_z_multivect_mod
-

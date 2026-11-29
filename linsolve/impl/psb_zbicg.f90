@@ -95,7 +95,7 @@
 !
 
 subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,istop)
+     & itmax,iter,err,itrace,istop,s1,s2)
   use psb_base_mod
   use psb_prec_mod
   use psb_z_linsolve_conv_mod
@@ -111,11 +111,13 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), optional, intent(in)        :: itmax, itrace, istop
   integer(psb_ipk_), optional, intent(out)       :: iter
   real(psb_dpk_), optional, intent(out) :: err
+  type(psb_z_vect_type), intent(inout), optional   :: s1, s2
 ! !$   local data
+  complex(psb_dpk_), allocatable, target   :: aux(:)
   type(psb_z_vect_type), allocatable, target :: wwrk(:)
   type(psb_z_vect_type), pointer  :: ww, q, r, p,&
        & zt, pt, z, rt, qt
-  integer(psb_ipk_) :: itmax_, it, itrace_,&
+  integer(psb_ipk_) :: itmax_, naux, it, itrace_,&
        & n_row, n_col, istop_, err_act
   integer(psb_lpk_) :: mglob
   integer(psb_ipk_) :: debug_level, debug_unit
@@ -197,7 +199,10 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
   end if
 
 
-  call psb_geall(wwrk,desc_a,info,n=9_psb_ipk_)
+  naux=4*n_col 
+
+  allocate(aux(naux),stat=info)
+  if (info == psb_success_) call psb_geall(wwrk,desc_a,info,n=9_psb_ipk_)
   if (info == psb_success_) call psb_geasb(wwrk,desc_a,info,mold=x%v)  
   if(info /= psb_success_) then
     info=psb_err_from_subroutine_non_
@@ -232,7 +237,8 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
   itx   = 0
 
 
-  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,desc_a,stopdat,info)
+  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
+       & desc_a,stopdat,info,s1=s1,s2=s2)
   if (info /= psb_success_) Then 
      call psb_errpush(psb_err_from_subroutine_non_,name)
      goto 9999
@@ -245,7 +251,7 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
     if (itx >= itmax_) exit restart  
     it = 0      
     call psb_geaxpby(zone,b,zzero,r,desc_a,info)
-    if (info == psb_success_) call psb_spmm(-zone,a,x,zone,r,desc_a,info)
+    if (info == psb_success_) call psb_spmm(-zone,a,x,zone,r,desc_a,info,work=aux)
     if (debug_level >= psb_debug_ext_)&
          & write(debug_unit,*) me,' ',trim(name),' Done spmm',info
     if (info == psb_success_) call psb_geaxpby(zone,r,zzero,rt,desc_a,info)
@@ -258,7 +264,7 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
     rho = zzero
     
     ! Perhaps we already satisfy the convergence criterion...
-    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
     if (info /= psb_success_) Then 
       call psb_errpush(psb_err_from_subroutine_non_,name)
       goto 9999
@@ -271,8 +277,8 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
       if (debug_level >= psb_debug_ext_) &
            & write(debug_unit,*) me,' ',trim(name),'iteration: ',itx
 
-      call prec%apply(r,z,desc_a,info)
-      if (info == psb_success_) call prec%apply(rt,zt,desc_a,info,trans='c')
+      call prec%apply(r,z,desc_a,info,work=aux)
+      if (info == psb_success_) call prec%apply(rt,zt,desc_a,info,trans='c',work=aux)
 
       rho_old = rho    
       rho = psb_gedot(rt,z,desc_a,info)
@@ -292,8 +298,10 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
         call psb_geaxpby(zone,zt,beta,pt,desc_a,info)
       end if
 
-      call psb_spmm(zone,a,p,zzero,q,desc_a,info)
-      call psb_spmm(zone,a,pt,zzero,qt,desc_a,info,trans='c')
+      call psb_spmm(zone,a,p,zzero,q,desc_a,info,&
+           & work=aux)
+      call psb_spmm(zone,a,pt,zzero,qt,desc_a,info,&
+           & work=aux,trans='c')
 
       sigma = psb_gedot(pt,q,desc_a,info)
       if (sigma == zzero) then
@@ -310,7 +318,7 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
       call psb_geaxpby(-alpha,q,zone,r,desc_a,info)
       call psb_geaxpby(-alpha,qt,zone,rt,desc_a,info)
 
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
       if (info /= psb_success_) Then 
         call psb_errpush(psb_err_from_subroutine_non_,name)
         goto 9999
@@ -323,6 +331,11 @@ subroutine psb_zbicg_vect(a,prec,b,x,eps,desc_a,info,&
   if (present(err)) err = derr
 
   if (info == psb_success_) call psb_gefree(wwrk,desc_a,info)
+  if (info == psb_success_) deallocate(aux,stat=info)
+  if (info /= psb_success_) then
+    call psb_errpush(info,name)
+    goto 9999
+  end if
 
   call psb_erractionrestore(err_act)
   return

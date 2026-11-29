@@ -32,7 +32,8 @@
 ! Module: psb_d_nest_tools_mod
 ! Author: Simone Staccone (Stack-1)
 !
-!  Nested-specific assembly wrappers for PSBLAS3 — double precision matrix and vector routines
+!  Nested-specific assembly wrappers for PSBLAS3 —
+!  double precision matrix and vector routines
 !
 
 module psb_d_nest_tools_mod
@@ -180,17 +181,21 @@ contains
         if (allocated(a_nest%mats(i_block_row, j_block_col)%a)) then
           local_info = psb_success_
           if (dupl_mode == psb_dupl_add_) then
-            call psb_spasb(a_nest%mats(i_block_row, j_block_col), desc_nest%descs(i_block_row, j_block_col), &
-                           local_info, dupl=psb_dupl_add_)
+            call psb_spasb(a_nest%mats(i_block_row, j_block_col), &
+                 & desc_nest%descs(i_block_row, j_block_col), &
+                 & local_info, dupl=psb_dupl_add_)
           else if (dupl_mode == psb_dupl_ovwrt_) then
-            call psb_spasb(a_nest%mats(i_block_row, j_block_col), desc_nest%descs(i_block_row, j_block_col), &
-                           local_info, dupl=psb_dupl_ovwrt_)
+            call psb_spasb(a_nest%mats(i_block_row, j_block_col),&
+                 & desc_nest%descs(i_block_row, j_block_col), &
+                 & local_info, dupl=psb_dupl_ovwrt_)
           else if (dupl_mode == psb_dupl_err_) then
-            call psb_spasb(a_nest%mats(i_block_row, j_block_col), desc_nest%descs(i_block_row, j_block_col), &
-                           local_info, dupl=psb_dupl_err_)
+            call psb_spasb(a_nest%mats(i_block_row, j_block_col),&
+                 & desc_nest%descs(i_block_row, j_block_col), &
+                 & local_info, dupl=psb_dupl_err_)
           else
-            call psb_spasb(a_nest%mats(i_block_row, j_block_col), desc_nest%descs(i_block_row, j_block_col), &
-                           local_info)
+            call psb_spasb(a_nest%mats(i_block_row, j_block_col),&
+                 & desc_nest%descs(i_block_row, j_block_col), &
+                 &  local_info)
           end if
           if (local_info /= psb_success_) then
             info = local_info

@@ -47,8 +47,6 @@ module psb_i2_base_vect_mod
   use psb_const_mod
   use psb_error_mod
   use psb_realloc_mod
-  use psb_comm_schemes_mod, only: psb_comm_handle_type, psb_comm_isend_irecv_, psb_comm_unknown_
-  use psb_comm_factory_mod, only: psb_comm_set, psb_comm_free
   use psb_i_base_vect_mod
 
   !> \namespace  psb_base_mod  \class psb_i2_base_vect_type
@@ -63,23 +61,9 @@ module psb_i2_base_vect_mod
   !!
   type psb_i2_base_vect_type
     !> Values.
-    integer(psb_i2pk_), allocatable              :: v(:)
-    integer(psb_i2pk_), allocatable              :: combuf(:)
-    class(psb_comm_handle_type), allocatable  :: comm_handle 
+    integer(psb_i2pk_), allocatable :: v(:)
+    integer(psb_i2pk_), allocatable :: combuf(:)
     integer(psb_mpk_), allocatable :: comid(:,:)
-
-    !> vector bldstate:
-    !!    null:   pristine;
-    !!    build:  it's being filled with entries;
-    !!    assembled: ready to use in computations;
-    !!    update: accepts coefficients but only
-    !!            in already existing entries.
-    !!    The transitions among the states are detailed in
-    !!            psb_T_vect_mod.
-    integer(psb_ipk_), private      :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private      :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private      :: ncfs     = 0
-    integer(psb_ipk_), allocatable  :: iv(:)
   contains
     !
     !  Constructors/allocators
@@ -103,22 +87,6 @@ module psb_i2_base_vect_mod
     procedure, pass(x) :: asb_e    => i2_base_asb_e
     generic, public    :: asb      => asb_m, asb_e
     procedure, pass(x) :: free     => i2_base_free
-    procedure, pass(x) :: reinit      => i2_base_reinit
-    procedure, pass(x) :: set_ncfs => i2_base_set_ncfs 
-    procedure, pass(x) :: get_ncfs => i2_base_get_ncfs
-    procedure, pass(x) :: set_dupl => i2_base_set_dupl 
-    procedure, pass(x) :: get_dupl => i2_base_get_dupl
-    procedure, pass(x) :: set_state => i2_base_set_state
-    procedure, pass(x) :: set_null  => i2_base_set_null
-    procedure, pass(x) :: set_bld   => i2_base_set_bld
-    procedure, pass(x) :: set_upd   => i2_base_set_upd
-    procedure, pass(x) :: set_asb   => i2_base_set_asb
-    procedure, pass(x) :: get_state => i2_base_get_state
-    procedure, pass(x) :: is_null   => i2_base_is_null
-    procedure, pass(x) :: is_bld    => i2_base_is_bld
-    procedure, pass(x) :: is_upd    => i2_base_is_upd
-    procedure, pass(x) :: is_asb    => i2_base_is_asb
-    procedure, pass(x) :: base_cpy  => i2_base_cpy
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -172,8 +140,18 @@ module psb_i2_base_vect_mod
     procedure, pass(y) :: sctb_x   => i2_base_sctb_x
     procedure, pass(y) :: sctb_buf => i2_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
-
     procedure, pass(x) :: check_addr  => i2_base_check_addr
+
+    !
+    ! Halo exchange directly on a device buffer (CUDA-aware MPI)
+    !
+    procedure, pass(x) :: dev_comm      => i2_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr  => i2_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy => i2_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => i2_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => i2_base_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => i2_base_dev_comm_reserve
+
 
 
 
@@ -230,22 +208,14 @@ contains
   !! \brief     Build method from an array
   !!  \param   x(:)  input array to be copied
   !!
-  subroutine i2_base_bld_x(x,this,scratch)
+  subroutine i2_base_bld_x(x,this)
     use psb_realloc_mod
     implicit none
     integer(psb_i2pk_), intent(in) :: this(:)
     class(psb_i2_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
     integer(psb_ipk_) :: i
     
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
     call psb_realloc(size(this),x%v,info)
     if (info /= 0) then
       call psb_errpush(psb_err_alloc_dealloc_,'base_vect_bld')
@@ -270,23 +240,15 @@ contains
   !! \brief     Build method with size (uninitialized data)
   !!  \param    n    size to be allocated.
   !!
-  subroutine i2_base_bld_mn(x,n,scratch)
+  subroutine i2_base_bld_mn(x,n)
     use psb_realloc_mod
     implicit none
     integer(psb_mpk_), intent(in) :: n
     class(psb_i2_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
 
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
     call psb_realloc(n,x%v,info)
-    call x%asb(n,info,scratch=scratch_)
+    call x%asb(n,info)
 
   end subroutine i2_base_bld_mn
 
@@ -295,23 +257,15 @@ contains
   !! \brief     Build method with size (uninitialized data)
   !!  \param    n    size to be allocated.
   !!
-  subroutine i2_base_bld_en(x,n,scratch)
+  subroutine i2_base_bld_en(x,n)
     use psb_realloc_mod
     implicit none
     integer(psb_epk_), intent(in) :: n
     class(psb_i2_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
     integer(psb_ipk_) :: info
 
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
     call psb_realloc(n,x%v,info)
-    call x%asb(n,info,scratch=scratch_)
+    call x%asb(n,info)
 
   end subroutine i2_base_bld_en
 
@@ -331,10 +285,6 @@ contains
     integer(psb_ipk_), intent(out)              :: info
 
     call psb_realloc(n,x%v,info)
-    if (try_newins) then
-      call psb_realloc(n,x%iv,info)
-      call x%set_ncfs(0)
-    end if
 
   end subroutine i2_base_all
 
@@ -355,31 +305,6 @@ contains
     allocate(psb_i2_base_vect_type :: y, stat=info)
 
   end subroutine i2_base_mold
-
-  subroutine i2_base_reinit(x, info,clear)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout)    :: x
-    integer(psb_ipk_), intent(out)              :: info
-    logical, intent(in), optional               :: clear
-    logical :: clear_
-
-    info =  0
-    if (present(clear)) then
-      clear_ = clear
-    else
-      clear_ = .true.
-    end if
-
-    if (allocated(x%v)) then 
-      if (x%is_dev()) call x%sync()
-      if (clear_) x%v(:) = i2zero
-      call x%set_host()
-      call x%set_upd()
-    end if
-
-  end subroutine i2_base_reinit
 
   !
   ! Insert a bunch of values at specified positions.
@@ -408,118 +333,55 @@ contains
   !!  \param info  return code
   !!
   !
-  subroutine i2_base_ins_a(n,irl,val,dupl,x,maxr,info)
+  subroutine i2_base_ins_a(n,irl,val,dupl,x,info)
     use psi_serial_mod
     implicit none
     class(psb_i2_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl, maxr
+    integer(psb_ipk_), intent(in)               :: n, dupl
     integer(psb_ipk_), intent(in)               :: irl(:)
     integer(psb_i2pk_), intent(in)        :: val(:)
     integer(psb_ipk_), intent(out)              :: info
 
-    integer(psb_ipk_) :: i, isz, dupl_, ncfs_, k
+    integer(psb_ipk_) :: i, isz
 
     info = 0
     if (psb_errstatus_fatal()) return
 
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs_ = x%get_ncfs()
-        isz = ncfs_ + n
-        call psb_ensure_size(isz,x%v,info)
-        call psb_ensure_size(isz,x%iv,info)
-        k   = ncfs_
+    if (.not.allocated(x%v)) then
+      info = psb_err_invalid_vect_state_
+    else if (n > min(size(irl),size(val))) then
+      info = psb_err_invalid_input_
+
+    else
+      isz = size(x%v)
+      select case(dupl)
+      case(psb_dupl_ovwrt_)
         do i = 1, n
           !loop over all val's rows
           ! row actual block row
-          if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-            k  = k + 1 
+          if ((1 <= irl(i)).and.(irl(i) <= isz)) then
             ! this row belongs to me
             ! copy i-th row of block val in x
-            x%v(k)  = val(i)
-            x%iv(k) = irl(i)
+            x%v(irl(i)) = val(i)
           end if
         enddo
-        call x%set_ncfs(k)      
 
-      else if (x%is_upd()) then
+      case(psb_dupl_add_)
 
-        dupl_ = x%get_dupl()
-        if (.not.allocated(x%v)) then
-          info = psb_err_invalid_vect_state_
-        else if (n > min(size(irl),size(val))) then
-          info = psb_err_invalid_input_
-        else
-          isz = size(x%v)
-          select case(dupl_)
-          case(psb_dupl_ovwrt_)
-            do i = 1, n
-              !loop over all val's rows
-              ! row actual block row
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i)) = val(i)
-              end if
-            enddo
+        do i = 1, n
+          !loop over all val's rows
+          if ((1 <= irl(i)).and.(irl(i) <= isz)) then
+            ! this row belongs to me
+            ! copy i-th row of block val in x
+            x%v(irl(i)) = x%v(irl(i)) +  val(i)
+          end if
+        enddo
 
-          case(psb_dupl_add_)
-
-            do i = 1, n
-              !loop over all val's rows
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i)) = x%v(irl(i)) +  val(i)
-              end if
-            enddo
-
-          case default
-            info = 321
-            ! !$      call psb_errpush(info,name)
-            ! !$      goto 9999
-          end select
-        end if
-      else
-        info = psb_err_invalid_vect_state_
-      end if
-    else
-      if (.not.allocated(x%v)) then
-        info = psb_err_invalid_vect_state_
-      else if (n > min(size(irl),size(val))) then
-        info = psb_err_invalid_input_
-
-      else
-        isz = size(x%v)
-        select case(dupl)
-        case(psb_dupl_ovwrt_)
-          do i = 1, n
-            !loop over all val's rows
-            ! row actual block row
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i)) = val(i)
-            end if
-          enddo
-
-        case(psb_dupl_add_)
-
-          do i = 1, n
-            !loop over all val's rows
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i)) = x%v(irl(i)) +  val(i)
-            end if
-          enddo
-
-        case default
-          info = 321
-          ! !$      call psb_errpush(info,name)
-          ! !$      goto 9999
-        end select
-      end if
+      case default
+        info = 321
+        ! !$      call psb_errpush(info,name)
+        ! !$      goto 9999
+      end select
     end if
     call x%set_host()
     if (info /= 0) then
@@ -529,11 +391,11 @@ contains
 
   end subroutine i2_base_ins_a
 
-  subroutine i2_base_ins_v(n,irl,val,dupl,x,maxr,info)
+  subroutine i2_base_ins_v(n,irl,val,dupl,x,info)
     use psi_serial_mod
     implicit none
     class(psb_i2_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl, maxr
+    integer(psb_ipk_), intent(in)               :: n, dupl
     class(psb_i_base_vect_type), intent(inout)  :: irl
     class(psb_i2_base_vect_type), intent(inout)  :: val
     integer(psb_ipk_), intent(out)              :: info
@@ -546,7 +408,7 @@ contains
     if (irl%is_dev()) call irl%sync()
     if (val%is_dev()) call val%sync()
     if (x%is_dev())   call x%sync()
-    call x%ins(n,irl%v,val%v,dupl,maxr,info)
+    call x%ins(n,irl%v,val%v,dupl,info)
 
     if (info /= 0) then
       call psb_errpush(info,'base_vect_ins')
@@ -590,72 +452,19 @@ contains
   !!
   !
 
-  subroutine i2_base_asb_m(n, x, info, scratch)
+  subroutine i2_base_asb_m(n, x, info)
     use psi_serial_mod
     use psb_realloc_mod
     implicit none
     integer(psb_mpk_), intent(in)              :: n
     class(psb_i2_base_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    integer(psb_i2pk_), allocatable ::  vv(:)
 
     info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs = x%get_ncfs()
-        xvsz = psb_size(x%v)
-        call psb_realloc(n,vv,info)
-        vv(:) = i2zero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,ncfs
-            vv(x%iv(i)) = vv(x%iv(i)) + x%v(i)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,ncfs
-            vv(x%iv(i)) = x%v(i)
-          end do
-        case(psb_dupl_err_)
-          do i=1,ncfs
-            if (vv(x%iv(i)).ne. i2zero) then
-              call psb_errpush(psb_err_duplicate_coo,'vect-asb')
-              return
-            else
-              vv(x%iv(i)) = x%v(i)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in vect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if (x%get_nrows() < n) &
-             & call psb_realloc(n,x%v,info)
-        if (info /= 0) &
-             & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if (x%get_nrows() < n) &
-           & call psb_realloc(n,x%v,info)
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-    end if
-    call x%set_host()
-    call x%set_asb()
+    if (x%get_nrows() < n) &
+         & call psb_realloc(n,x%v,info)
+    if (info /= 0) &
+         & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
     call x%sync()
   end subroutine i2_base_asb_m
 
@@ -673,72 +482,19 @@ contains
   !!
   !
 
-  subroutine i2_base_asb_e(n, x, info, scratch)
+  subroutine i2_base_asb_e(n, x, info)
     use psi_serial_mod
     use psb_realloc_mod
     implicit none
     integer(psb_epk_), intent(in)              :: n
     class(psb_i2_base_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    integer(psb_i2pk_), allocatable ::  vv(:)
 
     info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb unhandled')    
-      if (x%is_bld()) then
-        call psb_realloc(n,vv,info)
-        vv(:) =  i2zero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,x%get_ncfs()
-            vv(x%iv(i)) = vv(x%iv(i)) + x%v(i)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,x%get_ncfs()
-            vv(x%iv(i)) = x%v(i)
-          end do
-        case(psb_dupl_err_)
-          do i=1,x%get_ncfs()
-            if (vv(x%iv(i)).ne. i2zero) then
-              call psb_errpush(psb_err_duplicate_coo,'vect_asb')
-              return
-            else
-              vv(x%iv(i)) = x%v(i)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in vect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if (x%get_nrows() < n) &
-             & call psb_realloc(n,x%v,info)
-        if (info /= 0) &
-             & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if (x%get_nrows() < n) &
-           & call psb_realloc(n,x%v,info)
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-    end if
-    call x%set_host()
-    call x%set_asb()
+    if (x%get_nrows() < n) &
+         & call psb_realloc(n,x%v,info)
+    if (info /= 0) &
+         & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
     call x%sync()
   end subroutine i2_base_asb_e
 
@@ -755,22 +511,18 @@ contains
     use psb_realloc_mod
     implicit none
     class(psb_i2_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_)                             :: info_comm
-    integer(psb_ipk_), intent(out)                :: info
+    integer(psb_ipk_), intent(out)              :: info
 
     info = 0
     if (allocated(x%v)) deallocate(x%v, stat=info)
     if ((info == 0).and.allocated(x%combuf)) call x%free_buffer(info)
     if ((info == 0).and.allocated(x%comid)) call x%free_comid(info)
-    if ((info == 0).and.allocated(x%iv)) deallocate(x%iv, stat=info)  
-    if ((info == 0).and.allocated(x%comm_handle)) then
-      call psb_comm_free(x%comm_handle, info_comm)
-      if (info_comm /= psb_success_) info = info_comm
-    end if  
     if (info /= 0) call &
          & psb_errpush(psb_err_alloc_dealloc_,'vect_free')
-    call x%set_null()
+
   end subroutine i2_base_free
+
+
 
   !
   !> Function  base_free_buffer:
@@ -830,104 +582,7 @@ contains
     if (allocated(x%comid)) &
          &  deallocate(x%comid,stat=info)
   end subroutine i2_base_free_comid
-  
-  function i2_base_get_ncfs(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%ncfs
-  end function i2_base_get_ncfs
 
-  function i2_base_get_dupl(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function i2_base_get_dupl
-
-  function i2_base_get_state(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%bldstate 
-  end function i2_base_get_state
-
-  function i2_base_is_null(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_null_)
-  end function i2_base_is_null
-
-  function i2_base_is_bld(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_bld_)
-  end function i2_base_is_bld
-
-  function i2_base_is_upd(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_upd_)
-  end function i2_base_is_upd
-
-  function i2_base_is_asb(x) result(res)
-    implicit none
-    class(psb_i2_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_asb_)
-  end function i2_base_is_asb
-
-  subroutine  i2_base_set_ncfs(n,x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%ncfs = n
-  end subroutine i2_base_set_ncfs
-
-  subroutine  i2_base_set_dupl(n,x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%dupl = n
-  end subroutine i2_base_set_dupl
-
-  subroutine  i2_base_set_state(n,x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%bldstate = n
-  end subroutine i2_base_set_state
-
-  subroutine  i2_base_set_null(x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_null_
-  end subroutine i2_base_set_null
-
-  subroutine  i2_base_set_bld(x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_bld_
-  end subroutine i2_base_set_bld
-
-  subroutine  i2_base_set_upd(x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_upd_
-  end subroutine i2_base_set_upd
-
-  subroutine  i2_base_set_asb(x)
-    implicit none
-    class(psb_i2_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_asb_
-  end subroutine i2_base_set_asb
 
   !
   ! The base version of SYNC & friends does nothing, it's just
@@ -1023,24 +678,6 @@ contains
     res = .true.
   end function i2_base_is_sync
 
-  !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
-  !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
-  !!
-  subroutine i2_base_cpy(x, y)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i2_base_vect_type), intent(in)   :: x
-    class(psb_i2_base_vect_type), intent(out)  :: y
-
-    if (allocated(x%v)) call y%bld(x%v)
-    call y%set_state(x%get_state())
-    call y%set_dupl(x%get_dupl())
-    call y%set_ncfs(x%get_ncfs())
-    if (allocated(x%iv)) y%iv = x%iv
-  end subroutine i2_base_cpy
 
   !
   ! Size info.
@@ -1398,6 +1035,86 @@ contains
 
   end subroutine i2_base_sctb_buf
 
+  !
+  !> Function  base_dev_comm
+  !! \memberof  psb_i2_base_vect_type
+  !! \brief  Does the halo exchange of this vector pass device buffers to MPI?
+  !!         Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  function i2_base_dev_comm(x) result(res)
+    implicit none
+    class(psb_i2_base_vect_type), intent(in) :: x
+    logical :: res
+    res = .false.
+  end function i2_base_dev_comm
+
+  !
+  !> Function  base_comm_buf_ptr
+  !! \memberof  psb_i2_base_vect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  function i2_base_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_i2_base_vect_type), intent(in), target :: x
+    type(c_ptr) :: res
+    res = c_null_ptr
+    if (allocated(x%combuf)) then
+      if (size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function i2_base_comm_buf_ptr
+
+  !
+  !> Subroutine  base_comm_buf_copy
+  !! \memberof  psb_i2_base_vect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  subroutine i2_base_comm_buf_copy(x,dst,src,n)
+    implicit none
+    class(psb_i2_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: dst, src, n
+    if (n > 0) x%combuf(dst:dst+n-1) = x%combuf(src:src+n-1)
+  end subroutine i2_base_comm_buf_copy
+
+  !
+  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
+  !! \memberof  psb_i2_base_vect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  subroutine i2_base_dev_comm_begin(x,n)
+    implicit none
+    class(psb_i2_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: n
+  end subroutine i2_base_dev_comm_begin
+
+  subroutine i2_base_dev_comm_end(x)
+    implicit none
+    class(psb_i2_base_vect_type), intent(inout) :: x
+  end subroutine i2_base_dev_comm_end
+
+  !
+  !> Subroutine  base_dev_comm_reserve
+  !! \memberof  psb_i2_base_vect_type
+  !! \brief  Called at vector assembly with the halo exchange list HIDX of
+  !!         the descriptor: a device class can size its communication
+  !!         buffer here. WMODE/WARM drive the (experimental) halo warm-up,
+  !!         see psb_geasb. Base version: nothing.
+  !!
+  subroutine i2_base_dev_comm_reserve(x,hidx,wmode,warm)
+    implicit none
+    class(psb_i2_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    logical, intent(out) :: wmode, warm
+    wmode = .false.
+    warm  = .false.
+  end subroutine i2_base_dev_comm_reserve
+
 
 end module psb_i2_base_vect_mod
 
@@ -1424,23 +1141,9 @@ module psb_i2_base_multivect_mod
 
   type psb_i2_base_multivect_type
     !> Values.
-    integer(psb_i2pk_), allocatable              :: v(:,:)
-    integer(psb_i2pk_), allocatable              :: combuf(:)
-    class(psb_comm_handle_type), allocatable  :: comm_handle 
+    integer(psb_i2pk_), allocatable :: v(:,:)
+    integer(psb_i2pk_), allocatable :: combuf(:)
     integer(psb_mpk_), allocatable :: comid(:,:)
-
-    !> vector bldstate:
-    !!    null:   pristine;
-    !!    build:  it's being filled with entries;
-    !!    assembled: ready to use in computations;
-    !!    update: accepts coefficients but only
-    !!            in already existing entries.
-    !!    The transitions among the states are detailed in
-    !!            psb_T_vect_mod.
-    integer(psb_ipk_), private :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private :: ncfs     = 0
-    integer(psb_ipk_), allocatable :: iv(:)
   contains
     !
     !  Constructors/allocators
@@ -1459,22 +1162,6 @@ module psb_i2_base_multivect_mod
     procedure, pass(x) :: zero     => i2_base_mlv_zero
     procedure, pass(x) :: asb      => i2_base_mlv_asb
     procedure, pass(x) :: free     => i2_base_mlv_free
-    procedure, pass(x) :: reinit      => i2_base_mlv_reinit
-    procedure, pass(x) :: set_ncfs => i2_base_mlv_set_ncfs 
-    procedure, pass(x) :: get_ncfs => i2_base_mlv_get_ncfs
-    procedure, pass(x) :: set_dupl => i2_base_mlv_set_dupl 
-    procedure, pass(x) :: get_dupl => i2_base_mlv_get_dupl
-    procedure, pass(x) :: set_state => i2_base_mlv_set_state
-    procedure, pass(x) :: set_null  => i2_base_mlv_set_null
-    procedure, pass(x) :: set_bld   => i2_base_mlv_set_bld
-    procedure, pass(x) :: set_upd   => i2_base_mlv_set_upd
-    procedure, pass(x) :: set_asb   => i2_base_mlv_set_asb
-    procedure, pass(x) :: get_state => i2_base_mlv_get_state
-    procedure, pass(x) :: is_null   => i2_base_mlv_is_null
-    procedure, pass(x) :: is_bld    => i2_base_mlv_is_bld
-    procedure, pass(x) :: is_upd    => i2_base_mlv_is_upd
-    procedure, pass(x) :: is_asb    => i2_base_mlv_is_asb
-    procedure, pass(x) :: base_cpy  => i2_base_mlv_cpy
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -1555,8 +1242,7 @@ contains
     integer(psb_ipk_) :: info
 
     this%v = x
-    call this%asb(size(x,dim=1,kind=psb_ipk_),&
-         & size(x,dim=2,kind=psb_ipk_),info)
+    call this%asb(size(x,dim=1,kind=psb_ipk_),size(x,dim=2,kind=psb_ipk_),info)
   end function constructor
 
 
@@ -1606,15 +1292,14 @@ contains
   !! \brief     Build method with size (uninitialized data)
   !!  \param    n    size to be allocated.
   !!
-  subroutine i2_base_mlv_bld_n(x,m,n,scratch)
+  subroutine i2_base_mlv_bld_n(x,m,n)
     use psb_realloc_mod
     integer(psb_ipk_), intent(in) :: m,n
     class(psb_i2_base_multivect_type), intent(inout) :: x
     integer(psb_ipk_) :: info
-    logical, intent(in), optional        :: scratch
 
     call psb_realloc(m,n,x%v,info)
-    call x%asb(m,n,info,scratch=scratch)
+    call x%asb(m,n,info)
 
   end subroutine i2_base_mlv_bld_n
 
@@ -1634,10 +1319,6 @@ contains
     integer(psb_ipk_), intent(out)              :: info
 
     call psb_realloc(m,n,x%v,info)
-    if (try_newins) then
-      call psb_realloc(n,x%iv,info)
-      call x%set_ncfs(0)
-    end if
 
   end subroutine i2_base_mlv_all
 
@@ -1658,23 +1339,6 @@ contains
     allocate(psb_i2_base_multivect_type :: y, stat=info)
 
   end subroutine i2_base_mlv_mold
-
-  subroutine i2_base_mlv_reinit(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i2_base_multivect_type), intent(out)    :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    info = 0
-    if (allocated(x%v)) then 
-      call x%sync()
-      x%v(:,:) = i2zero
-      call x%set_host()
-      call x%set_upd()
-    end if
-
-  end subroutine i2_base_mlv_reinit
 
   !
   ! Insert a bunch of values at specified positions.
@@ -1703,123 +1367,57 @@ contains
   !!  \param info  return code
   !!
   !
-  subroutine i2_base_mlv_ins(n,irl,val,dupl,x,maxr,info)
+  subroutine i2_base_mlv_ins(n,irl,val,dupl,x,info)
     use psi_serial_mod
     implicit none
     class(psb_i2_base_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl,maxr
+    integer(psb_ipk_), intent(in)               :: n, dupl
     integer(psb_ipk_), intent(in)               :: irl(:)
     integer(psb_i2pk_), intent(in)        :: val(:,:)
     integer(psb_ipk_), intent(out)              :: info
 
-    integer(psb_ipk_) :: i, isz, nc, dupl_, ncfs_, k
+    integer(psb_ipk_) :: i, isz
 
     info = 0
     if (psb_errstatus_fatal()) return
 
-    if (try_newins) then 
-      if (x%is_bld()) then
-        nc = size(x%v,2)
-        ncfs_ = x%get_ncfs()
-        isz = ncfs_ + n
-        call psb_realloc(isz,nc,x%v,info)
-        call psb_ensure_size(isz,x%iv,info)
-        k   = ncfs_
+    if (.not.allocated(x%v)) then
+      info = psb_err_invalid_vect_state_
+    else if (n > min(size(irl),size(val))) then
+      info = psb_err_invalid_input_
+
+    else
+      isz = size(x%v,1)
+      select case(dupl)
+      case(psb_dupl_ovwrt_)
         do i = 1, n
           !loop over all val's rows
+
           ! row actual block row
-          if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-            k  = k + 1 
+          if ((1 <= irl(i)).and.(irl(i) <= isz)) then
             ! this row belongs to me
             ! copy i-th row of block val in x
-            x%v(k,:)  = val(i,:)
-            x%iv(k) = irl(i)
+            x%v(irl(i),:) = val(i,:)
           end if
         enddo
-        call x%set_ncfs(k)      
 
-      else if (x%is_upd()) then
+      case(psb_dupl_add_)
 
-        dupl_ = x%get_dupl()
-        if (.not.allocated(x%v)) then
-          info = psb_err_invalid_vect_state_
-        else if (n > min(size(irl),size(val))) then
-          info = psb_err_invalid_input_
-        else
-          isz = size(x%v,1)
-          nc = size(x%v,2)
-          select case(dupl_)
-          case(psb_dupl_ovwrt_)
-            do i = 1, n
-              !loop over all val's rows
-              ! row actual block row
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i),:) = val(i,:)
-              end if
-            enddo
+        do i = 1, n
+          !loop over all val's rows
+          if ((1 <= irl(i)).and.(irl(i) <= isz)) then
+            ! this row belongs to me
+            ! copy i-th row of block val in x
+            x%v(irl(i),:) = x%v(irl(i),:) +  val(i,:)
+          end if
+        enddo
 
-          case(psb_dupl_add_)
-
-            do i = 1, n
-              !loop over all val's rows
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i),:) = x%v(irl(i),:) +  val(i,:)
-              end if
-            enddo
-
-          case default
-            info = 321
-            ! !$      call psb_errpush(info,name)
-            ! !$      goto 9999
-          end select
-        end if
-      else
-        info = psb_err_invalid_vect_state_
-      end if
-    else
-      if (.not.allocated(x%v)) then
-        info = psb_err_invalid_vect_state_
-      else if (n > min(size(irl),size(val))) then
-        info = psb_err_invalid_input_
-
-      else
-        isz = size(x%v,1)
-        nc = size(x%v,2)
-        select case(dupl)
-        case(psb_dupl_ovwrt_)
-          do i = 1, n
-            !loop over all val's rows
-            ! row actual block row
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i),:) = val(i,:)
-            end if
-          enddo
-
-        case(psb_dupl_add_)
-
-          do i = 1, n
-            !loop over all val's rows
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i),:) = x%v(irl(i),:) +  val(i,:)
-            end if
-          enddo
-
-        case default
-          info = 321
-          ! !$      call psb_errpush(info,name)
-          ! !$      goto 9999
-        end select
-      end if
+      case default
+        info = 321
+        ! !$      call psb_errpush(info,name)
+        ! !$      goto 9999
+      end select
     end if
-    call x%set_host()
     if (info /= 0) then
       call psb_errpush(info,'base_mlv_vect_ins')
       return
@@ -1839,7 +1437,6 @@ contains
     class(psb_i2_base_multivect_type), intent(inout)    :: x
 
     if (allocated(x%v)) x%v=i2zero
-    call x%set_host()
 
   end subroutine i2_base_mlv_zero
 
@@ -1858,78 +1455,19 @@ contains
   !!
   !
 
-  subroutine i2_base_mlv_asb(m,n, x, info, scratch)
+  subroutine i2_base_mlv_asb(m,n, x, info)
     use psi_serial_mod
     use psb_realloc_mod
     implicit none
     integer(psb_ipk_), intent(in)              :: m,n
     class(psb_i2_base_multivect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
 
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    integer(psb_i2pk_), allocatable ::  vv(:,:)
+    if ((x%get_nrows() < m).or.(x%get_ncols()<n)) &
+         & call psb_realloc(m,n,x%v,info)
+    if (info /= 0) &
+         & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
 
-    info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs = x%get_ncfs()
-        xvsz = psb_size(x%v)
-        call psb_realloc(m,n,vv,info)
-        vv(:,:) = i2zero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,ncfs
-            vv(x%iv(i),:) = vv(x%iv(i),:) + x%v(i,:)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,ncfs
-            vv(x%iv(i),:) = x%v(i,:)
-          end do
-        case(psb_dupl_err_)
-          do i=1,ncfs
-            if (any(vv(x%iv(i),:).ne.i2zero)) then
-              info = psb_err_duplicate_coo
-              call psb_errpush(info,'mvect-asb')
-              return
-            else
-              vv(x%iv(i),:) = x%v(i,:)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in mvect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if ((x%get_nrows() < m).or.(x%get_ncols()<n)) &
-             & call psb_realloc(m,n,x%v,info)
-        if (info /= 0) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_,'mvect_asb')
-        end if
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if ((x%get_nrows() < m).or.(x%get_ncols()<n)) &
-           & call psb_realloc(m,n,x%v,info)
-      if (info /= 0) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_,'mvect_asb')
-        end if
-    end if
-    call x%set_host()
-    call x%set_asb()
-    call x%sync()
   end subroutine i2_base_mlv_asb
 
 
@@ -1955,103 +1493,6 @@ contains
 
   end subroutine i2_base_mlv_free
 
-  function i2_base_mlv_get_ncfs(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%ncfs
-  end function i2_base_mlv_get_ncfs
-
-  function i2_base_mlv_get_dupl(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function i2_base_mlv_get_dupl
-
-  function i2_base_mlv_get_state(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%bldstate 
-  end function i2_base_mlv_get_state
-
-  function i2_base_mlv_is_null(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_null_)
-  end function i2_base_mlv_is_null
-
-  function i2_base_mlv_is_bld(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_bld_)
-  end function i2_base_mlv_is_bld
-
-  function i2_base_mlv_is_upd(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_upd_)
-  end function i2_base_mlv_is_upd
-
-  function i2_base_mlv_is_asb(x) result(res)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_asb_)
-  end function i2_base_mlv_is_asb
-
-  subroutine  i2_base_mlv_set_ncfs(n,x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%ncfs = n
-  end subroutine i2_base_mlv_set_ncfs
-
-  subroutine  i2_base_mlv_set_dupl(n,x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%dupl = n
-  end subroutine i2_base_mlv_set_dupl
-
-  subroutine  i2_base_mlv_set_state(n,x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%bldstate = n
-  end subroutine i2_base_mlv_set_state
-
-  subroutine  i2_base_mlv_set_null(x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_null_
-  end subroutine i2_base_mlv_set_null
-
-  subroutine  i2_base_mlv_set_bld(x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_bld_
-  end subroutine i2_base_mlv_set_bld
-
-  subroutine  i2_base_mlv_set_upd(x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_upd_
-  end subroutine i2_base_mlv_set_upd
-
-  subroutine  i2_base_mlv_set_asb(x)
-    implicit none
-    class(psb_i2_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_asb_
-  end subroutine i2_base_mlv_set_asb
 
 
   !
@@ -2148,25 +1589,6 @@ contains
     res = .true.
   end function i2_base_mlv_is_sync
 
-  !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
-  !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
-  !!
-  subroutine i2_base_mlv_cpy(x, y)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i2_base_multivect_type), intent(in)   :: x
-    class(psb_i2_base_multivect_type), intent(out)  :: y
-
-    if (allocated(x%v)) call y%bld(x%v)
-    call y%set_state(x%get_state())
-    call y%set_dupl(x%get_dupl())
-    call y%set_ncfs(x%get_ncfs())
-    if (allocated(x%iv)) y%iv = x%iv
-  end subroutine i2_base_mlv_cpy
-
 
   !
   ! Size info.
@@ -2209,7 +1631,7 @@ contains
     integer(psb_epk_) :: res
 
     ! Force 8-byte integers.
-    res = (1_psb_epk_ * psb_sizeof_i2p) * x%get_nrows() * x%get_ncols()
+    res = (1_psb_epk_ * psb_sizeof_ip) * x%get_nrows() * x%get_ncols()
 
   end function i2_base_mlv_sizeof
 

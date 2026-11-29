@@ -93,7 +93,7 @@
 !                                         where r is the (preconditioned, recursive
 !                                         estimate of) residual. 
 !
-Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,istop)
+Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,istop,s1,s2)
   use psb_base_mod
   use psb_prec_mod
   use psb_d_linsolve_conv_mod
@@ -109,11 +109,12 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
   integer(psb_ipk_), Optional, Intent(in)      :: itmax, itrace, istop
   integer(psb_ipk_), Optional, Intent(out)     :: iter
   Real(psb_dpk_), Optional, Intent(out) :: err
+  type(psb_d_vect_type), intent(inout), optional   :: s1, s2
 ! =   Local data
-  real(psb_dpk_), allocatable, target   :: wwrk(:,:)
+  real(psb_dpk_), allocatable, target   :: aux(:),wwrk(:,:)
   type(psb_d_vect_type) :: q, r, p, v, s, t, z, f
 
-  integer(psb_ipk_) :: itmax_, it, itrace_,&
+  integer(psb_ipk_) :: itmax_, naux, it,itrace_,&
        & n_row, n_col
   integer(psb_lpk_) :: mglob
   integer(psb_ipk_) :: debug_level, debug_unit
@@ -197,6 +198,14 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
     call psb_errpush(info,name,a_err='psb_chkvect on B')
     goto 9999
   end if
+  naux=6*n_col 
+  if (info == psb_success_) allocate(aux(naux),stat=info)
+  if (info /= psb_success_) then  
+    info=psb_err_alloc_dealloc_
+    call psb_errpush(info,name)
+    goto 9999
+  End If
+
 
   call psb_geasb(q,desc_a,info,mold=x%v,scratch=.true.) 
   call psb_geasb(r,desc_a,info,mold=x%v,scratch=.true.)
@@ -227,7 +236,8 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
   End If
 
   itx   = 0
-  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,desc_a,stopdat,info)
+  call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
+       & desc_a,stopdat,info,s1=s1,s2=s2)
   if (psb_errstatus_fatal()) Then 
     call psb_errpush(psb_err_from_subroutine_non_,name)
     goto 9999
@@ -240,11 +250,11 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
     it = 0      
     call psb_geaxpby(done,b,dzero,r,desc_a,info)
 
-    call psb_spmm(-done,a,x,done,r,desc_a,info)
+    call psb_spmm(-done,a,x,done,r,desc_a,info,work=aux)
     call psb_geaxpby(done,r,dzero,q,desc_a,info)
 
     ! Perhaps we already satisfy the convergence criterion...
-    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
 
     if (psb_errstatus_fatal()) then 
       info=psb_err_from_subroutine_
@@ -289,9 +299,10 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
         call psb_geaxpby(done,r,beta,p,desc_a,info)
       End If
 
-      call prec%apply(p,f,desc_a,info)
+      call prec%apply(p,f,desc_a,info,work=aux)
 
-      call psb_spmm(done,a,f,dzero,v,desc_a,info)
+      call psb_spmm(done,a,f,dzero,v,desc_a,info,&
+           & work=aux)
 
 
       sigma = psb_gedot(q,v,desc_a,info)
@@ -325,8 +336,8 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
       end if
 
 
-      call prec%apply(s,z,desc_a,info)
-      Call psb_spmm(done,a,z,dzero,t,desc_a,info)
+      call prec%apply(s,z,desc_a,info,work=aux)
+      Call psb_spmm(done,a,z,dzero,t,desc_a,info,work=aux)
 
       if(psb_errstatus_fatal()) then
         call psb_errpush(psb_err_from_subroutine_,name,a_err='precaply/spmm')
@@ -363,7 +374,7 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
       call psb_geaxpby(omega,z,done,x,desc_a,info)
       call psb_geaxpby(done,s,dzero,r,desc_a,info)
       call psb_geaxpby(-omega,t,done,r,desc_a,info)
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
 
       if (psb_errstatus_fatal()) Then 
         call psb_errpush(psb_err_from_subroutine_,name,a_err='X/R update ')
@@ -375,6 +386,8 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
 
   call psb_end_conv(methdname,itx,desc_a,stopdat,info,derr,iter)
   if (present(err)) err = derr
+
+  deallocate(aux,stat=info)
 
   call x%sync()
   call psb_gefree(q,desc_a,info) 

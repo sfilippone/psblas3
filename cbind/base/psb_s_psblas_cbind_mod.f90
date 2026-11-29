@@ -2,6 +2,7 @@ module psb_s_psblas_cbind_mod
   use iso_c_binding
   use psb_base_mod
   use psb_objhandle_mod
+  use psb_base_string_cbind_mod
 
 contains
 
@@ -429,13 +430,14 @@ contains
   function psb_c_sgecmp(xh,ch,zh,cdh) bind(c) result(res)
     implicit none
     integer(psb_c_ipk_)    :: res
-    real(c_float), value :: ch
+
     type(psb_c_svector)  :: xh,zh
     type(psb_c_descriptor) :: cdh
 
     type(psb_desc_type), pointer :: descp
     type(psb_s_vect_type), pointer :: xp,zp
     integer(psb_c_ipk_)          :: info
+    real(c_float), value :: ch
 
     res = -1
 
@@ -1039,234 +1041,6 @@ contains
     res = info
 
   end function psb_c_sspsm
-
-  function psb_c_snnz(ah,cdh) bind(c) result(res)
-    implicit none
-    integer(psb_c_ipk_) :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-    integer(psb_c_ipk_)               :: info
-
-    res = 0
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    res = psb_nnz(ap,descp,info)
-
-  end function psb_c_snnz
-
-  function psb_c_sis_matupd(ah,cdh) bind(c) result(res)
-    implicit none
-    logical(c_bool) :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-    integer(psb_c_ipk_)               :: info
-
-    res = .false.
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    res = ap%is_upd()
-  end function
-
-  function psb_c_sis_matasb(ah,cdh) bind(c) result(res)
-    implicit none
-    logical(c_bool) :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-    integer(psb_c_ipk_)               :: info
-
-    res = .false.
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    res = ap%is_asb()
-  end function
-
-  function psb_c_sis_matbld(ah,cdh) bind(c) result(res)
-    implicit none
-    logical(c_bool) :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-    integer(psb_c_ipk_)               :: info
-
-    res = .false.
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    res = ap%is_bld()
-  end function
-
-  function psb_c_sset_matupd(ah,cdh) bind(c) result(res)
-    implicit none
-    integer(psb_c_ipk_) :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-
-    res = -1
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    call ap%set_upd()
-
-    res = psb_success_
-  end function
-
-  function psb_c_sset_matasb(ah,cdh) bind(c) result(res)
-    implicit none
-    integer(psb_c_ipk_)    :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-
-    res = -1;
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    call ap%set_asb()
-
-    res = psb_success_
-
-  end function
-
-  function psb_c_sset_matbld(ah,cdh) bind(c) result(res)
-    implicit none
-    integer(psb_c_ipk_)    :: res
-
-    type(psb_c_sspmat)   :: ah
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap
-
-    res = -1
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-
-    call ap%set_bld()
-
-    res = psb_success_
-  end function
-
-  function psb_c_scopy_mat(ah,bh,cdh) bind(c) result(res)
-    implicit none
-    integer(psb_c_ipk_)    :: res
-
-    type(psb_c_sspmat)   :: ah,bh
-    type(psb_c_descriptor) :: cdh
-
-    type(psb_desc_type), pointer      :: descp
-    type(psb_sspmat_type), pointer  :: ap,bp
-    integer(psb_c_ipk_)               :: info
-
-    res = -1
-
-    if (c_associated(cdh%item)) then
-      call c_f_pointer(cdh%item,descp)
-    else
-      return
-    end if
-    if (c_associated(ah%item)) then
-      call c_f_pointer(ah%item,ap)
-    else
-      return
-    end if
-    if (c_associated(bh%item)) then
-      call c_f_pointer(bh%item,bp)
-    else
-      return
-    end if
-
-    call ap%clone(bp,info)
-
-    res = info
-  end function
 
   function psb_c_sspscal(alpha,ah,cdh) bind(c) result(res)
     implicit none

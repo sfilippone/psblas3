@@ -44,15 +44,6 @@ module psb_i_vectordev_mod
     end function registerMappedInt
   end interface
 
-  interface 
-    function checkMultiVecDeviceInt(deviceVec) &
-         & result(res) bind(c,name='checkMultiVecDeviceInt')
-      use iso_c_binding
-      integer(c_int)             :: res
-      type(c_ptr), value         :: deviceVec
-    end function checkMultiVecDeviceInt
-  end interface
-  
   interface writeMultiVecDevice 
     function writeMultiVecDeviceInt(deviceVec,hostVec) &
          & result(res) bind(c,name='writeMultiVecDeviceInt')

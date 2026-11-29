@@ -1,3 +1,4 @@
+
 !
 !                Parallel Sparse BLAS  version 3.5
 !      (C) Copyright 2006-2018
@@ -70,7 +71,7 @@ Module psb_d_tools_mod
 
 
   interface psb_geasb
-    subroutine psb_dasb_vect(x, desc_a, info,mold, scratch,dupl)
+    subroutine psb_dasb_vect(x, desc_a, info,mold, scratch)
       import
       implicit none
       type(psb_desc_type), intent(in)      ::  desc_a
@@ -78,9 +79,8 @@ Module psb_d_tools_mod
       integer(psb_ipk_), intent(out)                 ::  info
       class(psb_d_base_vect_type), intent(in), optional :: mold
       logical, intent(in), optional        :: scratch
-      integer(psb_ipk_), optional, intent(in) :: dupl
     end subroutine psb_dasb_vect
-    subroutine psb_dasb_vect_r2(x, desc_a, info,mold, scratch,dupl)
+    subroutine psb_dasb_vect_r2(x, desc_a, info,mold, scratch)
       import
       implicit none
       type(psb_desc_type), intent(in)      ::  desc_a
@@ -88,7 +88,6 @@ Module psb_d_tools_mod
       integer(psb_ipk_), intent(out)                 ::  info
       class(psb_d_base_vect_type), intent(in), optional :: mold
       logical, intent(in), optional        :: scratch
-      integer(psb_ipk_), optional, intent(in) :: dupl
     end subroutine psb_dasb_vect_r2
     subroutine psb_dasb_multivect(x, desc_a, info,mold, scratch, n)
       import
@@ -444,14 +443,17 @@ Module psb_d_tools_mod
       integer(psb_ipk_), intent(out)         :: info
       real(psb_dpk_)                        :: res
     end function
-    function psb_d_getmatelem(a,rowindex,colindex,desc_a,info) result(res)
+  end interface
+
+  interface psb_setelem
+    subroutine psb_d_setelem(index,val,x,desc_a,info)
       import
-      type(psb_dspmat_type), intent(inout)   :: a
-      integer(psb_lpk_), intent(in)          :: rowindex, colindex
+      type(psb_d_vect_type), intent(inout) :: x
+      integer(psb_lpk_), intent(in)          :: index
       type(psb_desc_type), intent(inout)     :: desc_a
       integer(psb_ipk_), intent(out)         :: info
-      real(psb_dpk_)                        :: res
-    end function
+      real(psb_dpk_)                        ::val
+    end subroutine psb_d_setelem
   end interface
 
   interface psb_remap

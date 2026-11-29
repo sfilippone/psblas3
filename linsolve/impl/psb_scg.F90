@@ -96,7 +96,7 @@
 ! 
 !
 subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,istop,cond)
+     & itmax,iter,err,itrace,istop,cond,s1,s2)
   use psb_base_mod
   use psb_prec_mod
   use psb_s_linsolve_conv_mod
@@ -112,13 +112,15 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, istop
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   Real(psb_spk_), Optional, Intent(out) :: err,cond
+  type(psb_s_vect_type), intent(inout), optional   :: s1, s2
+      
 ! =   Local data
-  real(psb_spk_), allocatable, target   ::td(:),tu(:),eig(:),ewrk(:)
+  real(psb_spk_), allocatable, target   :: aux(:),td(:),tu(:),eig(:),ewrk(:)
   integer(psb_mpk_), allocatable :: ibl(:), ispl(:), iwrk(:)
   type(psb_s_vect_type), allocatable, target :: wwrk(:)
   type(psb_s_vect_type), pointer  :: q, p, r, z, w
   real(psb_spk_)   :: alpha, beta, rho, rho_old, sigma,alpha_old,beta_old
-  integer(psb_ipk_) :: itmax_, istop_, it, itx, itrace_,&
+  integer(psb_ipk_) :: itmax_, istop_, naux, it, itx, itrace_,&
        &  n_col, n_row,err_act, ieg,nspl, istebz
   integer(psb_lpk_) :: mglob
   integer(psb_ipk_) :: debug_level, debug_unit
@@ -192,8 +194,9 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
     goto 9999
   end if
 
-
-  call psb_geall(wwrk,desc_a,info,n=5_psb_ipk_)
+  naux=4*n_col
+  allocate(aux(naux), stat=info)
+  if (info == psb_success_) call psb_geall(wwrk,desc_a,info,n=5_psb_ipk_)
   if (info == psb_success_) call psb_geasb(wwrk,desc_a,info,mold=x%v,scratch=.true.)  
   if (info /= psb_success_) then 
     info=psb_err_from_subroutine_non_
@@ -243,7 +246,7 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
 
     it = 0
     call psb_geaxpby(sone,b,szero,r,desc_a,info)
-    if (info == psb_success_) call psb_spmm(-sone,a,x,sone,r,desc_a,info)
+    if (info == psb_success_) call psb_spmm(-sone,a,x,sone,r,desc_a,info,work=aux)
     if (info /= psb_success_) then 
       info=psb_err_from_subroutine_non_
       call psb_errpush(info,name)
@@ -252,7 +255,8 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
 
     rho = szero
     
-    call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,desc_a,stopdat,info)
+    call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
+         &desc_a,stopdat,info,s1=s1,s2=s2)
     if (info /= psb_success_) Then 
       call psb_errpush(psb_err_from_subroutine_non_,name)
       goto 9999
@@ -263,7 +267,7 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
       it   = it + 1
       itx = itx + 1
 
-      call prec%apply(r,z,desc_a,info)
+      call prec%apply(r,z,desc_a,info,work=aux)
       rho_old = rho
       rho     = psb_gedot(r,z,desc_a,info)
 
@@ -280,7 +284,7 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
         call psb_geaxpby(sone,z,beta,p,desc_a,info)
       end if
 
-      call psb_spmm(sone,a,p,szero,q,desc_a,info)
+      call psb_spmm(sone,a,p,szero,q,desc_a,info,work=aux)
       sigma = psb_gedot(p,q,desc_a,info)
       if (sigma == szero) then
           if (debug_level >= psb_debug_ext_)&
@@ -305,7 +309,7 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
       call psb_geaxpby(alpha,p,sone,x,desc_a,info)
       call psb_geaxpby(-alpha,q,sone,r,desc_a,info)
 
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) exit restart
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
       if (info /= psb_success_) Then 
         call psb_errpush(psb_err_from_subroutine_non_,name)
         goto 9999
@@ -338,6 +342,11 @@ subroutine psb_scg_vect(a,prec,b,x,eps,desc_a,info,&
   if (present(err)) err = derr
 
   if (info == psb_success_) call psb_gefree(wwrk,desc_a,info)
+  if (info == psb_success_) deallocate(aux,stat=info)
+  if (info /= psb_success_) then
+    call psb_errpush(info,name)
+    goto 9999
+  end if
 
   call psb_erractionrestore(err_act)
   return

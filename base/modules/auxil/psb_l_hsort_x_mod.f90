@@ -44,7 +44,6 @@ module psb_l_hsort_x_mod
   use psb_const_mod
   use psb_e_hsort_mod
   use psb_m_hsort_mod
-  use psb_i2_hsort_mod
 
   type psb_l_heap
     integer(psb_lpk_) :: dir

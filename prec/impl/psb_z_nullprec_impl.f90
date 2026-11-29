@@ -29,7 +29,7 @@
 !    POSSIBILITY OF SUCH DAMAGE.
 !   
 !    
-subroutine psb_z_null_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans)
+subroutine psb_z_null_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans,work)
   use psb_base_mod
   use psb_z_nullprec, psb_protect_name => psb_z_null_apply_vect
   implicit none 
@@ -40,6 +40,7 @@ subroutine psb_z_null_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans)
   type(psb_z_vect_type),intent(inout)  :: y
   integer(psb_ipk_), intent(out)                 :: info
   character(len=1), optional           :: trans
+  complex(psb_dpk_),intent(inout), optional, target :: work(:)
   integer(psb_ipk_) :: err_act, nrow, ierr(5)
   character(len=20)  :: name='c_null_prec_apply'
 

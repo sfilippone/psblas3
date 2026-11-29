@@ -31,132 +31,157 @@
 !    
 module psi_c_comm_v_mod
   use psi_penv_mod, only : psb_ctxt_type
-  use psb_i_base_vect_mod, only : psb_i_base_vect_type 
-  use psb_desc_mod, only : psb_desc_type, psb_ipk_, psb_mpk_, psb_spk_
+  use psb_desc_mod, only : psb_desc_type, psb_ipk_, psb_mpk_, psb_spk_, psb_i_base_vect_type
   use psb_c_base_vect_mod, only : psb_c_base_vect_type 
   use psb_c_base_multivect_mod, only : psb_c_base_multivect_type 
 
   interface psi_swapdata
-    module subroutine psi_cswapdata_vect(swap_status,beta,y,desc_a,info,data)
-      integer(psb_ipk_), intent(in)                 :: swap_status
-      complex(psb_spk_), intent(in)                   :: beta
-      class(psb_c_base_vect_type), intent(inout)  :: y
-      type(psb_desc_type), target                   :: desc_a
-      integer(psb_ipk_), intent(out)                :: info
-      integer(psb_ipk_), optional                   :: data
+    subroutine psi_cswapdata_vect(flag,beta,y,desc_a,work,info,data)
+      import 
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_vect_type) :: y
+      complex(psb_spk_)           :: beta 
+      complex(psb_spk_),target    :: work(:)
+      type(psb_desc_type), target :: desc_a
+      integer(psb_ipk_), optional :: data
     end subroutine psi_cswapdata_vect
-    module subroutine psi_cswapdata_multivect(swap_status,beta,y,desc_a,info,data)
-      integer(psb_ipk_), intent(in)                     :: swap_status
-      complex(psb_spk_), intent(in)                       :: beta
-      class(psb_c_base_multivect_type), intent(inout) :: y
-      type(psb_desc_type), target                       :: desc_a
-      integer(psb_ipk_), intent(out)                    :: info
-      integer(psb_ipk_), optional                       :: data
+    subroutine psi_cswapdata_multivect(flag,beta,y,desc_a,work,info,data)
+      import 
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_multivect_type)    :: y
+      complex(psb_spk_)           :: beta 
+      complex(psb_spk_),target    :: work(:)
+      type(psb_desc_type), target :: desc_a
+      integer(psb_ipk_), optional :: data
     end subroutine psi_cswapdata_multivect
-    module subroutine psi_cswap_vidx_vect(ctxt,swap_status,beta,y,idx,&
-         & totxch,totsnd,totrcv,info)
-      type(psb_ctxt_type), intent(in)               :: ctxt
-      integer(psb_ipk_), intent(in)                 :: swap_status
-      integer(psb_ipk_), intent(out)                :: info
-      class(psb_c_base_vect_type), intent(inout)  :: y
-      complex(psb_spk_), intent(in)                   :: beta
-      class(psb_i_base_vect_type), intent(inout)    :: idx
-      integer(psb_ipk_), intent(in)                 :: totxch, totsnd, totrcv
+    subroutine psi_cswap_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
+         & totxch,totsnd,totrcv,work,info)
+      import 
+      type(psb_ctxt_type), intent(in)         :: ctxt
+      integer(psb_mpk_), intent(in)           :: icomm
+      integer(psb_ipk_), intent(in)           :: flag
+      integer(psb_ipk_), intent(out)          :: info
+      class(psb_c_base_vect_type)             :: y
+      complex(psb_spk_)                       :: beta
+      complex(psb_spk_), target               :: work(:)
+      class(psb_i_base_vect_type), intent(inout) :: idx
+      integer(psb_ipk_), intent(in)           :: totxch,totsnd, totrcv
     end subroutine psi_cswap_vidx_vect
-    module subroutine psi_cswap_vidx_multivect(ctxt,swap_status,beta,y,idx,&
-         & totxch,totsnd,totrcv,info)
-      type(psb_ctxt_type), intent(in)                   :: ctxt
-      integer(psb_ipk_), intent(in)                     :: swap_status
-      integer(psb_ipk_), intent(out)                    :: info
-      class(psb_c_base_multivect_type), intent(inout) :: y
-      complex(psb_spk_), intent(in)                       :: beta
-      class(psb_i_base_vect_type), intent(inout)        :: idx
-      integer(psb_ipk_), intent(in)                     :: totxch, totsnd, totrcv
+    subroutine psi_cswap_vidx_multivect(ctxt,icomm,flag,beta,y,idx,&
+         & totxch,totsnd,totrcv,work,info)
+      import 
+      type(psb_ctxt_type), intent(in)       :: ctxt
+      integer(psb_mpk_), intent(in)         :: icomm
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_multivect_type)    :: y
+      complex(psb_spk_)                       :: beta
+      complex(psb_spk_), target               :: work(:)
+      class(psb_i_base_vect_type), intent(inout) :: idx
+      integer(psb_ipk_), intent(in)           :: totxch,totsnd, totrcv
     end subroutine psi_cswap_vidx_multivect
   end interface psi_swapdata
 
 
   interface psi_swaptran
-    module subroutine psi_cswaptran_vect(swap_status,beta,y,desc_a,info,data)
-      integer(psb_ipk_), intent(in)                 :: swap_status
-      complex(psb_spk_), intent(in)                   :: beta
-      class(psb_c_base_vect_type), intent(inout)  :: y
-      type(psb_desc_type), target                   :: desc_a
-      integer(psb_ipk_), intent(out)                :: info
-      integer(psb_ipk_), optional                   :: data
+    subroutine psi_cswaptran_vect(flag,beta,y,desc_a,work,info,data)
+      import 
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_vect_type) :: y
+      complex(psb_spk_)           :: beta
+      complex(psb_spk_),target    :: work(:)
+      type(psb_desc_type), target :: desc_a
+      integer(psb_ipk_), optional           :: data
     end subroutine psi_cswaptran_vect
-    module subroutine psi_cswaptran_multivect(swap_status,beta,y,desc_a,info,data)
-      integer(psb_ipk_), intent(in)                     :: swap_status
-      complex(psb_spk_), intent(in)                       :: beta
-      class(psb_c_base_multivect_type), intent(inout) :: y
-      type(psb_desc_type), target                       :: desc_a
-      integer(psb_ipk_), intent(out)                    :: info
-      integer(psb_ipk_), optional                       :: data
+    subroutine psi_cswaptran_multivect(flag,beta,y,desc_a,work,info,data)
+      import 
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_multivect_type) :: y
+      complex(psb_spk_)           :: beta
+      complex(psb_spk_),target    :: work(:)
+      type(psb_desc_type), target :: desc_a
+      integer(psb_ipk_), optional           :: data
     end subroutine psi_cswaptran_multivect
-    module subroutine psi_ctran_vidx_vect(ctxt,swap_status,beta,y,idx,&
-         & totxch,totsnd,totrcv,info)
-      type(psb_ctxt_type), intent(in)               :: ctxt
-      integer(psb_ipk_), intent(in)                 :: swap_status
-      integer(psb_ipk_), intent(out)                :: info
-      class(psb_c_base_vect_type), intent(inout)  :: y
-      complex(psb_spk_), intent(in)                   :: beta
-      class(psb_i_base_vect_type), intent(inout)    :: idx
-      integer(psb_ipk_), intent(in)                 :: totxch, totsnd, totrcv
+    subroutine psi_ctran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
+         & totxch,totsnd,totrcv,work,info)
+      import 
+      type(psb_ctxt_type), intent(in)       :: ctxt
+      integer(psb_mpk_), intent(in)         :: icomm
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_vect_type)          :: y
+      complex(psb_spk_)                       :: beta
+      complex(psb_spk_), target               :: work(:)
+      class(psb_i_base_vect_type), intent(inout) :: idx
+      integer(psb_ipk_), intent(in)           :: totxch,totsnd, totrcv
     end subroutine psi_ctran_vidx_vect
-    module subroutine psi_ctran_vidx_multivect(ctxt,swap_status,beta,y,idx,&
-         & totxch,totsnd,totrcv,info)
-      type(psb_ctxt_type), intent(in)                   :: ctxt
-      integer(psb_ipk_), intent(in)                     :: swap_status
-      integer(psb_ipk_), intent(out)                    :: info
-      class(psb_c_base_multivect_type), intent(inout) :: y
-      complex(psb_spk_), intent(in)                       :: beta
-      class(psb_i_base_vect_type), intent(inout)        :: idx
-      integer(psb_ipk_), intent(in)                     :: totxch, totsnd, totrcv
+    subroutine psi_ctran_vidx_multivect(ctxt,icomm,flag,beta,y,idx,&
+         & totxch,totsnd,totrcv,work,info)
+      import 
+      type(psb_ctxt_type), intent(in)       :: ctxt
+      integer(psb_mpk_), intent(in)         :: icomm
+      integer(psb_ipk_), intent(in)         :: flag
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_c_base_multivect_type)      :: y
+      complex(psb_spk_)                       :: beta
+      complex(psb_spk_), target               :: work(:)
+      class(psb_i_base_vect_type), intent(inout) :: idx
+      integer(psb_ipk_), intent(in)           :: totxch,totsnd, totrcv
     end subroutine psi_ctran_vidx_multivect
   end interface psi_swaptran
 
   interface psi_ovrl_upd
-    module subroutine  psi_covrl_upd_vect(x,desc_a,update,info)
-      class(psb_c_base_vect_type)   :: x
-      type(psb_desc_type), intent(in) :: desc_a
-      integer(psb_ipk_), intent(in)   :: update
-      integer(psb_ipk_), intent(out)  :: info
+    subroutine  psi_covrl_upd_vect(x,desc_a,update,info)
+      import 
+      class(psb_c_base_vect_type)       :: x
+      type(psb_desc_type), intent(in)   :: desc_a
+      integer(psb_ipk_), intent(in)               :: update
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine psi_covrl_upd_vect
-    module subroutine  psi_covrl_upd_multivect(x,desc_a,update,info)
-      class(psb_c_base_multivect_type)  :: x
-      type(psb_desc_type), intent(in)     :: desc_a
-      integer(psb_ipk_), intent(in)       :: update
-      integer(psb_ipk_), intent(out)      :: info
+    subroutine  psi_covrl_upd_multivect(x,desc_a,update,info)
+      import 
+      class(psb_c_base_multivect_type)   :: x
+      type(psb_desc_type), intent(in)      :: desc_a
+      integer(psb_ipk_), intent(in)        :: update
+      integer(psb_ipk_), intent(out)       :: info
     end subroutine psi_covrl_upd_multivect
   end interface psi_ovrl_upd
 
   interface psi_ovrl_save
-    module subroutine  psi_covrl_save_vect(x,xs,desc_a,info)
-      class(psb_c_base_vect_type)   :: x
-      complex(psb_spk_), allocatable    :: xs(:)
+    subroutine  psi_covrl_save_vect(x,xs,desc_a,info)
+      import 
+      class(psb_c_base_vect_type)     :: x
+      complex(psb_spk_), allocatable  :: xs(:)
       type(psb_desc_type), intent(in) :: desc_a
-      integer(psb_ipk_), intent(out)  :: info
+      integer(psb_ipk_), intent(out)            :: info
     end subroutine psi_covrl_save_vect
-    module subroutine  psi_covrl_save_multivect(x,xs,desc_a,info)
-      class(psb_c_base_multivect_type)  :: x
-      complex(psb_spk_), allocatable        :: xs(:,:)
-      type(psb_desc_type), intent(in)     :: desc_a
-      integer(psb_ipk_), intent(out)      :: info
+    subroutine  psi_covrl_save_multivect(x,xs,desc_a,info)
+      import 
+      class(psb_c_base_multivect_type)     :: x
+      complex(psb_spk_), allocatable  :: xs(:,:)
+      type(psb_desc_type), intent(in) :: desc_a
+      integer(psb_ipk_), intent(out)            :: info
     end subroutine psi_covrl_save_multivect
   end interface psi_ovrl_save
 
   interface psi_ovrl_restore
-    module subroutine  psi_covrl_restr_vect(x,xs,desc_a,info)
+    subroutine  psi_covrl_restr_vect(x,xs,desc_a,info)
+      import 
       class(psb_c_base_vect_type)     :: x
-      complex(psb_spk_)                   :: xs(:)
-      type(psb_desc_type), intent(in)   :: desc_a
-      integer(psb_ipk_), intent(out)    :: info
+      complex(psb_spk_)               :: xs(:)
+      type(psb_desc_type), intent(in) :: desc_a
+      integer(psb_ipk_), intent(out)            :: info
     end subroutine psi_covrl_restr_vect
-    module subroutine  psi_covrl_restr_multivect(x,xs,desc_a,info)
-      class(psb_c_base_multivect_type)  :: x
-      complex(psb_spk_)                     :: xs(:,:)
-      type(psb_desc_type), intent(in)     :: desc_a
-      integer(psb_ipk_), intent(out)      :: info
+    subroutine  psi_covrl_restr_multivect(x,xs,desc_a,info)
+      import 
+      class(psb_c_base_multivect_type)     :: x
+      complex(psb_spk_)               :: xs(:,:)
+      type(psb_desc_type), intent(in) :: desc_a
+      integer(psb_ipk_), intent(out)            :: info
     end subroutine psi_covrl_restr_multivect
   end interface psi_ovrl_restore
 

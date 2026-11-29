@@ -85,7 +85,7 @@ module psb_z_prec_type
            & psb_z_base_sparse_mat, psb_dpk_, psb_z_base_vect_type, &
            & psb_zprec_type, psb_i_base_vect_type
       implicit none
-      type(psb_zspmat_type), intent(inout), target :: a
+      type(psb_zspmat_type), intent(in), target    :: a
       type(psb_desc_type), intent(inout), target     :: desc_a
       class(psb_zprec_type), intent(inout), target :: prec
       integer(psb_ipk_), intent(out)               :: info
@@ -108,37 +108,39 @@ module psb_z_prec_type
   end interface
 
   interface
-    subroutine psb_z_apply2_vect(prec,x,y,desc_data,info,trans)
+    subroutine psb_z_apply2_vect(prec,x,y,desc_data,info,trans,work)
       import :: psb_ipk_, psb_desc_type, psb_zprec_type, psb_z_vect_type, psb_dpk_
-      type(psb_desc_type),intent(in)          :: desc_data
-      class(psb_zprec_type), intent(inout)  :: prec
-      type(psb_z_vect_type),intent(inout)   :: x
-      type(psb_z_vect_type),intent(inout)   :: y
-      integer(psb_ipk_), intent(out)          :: info
-      character(len=1), optional              :: trans
+      type(psb_desc_type),intent(in)       :: desc_data
+      class(psb_zprec_type), intent(inout) :: prec
+      type(psb_z_vect_type),intent(inout)  :: x
+      type(psb_z_vect_type),intent(inout)  :: y
+      integer(psb_ipk_), intent(out)                 :: info
+      character(len=1), optional           :: trans
+      complex(psb_dpk_),intent(inout), optional, target :: work(:)
     end subroutine psb_z_apply2_vect
   end interface
 
   interface
-    subroutine psb_z_apply1_vect(prec,x,desc_data,info,trans)
+    subroutine psb_z_apply1_vect(prec,x,desc_data,info,trans,work)
       import :: psb_ipk_, psb_desc_type, psb_zprec_type, psb_z_vect_type, psb_dpk_
-        type(psb_desc_type),intent(in)        :: desc_data
-      class(psb_zprec_type), intent(inout)  :: prec
-      type(psb_z_vect_type),intent(inout)   :: x
-      integer(psb_ipk_), intent(out)          :: info
-      character(len=1), optional              :: trans
+        type(psb_desc_type),intent(in)       :: desc_data
+      class(psb_zprec_type), intent(inout) :: prec
+      type(psb_z_vect_type),intent(inout)  :: x
+      integer(psb_ipk_), intent(out)                 :: info
+      character(len=1), optional           :: trans
+      complex(psb_dpk_),intent(inout), optional, target :: work(:)
     end subroutine psb_z_apply1_vect
   end interface
 
   interface
     subroutine psb_z_apply2v(prec,x,y,desc_data,info,trans,work)
       import :: psb_ipk_, psb_desc_type, psb_zprec_type, psb_z_vect_type, psb_dpk_
-      type(psb_desc_type),intent(in)          :: desc_data
-      class(psb_zprec_type), intent(inout)  :: prec
-      complex(psb_dpk_),intent(inout)           :: x(:)
-      complex(psb_dpk_),intent(inout)           :: y(:)
-      integer(psb_ipk_), intent(out)          :: info
-      character(len=1), optional              :: trans
+      type(psb_desc_type),intent(in)    :: desc_data
+      class(psb_zprec_type), intent(inout) :: prec
+      complex(psb_dpk_),intent(inout)   :: x(:)
+      complex(psb_dpk_),intent(inout)   :: y(:)
+      integer(psb_ipk_), intent(out)              :: info
+      character(len=1), optional        :: trans
       complex(psb_dpk_),intent(inout), optional, target :: work(:)
     end subroutine psb_z_apply2v
   end interface
@@ -146,11 +148,11 @@ module psb_z_prec_type
   interface
     subroutine psb_z_apply1v(prec,x,desc_data,info,trans)
       import :: psb_ipk_, psb_desc_type, psb_zprec_type, psb_z_vect_type, psb_dpk_
-      type(psb_desc_type),intent(in)          :: desc_data
-      class(psb_zprec_type), intent(inout)  :: prec
-      complex(psb_dpk_),intent(inout)           :: x(:)
-      integer(psb_ipk_), intent(out)          :: info
-      character(len=1), optional              :: trans
+      type(psb_desc_type),intent(in)    :: desc_data
+      class(psb_zprec_type), intent(inout) :: prec
+      complex(psb_dpk_),intent(inout)   :: x(:)
+      integer(psb_ipk_), intent(out)              :: info
+      character(len=1), optional        :: trans
     end subroutine psb_z_apply1v
   end interface
 

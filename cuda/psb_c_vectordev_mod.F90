@@ -44,15 +44,6 @@ module psb_c_vectordev_mod
     end function registerMappedFloatComplex
   end interface
 
-  interface 
-    function checkMultiVecDeviceFloatComplex(deviceVec) &
-         & result(res) bind(c,name='checkMultiVecDeviceFloatComplex')
-      use iso_c_binding
-      integer(c_int)             :: res
-      type(c_ptr), value         :: deviceVec
-    end function checkMultiVecDeviceFloatComplex
-  end interface
-  
   interface writeMultiVecDevice 
     function writeMultiVecDeviceFloatComplex(deviceVec,hostVec) &
          & result(res) bind(c,name='writeMultiVecDeviceFloatComplex')
@@ -276,6 +267,19 @@ module psb_c_vectordev_mod
       complex(c_float_complex) :: res
       type(c_ptr), value    :: deviceVecA, deviceVecB
     end function dotMultiVecDeviceFloatComplex
+  end interface
+
+  ! Fused y1.x, y2.x [, y3.x] (deviceVecY3 may be null), conjugating the
+  ! y's in the complex case, as y%dot(n,x): one kernel, one transfer
+  interface dot3MultiVecDevice
+    function dot3MultiVecDeviceFloatComplex(res,n,deviceVecX,deviceVecY1,deviceVecY2,deviceVecY3) &
+         & result(val) bind(c,name='dot3MultiVecDeviceFloatComplex')
+      use iso_c_binding
+      integer(c_int)        :: val
+      integer(c_int), value :: n
+      complex(c_float_complex)        :: res(3)
+      type(c_ptr), value    :: deviceVecX, deviceVecY1, deviceVecY2, deviceVecY3
+    end function dot3MultiVecDeviceFloatComplex
   end interface
     
   interface nrm2MultiVecDeviceComplex

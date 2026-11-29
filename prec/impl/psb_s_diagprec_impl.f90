@@ -65,7 +65,7 @@ subroutine psb_s_diag_dump(prec,info,prefix,head)
 end subroutine psb_s_diag_dump
 
 
-subroutine psb_s_diag_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans)
+subroutine psb_s_diag_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans,work)
   use psb_base_mod
   use psb_s_diagprec, psb_protect_name =>  psb_s_diag_apply_vect
   implicit none 
@@ -76,6 +76,7 @@ subroutine psb_s_diag_apply_vect(alpha,prec,x,beta,y,desc_data,info,trans)
   type(psb_s_vect_type),intent(inout)   :: y
   integer(psb_ipk_), intent(out)              :: info
   character(len=1), optional        :: trans
+  real(psb_spk_),intent(inout), optional, target :: work(:)
   integer(psb_ipk_) :: err_act, nrow, ierr(5)
   character(len=20)  :: name='s_diag_prec_apply'
   real(psb_spk_), pointer :: ww(:)
@@ -269,7 +270,7 @@ subroutine psb_s_diag_precbld(a,desc_a,prec,info,amold,vmold,imold)
     prec%d(i) = sone
   end do
 
-  allocate(prec%dv,stat=info) 
+  if (.not.allocated(prec%dv)) allocate(prec%dv,stat=info) 
   if (info == 0) then 
     if (present(vmold)) then 
       allocate(prec%dv%v,mold=vmold,stat=info) 
