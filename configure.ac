@@ -250,7 +250,7 @@ if test x"$psblas_cv_fc" == "x" ; then
  # More problems could be undocumented yet.
  elif eval "$MPIFC -V  2>&1 | grep Sun 2>/dev/null" ; then
    # Sun compiler detection
-  
+   
    psblas_cv_fc="sun";
  elif eval "$MPIFC --version  2>&1 | grep flang-new 2>&1 1>/dev/null" ; then
    # LLVM compiler
@@ -290,6 +290,10 @@ if test x"$psblas_cv_fc" == "x" ; then
    # Intel compiler identification
    FDEFINES="$psblas_cv_define_prepend-DPSB_CMP_INTEL $FDEFINES"
    psblas_cv_fc="ifc";
+ elif eval "$MPIFC -V 2>&1 | grep -e "NVIDIA Compilers and Tools" 2>/dev/null" ; then
+   # NVIDIA
+   FDEFINES="$psblas_cv_define_prepend-DPSB_CMP_NVIDIA $FDEFINES"
+   psblas_cv_fc="nvidia";
  elif eval "$MPIFC -v  2>&1 | grep NAG 2>/dev/null" ; then
    psblas_cv_fc="nag";
    FC="$MPIFC";
@@ -396,6 +400,9 @@ if test "X$CCOPT" == "X" ; then
  elif test "X$psblas_cv_fc" == X"nag" ; then
    # using GCC in conjunction with NAG.
      CCOPT="-O2"
+ elif test "X$psblas_cv_fc" == X"nvidia" ; then
+   # using GCC in conjunction with NVIDIA
+     CCOPT="-O2"
  else 
      CCOPT="-g -O2 $CCOPT"
  fi
@@ -465,6 +472,9 @@ if test "X$FCOPT" == "X" ; then
    # NAG  compiler ..
      FCOPT="-O2 "
   # NOTE : PG & Sun use -fast instead -O3
+ elif test "X$psblas_cv_fc" == X"nvidia" ; then
+   # other compilers ..
+     FCOPT="-O3"
  else 
      FCOPT="-g -O2 $FCOPT"
  fi
