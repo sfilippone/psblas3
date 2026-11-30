@@ -100,7 +100,7 @@ dnl We set our own FC flags, ignore those from AC_PROG_FC but not those from the
 dnl environment variable. Same for C
 dnl 
 save_FCFLAGS="$FCFLAGS";
-AC_PROG_FC([ftn xlf2003_r xlf2003 xlf95_r xlf95 xlf90 xlf pgf95 pgf90 flang ifx ifort ifc  nagfor gfortran])
+AC_PROG_FC([ftn xlf2003_r xlf2003 xlf95_r xlf95 xlf90 xlf pgf95 pgf90 flang ifx ifort ifc  nagfor gfortran nvfortran])
 FCFLAGS="$save_FCFLAGS";
 save_CFLAGS="$CFLAGS";
 AC_PROG_CC([xlc pgcc clang icx icc gcc cc ])
@@ -233,6 +233,10 @@ PAC_CHECK_HAVE_GFORTRAN(
 
 PAC_CHECK_HAVE_CRAYFTN(
 	[psblas_cv_fc="cray"],
+)
+
+PAC_CHECK_HAVE_NVIDIA(
+	[psblas_cv_fc="nvidia"],
 )
 
 if test x"$psblas_cv_fc" == "x" ; then
