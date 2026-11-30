@@ -263,6 +263,7 @@ module psb_indx_map_mod
        & base_set_halo_owner, base_get_halo_owner, &
        & base_qry_halo_owner_s, base_qry_halo_owner_v,&
        & base_get_p_adjcncy, base_set_p_adjcncy, base_xtnd_p_adjcncy
+
   
   !> Function: psi_indx_map_fnd_owner
   !! \memberof psb_indx_map

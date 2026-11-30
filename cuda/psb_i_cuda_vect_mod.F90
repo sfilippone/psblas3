@@ -97,6 +97,7 @@ module psb_i_cuda_vect_mod
     procedure, pass(x) :: dev_comm_begin => i_cuda_dev_comm_begin
     procedure, pass(x) :: dev_comm_end   => i_cuda_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => i_cuda_dev_comm_reserve
+    procedure, pass(x) :: check_addr  => i_cuda_check_addr
 
     final              :: i_cuda_vect_finalize
   end type psb_i_vect_cuda
@@ -248,6 +249,17 @@ contains
     x%i_buf_sz=0
 
   end subroutine i_cuda_free_buffer
+
+  subroutine i_cuda_check_addr(x)
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer(psb_ipk_) info;
+    select type(ii=> x) 
+    class is (psb_i_vect_cuda) 
+      info = checkMultiVecDeviceInt(x%deviceVect)      
+    class default
+      write(0,*) 'Check addr: cuda  version, why am I here? '
+    end select
+  end subroutine i_cuda_check_addr
 
   subroutine i_cuda_gthzv_x(i,n,idx,x,y)
     use psb_cuda_env_mod

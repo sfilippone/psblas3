@@ -691,8 +691,23 @@ CINTMETIS
 CHAVEMETIS
 CHAVE_OPENMP
 CSERIALMPI
+PSBCLCSYN
+PSBCLCEND
+PSBCLCSTR
+PSBSETZ
+PSBSQRT
+PSBAVG
+PSBSUM
+PSBNONE
+PSBSWPMPI
+PSBSWPSYN
+PSBSWPRCV
+PSBSWPSND
 PSBLASBLDRMT
 PSBLASBLDNOR
+PSBLASUPDDEF
+PSBLASUPDPRM
+PSBLASUPDSRC
 PSBLASDUPDEF
 PSBLASDUPERR
 PSBLASDUPOVW
@@ -7856,8 +7871,6 @@ fi
 if test x"$pac_cv_lpk_size" == x"" ; then
   pac_cv_lpk_size=8
 fi
-PSB_IPKDEF="#define PSB_IPK$pac_cv_ipk_size"
-PSB_LPKDEF="#define PSB_LPK$pac_cv_lpk_size"
 # Enforce sensible combination
 if (( $pac_cv_lpk_size < $pac_cv_ipk_size )); then
    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Invalid combination of size specs PSB_IPK ${pac_cv_ipk_size} PSB_LPK ${pac_cv_lpk_size}. " >&5
@@ -7866,6 +7879,8 @@ printf "%s\n" "$as_me: Invalid combination of size specs PSB_IPK ${pac_cv_ipk_si
 printf "%s\n" "$as_me: Forcing equal values" >&6;}
    pac_cv_lpk_size=$pac_cv_ipk_size;
 fi
+PSB_IPKDEF="#define PSB_IPK$pac_cv_ipk_size"
+PSB_LPKDEF="#define PSB_LPK$pac_cv_lpk_size"
 FDEFINES="$psblas_cv_define_prepend-DPSB_IPK${pac_cv_ipk_size} $FDEFINES";
 FDEFINES="$psblas_cv_define_prepend-DPSB_LPK${pac_cv_lpk_size} $FDEFINES";
 
@@ -8956,9 +8971,26 @@ PSBLASDUPNUL=`cat $CFILE| grep dupl_null | $AWK '{print $6;}'`;
 PSBLASDUPADD=`cat $CFILE| grep "psb_dupl_add_   =" | $AWK '{print $6;}'`;
 PSBLASDUPOVW=`cat $CFILE| grep dupl_ovwrt| $AWK '{print $6;}'`;
 PSBLASDUPERR=`cat $CFILE| grep dupl_err| $AWK '{print $6;}'`;
-PSBLASDUPDEF=`cat $CFILE| grep dupl_def| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$//`;
+PSBLASDUPDEF=`cat $CFILE| grep dupl_def| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$// `;
+PSBLASUPDSRC=`cat $CFILE| grep "psb_upd_srch_   ="| $AWK '{print $6;}' `;
+PSBLASUPDPRM=`cat $CFILE| grep "psb_upd_perm_   ="| $AWK '{print $6;}' `;
+PSBLASUPDDEF=`cat $CFILE| grep "psb_upd_dflt_   ="| $AWK '{print $6;}' | tr a-z A-Z | sed s/\_$//`;
 PSBLASBLDNOR=`cat $CFILE| grep matbld_noremote| $AWK '{print $6;}'`;
 PSBLASBLDRMT=`cat $CFILE| grep matbld_remote| $AWK '{print $6;}'`;
+
+CFILE="base/modules/desc/psb_desc_const_mod.f90";
+PSBSWPSND=`cat $CFILE| grep swap_send| $AWK '{print $6;}'`;
+PSBSWPRCV=`cat $CFILE| grep swap_recv| $AWK '{print $6;}'`;
+PSBSWPSYN=`cat $CFILE| grep swap_sync| $AWK '{print $6;}'`;
+PSBSWPMPI=`cat $CFILE| grep swap_mpi| $AWK '{print $6;}'`;
+PSBNONE=`cat $CFILE| grep psb_none| $AWK '{print $6;}'`;
+PSBSUM=`cat $CFILE| grep psb_sum| $AWK '{print $6;}'`;
+PSBAVG=`cat $CFILE| grep psb_avg| $AWK '{print $6;}'`;
+PSBSQRT=`cat $CFILE| grep square_root| $AWK '{print $6;}'`;
+PSBSETZ=`cat $CFILE| grep psb_setzero| $AWK '{print $6;}'`;
+PSBCLCSTR=`cat $CFILE| grep collective_start| $AWK '{print $6;}'`;
+PSBCLCEND=`cat $CFILE| grep collective_end| $AWK '{print $6;}'`;
+PSBCLCSYN=`cat $CFILE| grep collective_sync| $AWK '{print $6;}'`;
 
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result:  version  $PSBLASSTRING" >&5
 printf "%s\n" " version  $PSBLASSTRING" >&6; }
@@ -11255,6 +11287,8 @@ pac_cv_cuda="$enableval";
 
 fi
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $pac_cv_cuda" >&5
+printf "%s\n" "$pac_cv_cuda" >&6; }
 
 
 if test "x$pac_cv_cuda" == "xyes"; then
@@ -11533,7 +11567,7 @@ printf "%s\n" "$as_me: CUDA version ${PSB_CUDA_VERSION}" >&6;}
 	          CUDAD=cudad;
          CUDAMODS=cudamods;
          CUDALD=cudald;
-         LPSB_CUDA="-lpsb_cuda";
+         LPSB_CUDA="-lpsb_cuda -lpsb_ext";
          EXTRALDLIBS="-lstdc++";
          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: At this point GPUTARGET is $CUDAD $CUDALD" >&5
 printf "%s\n" "$as_me: At this point GPUTARGET is $CUDAD $CUDALD" >&6;}
@@ -11577,30 +11611,12 @@ if test ${enable_openacc+y}
 then :
   enableval=$enable_openacc;
 pac_cv_openacc="$enableval";
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $enableval." >&5
+printf "%s\n" "$enableval." >&6; }
 
 
 fi
 
-if test x"$pac_cv_openacc" == x"yes" ; then
-   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes." >&5
-printf "%s\n" "yes." >&6; }
-#   AC_LANG_PUSH([Fortran])
-#   AC_OPENACC()
-#   pac_cv_openacc_fcopt="$OPENACC_FCFLAGS";
-#   AC_LANG_POP()
-#   AC_LANG_PUSH([C])
-#   AC_OPENACC()
-#   pac_cv_openacc_ccopt="$OPENACC_CFLAGS";
-#   AC_LANG_POP()
-#   AC_LANG_PUSH([C++])
-#   AC_OPENACC()
-#   pac_cv_openacc_cxxopt="$OPENACC_CXXFLAGS";
-#   AC_LANG_POP()
-else
- pac_cv_openacc="no";
- { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no." >&5
-printf "%s\n" "no." >&6; }
-fi
 
 
 if test x"$pac_cv_openacc" == x"yes" ; then
@@ -12060,6 +12076,24 @@ FDEFINES=$(PSBFDEFINES)
 	$(FC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $< -o $@
 .cpp.o:
 	$(CXX) $(CXXOPT) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -13473,7 +13507,7 @@ fi
 
         EXTRA_OPT             : ${EXTRA_OPT}
 
-	CUDA 		      : ${PSB_HAVE_CUDA}
+	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
 
 	OPENACC		      : ${pac_cv_openacc}
@@ -13515,7 +13549,7 @@ printf "%s\n" "$as_me:
 
         EXTRA_OPT             : ${EXTRA_OPT}
 
-	CUDA 		      : ${PSB_HAVE_CUDA}
+	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
 
 	OPENACC		      : ${pac_cv_openacc}

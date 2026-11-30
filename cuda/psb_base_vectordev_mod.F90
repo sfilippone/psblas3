@@ -60,6 +60,7 @@ module psb_base_vectordev_mod
       integer(c_int),value :: dst, src, n, elsize
     end function copyDeviceRange
   end interface
+
   interface 
     subroutine  unregisterMapped(buf) &
          & bind(c,name='unregisterMapped')
