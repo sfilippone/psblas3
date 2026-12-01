@@ -32,6 +32,16 @@ module psb_z_vectordev_mod
 
   use psb_base_vectordev_mod
  
+  ! Debug print of size and device pointer of a vector (check_addr)
+  interface
+    function checkMultiVecDeviceDoubleComplex(deviceVec) &
+         & result(res) bind(c,name='checkMultiVecDeviceDoubleComplex')
+      use iso_c_binding
+      integer(c_int) :: res
+      type(c_ptr), value :: deviceVec
+    end function checkMultiVecDeviceDoubleComplex
+  end interface
+
   interface registerMapped
     function registerMappedDoubleComplex(buf,d_p,n,dummy) &
          & result(res) bind(c,name='registerMappedDoubleComplex')

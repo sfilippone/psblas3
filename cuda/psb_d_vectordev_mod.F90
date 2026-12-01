@@ -32,6 +32,16 @@ module psb_d_vectordev_mod
 
   use psb_base_vectordev_mod
  
+  ! Debug print of size and device pointer of a vector (check_addr)
+  interface
+    function checkMultiVecDeviceDouble(deviceVec) &
+         & result(res) bind(c,name='checkMultiVecDeviceDouble')
+      use iso_c_binding
+      integer(c_int) :: res
+      type(c_ptr), value :: deviceVec
+    end function checkMultiVecDeviceDouble
+  end interface
+
   interface registerMapped
     function registerMappedDouble(buf,d_p,n,dummy) &
          & result(res) bind(c,name='registerMappedDouble')

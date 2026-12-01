@@ -280,7 +280,7 @@ subroutine psi_ltran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
     ! Communication buffer chosen by the vector (device or host COMBUF)
     call y%dev_comm_begin(ione*size(idx%v))
     cbuf = y%comm_buf_ptr()
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
     ! First I post all the non blocking receives
     pnti   = 1
     p2ptag = psb_long_swap_tag
@@ -368,7 +368,7 @@ subroutine psi_ltran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
       call psb_errpush(info,name,m_err=(/-2/))
       goto 9999
     end if
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
 
     if (debug) write(*,*) me,' wait'
     pnti   = 1
@@ -632,7 +632,7 @@ subroutine psi_ltran_vidx_multivect(ctxt,icomm,flag,beta,y,idx,&
     call y%new_buffer(ione*size(idx%v),info)
     call y%new_comid(totxch,info)
     y%comid = mpi_request_null
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
     ! First I post all the non blocking receives
     pnti   = 1
     snd_pt = totrcv_+1
@@ -718,7 +718,7 @@ subroutine psi_ltran_vidx_multivect(ctxt,icomm,flag,beta,y,idx,&
       call psb_errpush(info,name,m_err=(/-2/))
       goto 9999
     end if
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
 
     if (debug) write(*,*) me,' wait'
     pnti   = 1

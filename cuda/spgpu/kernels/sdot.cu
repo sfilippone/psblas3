@@ -164,3 +164,91 @@ void spgpuSmdot(spgpuHandle_t handle, float* y, int n, __device float* a, __devi
 		b += pitch;
 	}
 }
+
+static __device__ __forceinline__ float sdot3_fma(float a, float b, float c)
+{ return PREC_FADD(c, PREC_FMUL(a, b)); }
+
+
+/*
+ * Fused local dot products sharing the first operand, as spgpuDdot3:
+ *   res[k] = sum_i y_k[i] * x[i], k = 1, 2, 3 (y3 may be NULL).
+ * One kernel launch and one device->host transfer instead of two or three.
+ */
+#define DOT3_BLOCK_SIZE 256
+#define DOT3_MAX_BLOCKS 128
+
+static __device__ float Sdot3ReductionResult[3*DOT3_MAX_BLOCKS];
+
+__global__ void spgpuSdot3_kern(int n, const float* __restrict__ x,
+				const float* __restrict__ y1,
+				const float* __restrict__ y2,
+				const float* __restrict__ y3)
+{
+	__shared__ float s1[DOT3_BLOCK_SIZE];
+	__shared__ float s2[DOT3_BLOCK_SIZE];
+	__shared__ float s3[DOT3_BLOCK_SIZE];
+
+	float a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
+	int tid = threadIdx.x;
+	int stride = gridDim.x*DOT3_BLOCK_SIZE;
+
+	if (y3 != NULL) {
+		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
+			float xi = x[i];
+			a1 = sdot3_fma(y1[i], xi, a1);
+			a2 = sdot3_fma(y2[i], xi, a2);
+			a3 = sdot3_fma(y3[i], xi, a3);
+		}
+	} else {
+		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
+			float xi = x[i];
+			a1 = sdot3_fma(y1[i], xi, a1);
+			a2 = sdot3_fma(y2[i], xi, a2);
+		}
+	}
+	s1[tid] = a1;
+	s2[tid] = a2;
+	s3[tid] = a3;
+	__syncthreads();
+
+	for (int s = DOT3_BLOCK_SIZE/2; s > 0; s >>= 1) {
+		if (tid < s) {
+			s1[tid] = PREC_FADD(s1[tid], s1[tid + s]);
+			s2[tid] = PREC_FADD(s2[tid], s2[tid + s]);
+			s3[tid] = PREC_FADD(s3[tid], s3[tid + s]);
+		}
+		__syncthreads();
+	}
+
+	if (tid == 0) {
+		Sdot3ReductionResult[3*blockIdx.x]   = s1[0];
+		Sdot3ReductionResult[3*blockIdx.x+1] = s2[0];
+		Sdot3ReductionResult[3*blockIdx.x+2] = s3[0];
+	}
+}
+
+void spgpuSdot3(spgpuHandle_t handle, float* res, int n,
+		__device float* x, __device float* y1,
+		__device float* y2, __device float* y3)
+{
+	res[0] = 0.0f;
+	res[1] = 0.0f;
+	res[2] = 0.0f;
+	if (n <= 0) return;
+
+	int blocks = min(DOT3_MAX_BLOCKS,
+			 min(2*handle->multiProcessorCount,
+			     (n+DOT3_BLOCK_SIZE-1)/DOT3_BLOCK_SIZE));
+	float tRes[3*DOT3_MAX_BLOCKS];
+
+	spgpuSdot3_kern<<<blocks, DOT3_BLOCK_SIZE, 0, handle->currentStream>>>(n, x, y1, y2, y3);
+	cudaMemcpyFromSymbol(tRes, Sdot3ReductionResult, 3*blocks*sizeof(float));
+
+	for (int i = 0; i < blocks; ++i) {
+		res[0] += tRes[3*i];
+		res[1] += tRes[3*i+1];
+		res[2] += tRes[3*i+2];
+	}
+
+	cudaCheckError("CUDA error on sdot3");
+}
