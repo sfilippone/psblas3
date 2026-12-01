@@ -281,6 +281,8 @@ Salvatore Filippone
 
 **Contributors** (_roughly reverse cronological order_):
 
+- Simone     Staccone  
+- Federica   Montesano 
 - Fabio      Durastante
 - Luca       Pepè Sciarria
 - Theophane  Loloum
