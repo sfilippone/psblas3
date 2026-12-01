@@ -175,9 +175,13 @@ AC_DEFUN(PAC_CHECK_HAVE_FLANG,
  ac_ext='F90'
  dnl ac_link='${MPIFC-$FC} -o conftest${ac_exeext} $FFLAGS $LDFLAGS conftest.$ac_ext $LIBS 1>&5'
  ac_fc=${MPIFC-$FC};
+ dnl Note that the NVIDIA new generation compiler also defines __flang__ 
+ dnl hence the risk of erroneous identification
  AC_COMPILE_IFELSE([
            program main
-#ifdef __flang__ 
+#if defined(__NVCOMPILER )          
+        this program will fail
+#elif defined(__flang__) 
               print *, "FLANG!"
 #else
         this program will fail

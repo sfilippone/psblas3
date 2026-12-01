@@ -7150,10 +7150,12 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
  ac_exeext=''
  ac_ext='F90'
   ac_fc=${MPIFC-$FC};
- cat > conftest.$ac_ext <<_ACEOF
+   cat > conftest.$ac_ext <<_ACEOF
 
            program main
-#ifdef __flang__
+#if defined(__NVCOMPILER )
+        this program will fail
+#elif defined(__flang__)
               print *, "FLANG!"
 #else
         this program will fail
