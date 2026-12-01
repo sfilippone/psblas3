@@ -197,25 +197,6 @@ subroutine psi_ctran_vidx_vect(ctxt,icomm,flag,beta,y,idx,&
   ! MPI on the communication buffer of the vector, given by its address:
   ! host COMBUF or a device buffer (CUDA-aware MPI), see cutil.c
   !
-!!$  interface
-!!$    function psi_c_buf_isend(buf,first,count,dtype,dest,tag,comm,req) &
-!!$         & result(res) bind(c,name='psi_c_buf_isend')
-!!$      import :: c_int, c_ptr
-!!$      type(c_ptr), value    :: buf
-!!$      integer(c_int), value :: first, count, dtype, dest, tag, comm
-!!$      integer(c_int)        :: req
-!!$      integer(c_int)        :: res
-!!$    end function psi_c_buf_isend
-!!$    function psi_c_buf_irecv(buf,first,count,dtype,src,tag,comm,req) &
-!!$         & result(res) bind(c,name='psi_c_buf_irecv')
-!!$      import :: c_int, c_ptr
-!!$      type(c_ptr), value    :: buf
-!!$      integer(c_int), value :: first, count, dtype, src, tag, comm
-!!$      integer(c_int)        :: req
-!!$      integer(c_int)        :: res
-!!$    end function psi_c_buf_irecv
-!!$  end interface
-
   type(psb_ctxt_type), intent(in)    :: ctxt
   integer(psb_mpk_), intent(in)      :: icomm
   integer(psb_ipk_), intent(in)      :: flag
