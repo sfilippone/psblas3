@@ -235,6 +235,10 @@ PAC_CHECK_HAVE_CRAYFTN(
 	[psblas_cv_fc="cray"],
 )
 
+PAC_CHECK_HAVE_FLANG(
+	[psblas_cv_fc="flang"],
+)
+
 PAC_CHECK_HAVE_NVIDIA(
 	[psblas_cv_fc="nvidia"],
 )

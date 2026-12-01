@@ -90,7 +90,7 @@ dnl
 dnl Will check if MPIFC is $FC.
 dnl The check will proceed by compiling a small Fortran program
 dnl containing the _CRAYFTN macro, which should be defined in the
-dnl gfortran compiled programs.
+dnl ftn compiled programs.
 dnl
 dnl On pass, will execute ACTION-IF-FOUND. Otherwise, ACTION-IF-NOT-FOUND.
 dnl
@@ -126,7 +126,7 @@ dnl
 dnl Will check if MPIFC is $FC.
 dnl The check will proceed by compiling a small Fortran program
 dnl containing the _NVIDIA macro, which should be defined in the
-dnl gfortran compiled programs.
+dnl nvfortran compiled programs.
 dnl
 dnl On pass, will execute ACTION-IF-FOUND. Otherwise, ACTION-IF-NOT-FOUND.
 dnl
@@ -157,17 +157,41 @@ dnl Warning : square brackets are EVIL!
 AC_LANG_POP([Fortran])
 ])
 
-dnl @synopsis PAC_CHECK_HAVE_GFORTRAN( [ACTION-IF-FOUND [, ACTION-IF-NOT-FOUND]])
+dnl @synopsis PAC_CHECK_HAVE_FLANG( [ACTION-IF-FOUND [, ACTION-IF-NOT-FOUND]])
 dnl
 dnl Will check if MPIFC is $FC.
 dnl The check will proceed by compiling a small Fortran program
-dnl containing the __GNUC__ macro, which should be defined in the
-dnl gfortran compiled programs.
+dnl containing the __flang__ macro, which should be defined in the
+dnl flang compiled programs.
 dnl
 dnl On pass, will execute ACTION-IF-FOUND. Otherwise, ACTION-IF-NOT-FOUND.
 dnl
 dnl @author Michele Martone <michele.martone@uniroma2.it>
 dnl
+AC_DEFUN(PAC_CHECK_HAVE_FLANG,
+[AC_MSG_CHECKING([for LLVM Flang])
+ AC_LANG_PUSH([Fortran])
+ ac_exeext=''
+ ac_ext='F90'
+ dnl ac_link='${MPIFC-$FC} -o conftest${ac_exeext} $FFLAGS $LDFLAGS conftest.$ac_ext $LIBS 1>&5'
+ ac_fc=${MPIFC-$FC};
+ AC_COMPILE_IFELSE([
+           program main
+#ifdef __flang__ 
+              print *, "FLANG!"
+#else
+        this program will fail
+#endif
+           end],
+		  [  AC_MSG_RESULT([yes])
+		     ifelse([$1], , :, [ $1])],
+		  [  AC_MSG_RESULT([no])	
+		     echo "configure: failed program was:" >&AS_MESSAGE_LOG_FD
+		     cat conftest.$ac_ext >&AS_MESSAGE_LOG_FD
+		     ifelse([$2], , , [ $2])])
+AC_LANG_POP([Fortran])
+])
+
 AC_DEFUN(PAC_CHECK_HAVE_GFORTRAN,
 [AC_MSG_CHECKING([for GNU Fortran])
  AC_LANG_PUSH([Fortran])
