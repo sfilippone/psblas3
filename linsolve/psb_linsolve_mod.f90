@@ -41,7 +41,7 @@ Module psb_linsolve_mod
   interface psb_krylov
     
     Subroutine psb_skrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,irst,istop,cond)
+         & itmax,iter,err,itrace,irst,istop,cond,wrk)
       
       use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_sspmat_type, &
            & psb_spk_, psb_s_vect_type
@@ -58,11 +58,14 @@ Module psb_linsolve_mod
       integer(psb_ipk_), Optional, Intent(in)         :: itmax, itrace, irst,istop
       integer(psb_ipk_), Optional, Intent(out)        :: iter
       Real(psb_spk_), Optional, Intent(out) :: err,cond
+      ! Optional persistent workspace, currently used by FCG only.
+      ! TODO: extend WRK to all the Krylov methods, not only FCG.
+      type(psb_s_vect_type), intent(inout), optional, target :: wrk(:)
 
     end Subroutine psb_skrylov_vect
 
     Subroutine psb_ckrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,irst,istop,cond)
+         & itmax,iter,err,itrace,irst,istop,cond,wrk)
       
       use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_cspmat_type, &
            & psb_spk_, psb_c_vect_type
@@ -79,11 +82,14 @@ Module psb_linsolve_mod
       integer(psb_ipk_), Optional, Intent(in)         :: itmax, itrace, irst,istop
       integer(psb_ipk_), Optional, Intent(out)        :: iter
       Real(psb_spk_), Optional, Intent(out) :: err,cond
+      ! Optional persistent workspace, currently used by FCG only.
+      ! TODO: extend WRK to all the Krylov methods, not only FCG.
+      type(psb_c_vect_type), intent(inout), optional, target :: wrk(:)
 
     end Subroutine psb_ckrylov_vect
 
     Subroutine psb_dkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,irst,istop,cond)
+         & itmax,iter,err,itrace,irst,istop,cond,wrk)
       
       use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_dspmat_type, &
            & psb_dpk_, psb_d_vect_type
@@ -100,11 +106,14 @@ Module psb_linsolve_mod
       integer(psb_ipk_), Optional, Intent(in)         :: itmax, itrace, irst,istop
       integer(psb_ipk_), Optional, Intent(out)        :: iter
       Real(psb_dpk_), Optional, Intent(out) :: err,cond
+      ! Optional persistent workspace, currently used by FCG only.
+      ! TODO: extend WRK to all the Krylov methods, not only FCG.
+      type(psb_d_vect_type), intent(inout), optional, target :: wrk(:)
 
     end Subroutine psb_dkrylov_vect
 
     Subroutine psb_zkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,irst,istop,cond)
+         & itmax,iter,err,itrace,irst,istop,cond,wrk)
       
       use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_zspmat_type, &
            & psb_dpk_, psb_z_vect_type
@@ -121,6 +130,9 @@ Module psb_linsolve_mod
       integer(psb_ipk_), Optional, Intent(in)         :: itmax, itrace, irst,istop
       integer(psb_ipk_), Optional, Intent(out)        :: iter
       Real(psb_dpk_), Optional, Intent(out) :: err,cond
+      ! Optional persistent workspace, currently used by FCG only.
+      ! TODO: extend WRK to all the Krylov methods, not only FCG.
+      type(psb_z_vect_type), intent(inout), optional, target :: wrk(:)
 
     end Subroutine psb_zkrylov_vect
 
