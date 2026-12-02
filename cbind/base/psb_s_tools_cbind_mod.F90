@@ -311,7 +311,7 @@ contains
     call psb_check_double_spmat_handle(mh,info)
     if (info < 0) return
 
-    call stringc2f(afmt,fafmt)
+    call psb_stringc2f(afmt,fafmt)
     select case(fafmt)
 #ifdef PSB_HAVE_LIBRSB
     case('RSB')

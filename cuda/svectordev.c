@@ -42,6 +42,14 @@ int registerMappedFloat(void  *buff, void **d_p, int n, float dummy)
   return registerMappedMemory(buff,d_p,((size_t) n)*sizeof(float));
 }
 
+int checkMultiVecDeviceFloat(void* deviceMultiVec)
+{
+  struct MultiVectDevice *devVec = (struct MultiVectDevice *) deviceMultiVec;
+  fprintf(stderr,"checkMultiVecDeviceInt Size: %d  Pointer %p\n",
+	  devVec->size_,devVec->v_);
+  return(0);
+}
+
 int writeMultiVecDeviceFloat(void* deviceVec, float* hostVec)
 { int i;
   struct MultiVectDevice *devVec = (struct MultiVectDevice *) deviceVec;
@@ -223,6 +231,22 @@ int dotMultiVecDeviceFloat(float* y_res, int n, void* devMultiVecA, void* devMul
 
   spgpuSmdot(handle, y_res, n, (float*)devVecA->v_, (float*)devVecB->v_,
 	     devVecA->count_,devVecB->pitch_);
+  return(i);
+}
+
+/* Fused y1.x, y2.x, y3.x (devVecY3 may be NULL; y's conjugated if complex):
+   one kernel, one transfer */
+int dot3MultiVecDeviceFloat(float* y_res, int n, void* devVecX, void* devVecY1,
+			     void* devVecY2, void* devVecY3)
+{ int i=0;
+  struct MultiVectDevice *vX  = (struct MultiVectDevice *) devVecX;
+  struct MultiVectDevice *vY1 = (struct MultiVectDevice *) devVecY1;
+  struct MultiVectDevice *vY2 = (struct MultiVectDevice *) devVecY2;
+  struct MultiVectDevice *vY3 = (struct MultiVectDevice *) devVecY3;
+  spgpuHandle_t handle=psb_cudaGetHandle();
+
+  spgpuSdot3(handle, y_res, n, (float*)vX->v_, (float*)vY1->v_, (float*)vY2->v_,
+	     (vY3 == NULL) ? NULL : (float*)vY3->v_);
   return(i);
 }
 

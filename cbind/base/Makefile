@@ -26,6 +26,10 @@ OBJS=$(FOBJS) $(COBJS)
 
 LIBNAME=$(CBINDLIBNAME)	
 
+# Ensure C-interoperable modules are built with CUDA definitions where available.
+.F90.o:
+	$(FC) $(FCOPT) $(FINCLUDES) $(FDEFINES) $(FCUDEFINES) -c $< -o $@
+
 
 objs:  $(OBJS) $(CMOD)
 	/bin/cp -p  *$(.mod) $(CMOD) $(HERE)

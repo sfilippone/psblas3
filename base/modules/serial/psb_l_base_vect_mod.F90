@@ -140,6 +140,17 @@ module psb_l_base_vect_mod
     procedure, pass(y) :: sctb_x   => l_base_sctb_x
     procedure, pass(y) :: sctb_buf => l_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+    procedure, pass(x) :: check_addr  => l_base_check_addr
+
+    !
+    ! Halo exchange directly on a device buffer (CUDA-aware MPI)
+    !
+    procedure, pass(x) :: dev_comm      => l_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr  => l_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy => l_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => l_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => l_base_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => l_base_dev_comm_reserve
 
 
 
@@ -825,6 +836,13 @@ contains
 
   end subroutine l_base_set_vect
 
+  subroutine l_base_check_addr(x)
+    class(psb_l_base_vect_type), intent(inout) :: x
+
+    write(0,*) 'Check addr: base version, do nothing'
+
+  end subroutine l_base_check_addr
+
 
 
   !
@@ -1016,6 +1034,86 @@ contains
     call y%set_host()
 
   end subroutine l_base_sctb_buf
+
+  !
+  !> Function  base_dev_comm
+  !! \memberof  psb_l_base_vect_type
+  !! \brief  Does the halo exchange of this vector pass device buffers to MPI?
+  !!         Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  function l_base_dev_comm(x) result(res)
+    implicit none
+    class(psb_l_base_vect_type), intent(in) :: x
+    logical :: res
+    res = .false.
+  end function l_base_dev_comm
+
+  !
+  !> Function  base_comm_buf_ptr
+  !! \memberof  psb_l_base_vect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  function l_base_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_l_base_vect_type), intent(in), target :: x
+    type(c_ptr) :: res
+    res = c_null_ptr
+    if (allocated(x%combuf)) then
+      if (size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function l_base_comm_buf_ptr
+
+  !
+  !> Subroutine  base_comm_buf_copy
+  !! \memberof  psb_l_base_vect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  subroutine l_base_comm_buf_copy(x,dst,src,n)
+    implicit none
+    class(psb_l_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: dst, src, n
+    if (n > 0) x%combuf(dst:dst+n-1) = x%combuf(src:src+n-1)
+  end subroutine l_base_comm_buf_copy
+
+  !
+  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
+  !! \memberof  psb_l_base_vect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  subroutine l_base_dev_comm_begin(x,n)
+    implicit none
+    class(psb_l_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: n
+  end subroutine l_base_dev_comm_begin
+
+  subroutine l_base_dev_comm_end(x)
+    implicit none
+    class(psb_l_base_vect_type), intent(inout) :: x
+  end subroutine l_base_dev_comm_end
+
+  !
+  !> Subroutine  base_dev_comm_reserve
+  !! \memberof  psb_l_base_vect_type
+  !! \brief  Called at vector assembly with the halo exchange list HIDX of
+  !!         the descriptor: a device class can size its communication
+  !!         buffer here. WMODE/WARM drive the halo warm-up,
+  !!         see psb_geasb. Base version: nothing.
+  !!
+  subroutine l_base_dev_comm_reserve(x,hidx,wmode,warm)
+    implicit none
+    class(psb_l_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    logical, intent(out) :: wmode, warm
+    wmode = .false.
+    warm  = .false.
+  end subroutine l_base_dev_comm_reserve
 
 
 end module psb_l_base_vect_mod

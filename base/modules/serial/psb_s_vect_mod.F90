@@ -91,6 +91,7 @@ module psb_s_vect_mod
     procedure, pass(x) :: set_host => s_vect_set_host
     procedure, pass(x) :: set_dev  => s_vect_set_dev
     procedure, pass(x) :: set_sync => s_vect_set_sync
+    procedure, pass(x) :: check_addr => s_vect_check_addr
 
     procedure, pass(x) :: get_entry => s_vect_get_entry
     procedure, pass(x) :: set_entry => s_vect_set_entry
@@ -98,6 +99,7 @@ module psb_s_vect_mod
     procedure, pass(x) :: dot_v    => s_vect_dot_v
     procedure, pass(x) :: dot_a    => s_vect_dot_a
     generic, public    :: dot      => dot_v, dot_a
+    procedure, pass(x) :: dot3v    => s_vect_dot3v
     procedure, pass(y) :: axpby_v  => s_vect_axpby_v
     procedure, pass(y) :: axpby_a  => s_vect_axpby_a
     procedure, pass(z) :: axpby_v2  => s_vect_axpby_v2
@@ -295,6 +297,12 @@ contains
     info = psb_success_
     call y%free(info)
     if ((info==0).and.allocated(x%v)) then
+      !
+      ! Using sourced allocation here creates
+      ! problems with handling of memory allocated
+      ! elsewhere (e.g. accelerators), hence delegation
+      ! to %bld method
+      ! 
       call y%bld(x%get_vect(),mold=x%v)
     end if
   end subroutine s_vect_clone
@@ -391,6 +399,13 @@ contains
 
   end subroutine s_vect_set_vect
 
+  subroutine s_vect_check_addr(x)
+    class(psb_s_vect_type), intent(inout) :: x
+
+    integer(psb_ipk_) :: info
+    if (allocated(x%v)) call x%v%check_addr()
+
+  end subroutine s_vect_check_addr
 
   function constructor(x) result(this)
     real(psb_spk_)   :: x(:)
@@ -715,6 +730,24 @@ contains
          & res = x%v%dot(n,y%v)
 
   end function s_vect_dot_v
+
+  subroutine s_vect_dot3v(n,x,y1,y2,res,y3)
+    implicit none
+    class(psb_s_vect_type), intent(inout) :: x, y1, y2
+    integer(psb_ipk_), intent(in)           :: n
+    real(psb_spk_), intent(out)             :: res(:)
+    class(psb_s_vect_type), intent(inout), optional :: y3
+
+    res = szero
+    if (.not.(allocated(x%v).and.allocated(y1%v).and.allocated(y2%v))) return
+    if (present(y3)) then
+      if (.not.allocated(y3%v)) return
+      call x%v%dot3v(n,y1%v,y2%v,res,y3%v)
+    else
+      call x%v%dot3v(n,y1%v,y2%v,res)
+    end if
+
+  end subroutine s_vect_dot3v
 
   function s_vect_dot_a(n,x,y) result(res)
     implicit none

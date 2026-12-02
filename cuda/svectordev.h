@@ -38,6 +38,7 @@
 #include "vector.h"
 
 int registerMappedFloat(void *, void **, int, float);
+int checkMultiVecDeviceFloat(void* deviceMultiVec);
 int writeMultiVecDeviceFloat(void* deviceMultiVec, float* hostMultiVec);
 int writeMultiVecDeviceFloatR2(void* deviceMultiVec, float* hostMultiVec, int ld);
 int readMultiVecDeviceFloat(void* deviceMultiVec, float* hostMultiVec);
@@ -66,6 +67,7 @@ int nrm2MultiVecDeviceFloat(float* y_res, int n, void* devVecA);
 int amaxMultiVecDeviceFloat(float* y_res, int n, void* devVecA);
 int asumMultiVecDeviceFloat(float* y_res, int n, void* devVecA);
 int dotMultiVecDeviceFloat(float* y_res, int n, void* devVecA, void* devVecB);
+int dot3MultiVecDeviceFloat(float* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3);
 
 int axpbyMultiVecDeviceFloat(int n, float alpha, void* devVecX, float beta, void* devVecY);
 int upd_xyzMultiVecDeviceFloat(int n,float alpha,float beta, float gamma, float delta, 

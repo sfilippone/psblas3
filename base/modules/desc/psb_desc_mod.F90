@@ -37,9 +37,11 @@
 
 module psb_desc_mod
   use psb_const_mod
+  use psb_penv_mod
   use psb_desc_const_mod
   use psb_indx_map_mod
   use psb_i_vect_mod
+  use psb_comm_schemes_mod, only: psb_comm_isend_irecv_
 
   implicit none
 
@@ -56,7 +58,6 @@ module psb_desc_mod
   !|     integer(psb_ipk_), allocatable  :: ovrlap_elem(:,:)
   !|     integer(psb_ipk_), allocatable  :: ovr_mst_idx(:)
   !|     integer(psb_ipk_), allocatable  :: lprm(:)
-  !|     integer(psb_ipk_), allocatable  :: idx_space(:)
   !|     type(psb_desc_type), pointer :: base_desc => null()
   !|  end type psb_desc_type
   !
@@ -215,7 +216,7 @@ module psb_desc_mod
     integer(psb_ipk_), allocatable   :: bnd_elem(:)
     integer(psb_ipk_), allocatable   :: lprm(:)
     type(psb_desc_type), pointer     :: base_desc => null()
-    integer(psb_ipk_), allocatable   :: idx_space(:)
+    integer(psb_ipk_)                :: comm_type = psb_comm_isend_irecv_
   contains
     procedure, pass(desc) :: is_ok           => psb_is_ok_desc
     procedure, pass(desc) :: is_valid        => psb_is_valid_desc
@@ -230,21 +231,25 @@ module psb_desc_mod
     procedure, pass(desc) :: get_ctxt        => psb_cd_get_context    
     procedure, pass(desc) :: get_local_rows  => psb_cd_get_local_rows
     procedure, pass(desc) :: get_local_cols  => psb_cd_get_local_cols
+    procedure, pass(desc) :: get_halo_size   => psb_cd_get_halo_size
     procedure, pass(desc) :: get_global_rows => psb_cd_get_global_rows
     procedure, pass(desc) :: get_global_cols => psb_cd_get_global_cols
     procedure, pass(desc) :: get_global_indices => psb_cd_get_global_indices
     procedure, pass(desc) :: get_p_adjcncy   => cd_get_p_adjcncy
     procedure, pass(desc) :: set_p_adjcncy   => cd_set_p_adjcncy
     procedure, pass(desc) :: xtnd_p_adjcncy  => cd_xtnd_p_adjcncy    
-    procedure, pass(desc) :: a_get_list      => psb_cd_get_list
-    procedure, pass(desc) :: v_get_list      => psb_cd_v_get_list
-    generic, public       :: get_list => a_get_list, v_get_list
+    procedure, pass(desc) :: a_get_list_p      => psb_cd_get_list_p
+    procedure, pass(desc) :: v_get_list_p      => psb_cd_v_get_list_p
+    generic, public       :: get_list_p => a_get_list_p, v_get_list_p
     procedure, pass(desc) :: sizeof          => psb_cd_sizeof
+    procedure, pass(desc) :: detailed_sizeof => psb_cd_detailed_sizeof
+    procedure, pass(desc) :: print_detailed_sizeof => psb_cd_print_detailed_sizeof
     procedure, pass(desc) :: clone           => psb_cd_clone
     procedure, pass(desc) :: cnv             => psb_cd_cnv
     procedure, pass(desc) :: free            => psb_cdfree
     procedure, pass(desc) :: destroy         => psb_cd_destroy
     procedure, pass(desc) :: nullify         => nullify_desc
+    procedure, pass(desc) :: check_addr      => psb_cd_check_addr
 
     procedure, pass(desc) :: get_fmt         => cd_get_fmt
     procedure, pass(desc) :: fnd_owner       => cd_fnd_owner
@@ -268,7 +273,7 @@ module psb_desc_mod
     procedure, pass(desc) :: g2lv2_ins       => cd_g2lv2_ins
     generic, public       :: g2l_ins         => g2ls2_ins, g2lv2_ins
     generic, public       :: g2lip_ins       => g2ls1_ins, g2lv1_ins
-    
+    procedure, pass(desc) :: set_comm_scheme => psb_desc_set_comm_scheme
 
   end type psb_desc_type
 
@@ -312,7 +317,16 @@ module psb_desc_mod
   integer(psb_lpk_), private, save :: cd_hash_threshold = psb_default_hash_threshold
   integer(psb_ipk_), private, save :: sp_a2av_alg        = psb_sp_a2av_smpl_triad_ 
 
-contains 
+contains
+
+  subroutine psb_desc_set_comm_scheme(desc, comm_type, info)
+    implicit none
+    class(psb_desc_type), intent(inout) :: desc
+    integer(psb_ipk_), intent(in)       :: comm_type
+    integer(psb_ipk_), intent(out)      :: info
+    info = psb_success_
+    desc%comm_type = comm_type
+  end subroutine psb_desc_set_comm_scheme
 
   function psb_m_get_sp_a2av_alg() result(val)
     implicit none
@@ -337,31 +351,84 @@ contains
   end subroutine psb_e_set_sp_a2av_alg
   
   
-  function psb_cd_sizeof(desc)  result(val)
+  function psb_cd_sizeof(desc,global)  result(res)
     implicit none
     !....Parameters...
 
     class(psb_desc_type), intent(in) :: desc
-    integer(psb_epk_) :: val
+    integer(psb_epk_) :: res
+    logical, optional :: global
 
-    val = 0 
-    val = val + psb_sizeof_ip*psb_size(desc%halo_index)
-    val = val + psb_sizeof_ip*psb_size(desc%ext_index)
-    val = val + psb_sizeof_ip*psb_size(desc%bnd_elem)
-    val = val + psb_sizeof_ip*psb_size(desc%ovrlap_index)
-    val = val + psb_sizeof_ip*psb_size(desc%ovrlap_elem)
-    val = val + psb_sizeof_ip*psb_size(desc%ovr_mst_idx)
-    val = val + psb_sizeof_ip*psb_size(desc%lprm)
-    val = val + psb_sizeof_ip*psb_size(desc%idx_space)
-    if (allocated(desc%indxmap))  val = val + desc%indxmap%sizeof()
-    val = val + desc%v_halo_index%sizeof()
-    val = val + desc%v_ext_index%sizeof()
-    val = val + desc%v_ovrlap_index%sizeof()
-    val = val + desc%v_ovr_mst_idx%sizeof()
+    integer(psb_epk_) :: val(psb_desc_sz_array_size_)
+
+    val = desc%detailed_sizeof(global)
+    res = sum(val)
 
   end function psb_cd_sizeof
 
+  function psb_cd_detailed_sizeof(desc,global)  result(val)
+    implicit none
+    !....Parameters...
 
+    class(psb_desc_type), intent(in) :: desc
+    integer(psb_epk_) :: val(psb_desc_sz_array_size_)
+    logical, optional :: global
+
+    logical :: global_
+
+    global_ = .false.
+    if (present(global)) global_ = global
+
+    val(:) = 0
+    if (allocated(desc%indxmap))  val(psb_desc_sz_indxmap_) = desc%indxmap%sizeof()
+    val(psb_desc_sz_halo_index_)&
+         & = psb_sizeof_ip*psb_size(desc%halo_index) + desc%v_halo_index%sizeof()
+    val(psb_desc_sz_ext_index_)&
+         & = psb_sizeof_ip*psb_size(desc%ext_index)  + desc%v_ext_index%sizeof()
+    val(psb_desc_sz_bnd_elem_)&
+         & = psb_sizeof_ip*psb_size(desc%bnd_elem)
+    val(psb_desc_sz_ovrlap_index_)&
+         & = psb_sizeof_ip*psb_size(desc%ovrlap_index) + desc%v_ovrlap_index%sizeof()
+    val(psb_desc_sz_ovrlap_elem_)&
+         & = psb_sizeof_ip*psb_size(desc%ovrlap_elem)
+    val(psb_desc_sz_ovrlap_mst_idx_)&
+         & = psb_sizeof_ip*psb_size(desc%ovr_mst_idx) + desc%v_ovr_mst_idx%sizeof()
+
+    if (global_) call psb_sum(desc%get_ctxt(),val)
+  end function psb_cd_detailed_sizeof
+
+  subroutine psb_cd_print_detailed_sizeof(desc,global,unit)  
+    implicit none
+    !....Parameters...
+
+    class(psb_desc_type), intent(in) :: desc
+    integer, optional  :: unit
+    logical, optional :: global
+
+    integer(psb_epk_) :: val(psb_desc_sz_array_size_)
+    integer(psb_ipk_)  :: unit_
+    logical :: global_
+    integer(psb_ipk_) :: iam, np
+    type(psb_ctxt_type)    :: ctxt
+    
+    global_ = .false.
+    if (present(global)) global_ = global
+    unit_ = psb_out_unit
+    if (present(unit)) unit_ = unit
+    ctxt = desc%get_ctxt()
+    call psb_info(ctxt,iam,np)
+    val = desc%detailed_sizeof(global_)
+    if ((.not.global_).or.(iam==psb_root_)) then
+      write(unit_,*) iam,'  Desc        INDXMAP: ',val(psb_desc_sz_indxmap_       )
+      write(unit_,*) iam,'  Desc     HALO_INDEX: ',val(psb_desc_sz_halo_index_    )
+      write(unit_,*) iam,'  Desc      EXT_INDEX: ',val(psb_desc_sz_ext_index_     )
+      write(unit_,*) iam,'  Desc       BND_ELEM: ',val(psb_desc_sz_bnd_elem_      )
+      write(unit_,*) iam,'  Desc   OVRLAP_INDEX: ',val(psb_desc_sz_ovrlap_index_  )
+      write(unit_,*) iam,'  Desc    OVRLAP_ELEM: ',val(psb_desc_sz_ovrlap_elem_   )
+      write(unit_,*) iam,'  Desc OVRLAP_MST_IDX: ',val(psb_desc_sz_ovrlap_mst_idx_)
+      write(unit_,*) iam,'  Desc     Total Size: ',sum(val)
+    end if
+  end subroutine psb_cd_print_detailed_sizeof
 
   subroutine psb_i_cd_set_hash_threshold(ith)
     implicit none 
@@ -534,6 +601,25 @@ contains
     endif
   end function psb_cd_get_local_cols
 
+  function psb_cd_get_halo_size(desc,global) result(val)
+    implicit none 
+    integer(psb_epk_) :: val 
+    class(psb_desc_type), intent(in) :: desc
+    logical, optional :: global
+
+    logical :: global_
+
+    global_ = .false.
+    if (present(global)) global_ = global
+
+    if (allocated(desc%indxmap)) then 
+      val = desc%indxmap%get_lc()-desc%indxmap%get_lr()
+    else
+      val = 0
+    endif
+    if (global_) call psb_sum(desc%indxmap%get_ctxt(),val)
+  end function psb_cd_get_halo_size
+
   function psb_cd_get_global_rows(desc) result(val)
     implicit none 
     integer(psb_lpk_) :: val 
@@ -691,7 +777,7 @@ contains
     integer(psb_ipk_) :: info
 
     info = 0
-    if (psb_is_asb_desc(desc)) &
+    if (desc%is_asb()) &
          & call desc%indxmap%set_state(psb_desc_ovl_asb_)
 
   end subroutine psb_cd_set_ovl_asb
@@ -741,7 +827,7 @@ contains
 
 
 
-  subroutine psb_cd_get_list(data,desc,ipnt,totxch,idxr,idxs,info)
+  subroutine psb_cd_get_list_p(data,desc,ipnt,totxch,idxr,idxs,info)
     use psb_const_mod
     use psb_error_mod
     use psb_penv_mod
@@ -756,7 +842,7 @@ contains
     type(psb_ctxt_type) :: ctxt
     integer(psb_ipk_)   :: np, me, err_act, debug_level, debug_unit
     logical, parameter  :: debug=.false., debugprt=.false.
-    character(len=20), parameter :: name='psb_cd_get_list'
+    character(len=20), parameter :: name='psb_cd_get_list_p'
 
     info = psb_success_
     call psb_erractionsave(err_act)
@@ -768,12 +854,25 @@ contains
     call psb_info(ctxt, me, np)
 
     select case(data) 
-    case(psb_comm_halo_) 
-      ipnt   => desc%halo_index
+    case(psb_comm_halo_)
+      if (allocated(desc%halo_index)) then 
+        ipnt   => desc%halo_index
+      else
+        info = psb_err_invalid_cd_state_
+      end if
     case(psb_comm_ovr_) 
-      ipnt   => desc%ovrlap_index
+      if (allocated(desc%ovrlap_index)) then 
+        ipnt   => desc%ovrlap_index
+      else
+        info = psb_err_invalid_cd_state_
+      end if
+
     case(psb_comm_ext_) 
-      ipnt   => desc%ext_index
+      if (allocated(desc%ext_index)) then 
+        ipnt   => desc%ext_index
+      else
+        info = psb_err_invalid_cd_state_
+      end if
       if (debug_level >= psb_debug_ext_) then
         if (.not.associated(desc%base_desc)) then
           write(debug_unit,*) trim(name),&
@@ -787,12 +886,17 @@ contains
         end if
       end if
     case(psb_comm_mov_) 
-      ipnt   => desc%ovr_mst_idx
+      if (allocated(desc%ovr_mst_idx)) then 
+        ipnt   => desc%ovr_mst_idx
+      else
+        info = psb_err_invalid_cd_state_
+      end if
     case default
       info=psb_err_from_subroutine_
       call psb_errpush(info,name,a_err='wrong Data selector')
-      goto 9999
     end select
+    if (info /= 0) goto 9999
+    
     call psb_get_xch_idx(ipnt,totxch,idxs,idxr)
 
 
@@ -804,10 +908,10 @@ contains
 
     return
 
-  end subroutine psb_cd_get_list
+  end subroutine psb_cd_get_list_p
 
 
-  subroutine psb_cd_v_get_list(data,desc,ipnt,totxch,idxr,idxs,info)
+  subroutine psb_cd_v_get_list_p(data,desc,ipnt,totxch,idxr,idxs,info)
     use psb_const_mod
     use psb_error_mod
     use psb_penv_mod
@@ -821,7 +925,7 @@ contains
     type(psb_ctxt_type) :: ctxt
     integer(psb_ipk_)   :: np, me, err_act, debug_level, debug_unit
     logical, parameter  :: debug=.false., debugprt=.false.
-    character(len=20), parameter :: name='psb_cd_v_get_list'
+    character(len=20), parameter :: name='psb_cd_v_get_list_p'
 
     info = psb_success_
     call psb_erractionsave(err_act)
@@ -833,18 +937,25 @@ contains
     call psb_info(ctxt, me, np)
 
     select case(data) 
-    case(psb_comm_halo_) 
-      ipnt   => desc%v_halo_index%v
-      if (.not.allocated(desc%v_halo_index%v)) &
-           & info = psb_err_inconsistent_index_lists_
+    case(psb_comm_halo_)
+      if (allocated(desc%v_halo_index%v)) then 
+        ipnt   => desc%v_halo_index%v
+      else
+        info = psb_err_inconsistent_index_lists_
+      end if
     case(psb_comm_ovr_) 
-      ipnt   => desc%v_ovrlap_index%v
-      if (.not.allocated(desc%v_ovrlap_index%v)) &
-           & info = psb_err_inconsistent_index_lists_
+      if (allocated(desc%v_ovrlap_index%v)) then 
+        ipnt   => desc%v_ovrlap_index%v
+      else
+        info = psb_err_inconsistent_index_lists_
+      end if
+
     case(psb_comm_ext_) 
-      ipnt   => desc%v_ext_index%v
-      if (.not.allocated(desc%v_ext_index%v)) &
-           & info = psb_err_inconsistent_index_lists_
+      if (allocated(desc%v_ext_index%v)) then 
+        ipnt   => desc%v_ext_index%v
+      else
+        info = psb_err_inconsistent_index_lists_
+      end if
       if (debug_level >= psb_debug_ext_) then
         if (.not.associated(desc%base_desc)) then
           write(debug_unit,*) trim(name),&
@@ -858,17 +969,17 @@ contains
         end if
       end if
     case(psb_comm_mov_) 
-      ipnt   => desc%v_ovr_mst_idx%v
-      if (.not.allocated(desc%v_ovr_mst_idx%v)) &
-           & info = psb_err_inconsistent_index_lists_
-      
+      if (allocated(desc%v_ovr_mst_idx%v)) then 
+        ipnt   => desc%v_ovr_mst_idx%v
+      else
+        info = psb_err_inconsistent_index_lists_
+      end if
     case default
       info=psb_err_from_subroutine_
-    end select
-    if (info /= psb_success_) then
       call psb_errpush(info,name,a_err='wrong Data selector')
-      goto 9999
-    end if
+    end select
+    if (info /= 0) goto 9999
+
     
     call psb_get_v_xch_idx(ipnt,totxch,idxs,idxr)
 
@@ -880,7 +991,7 @@ contains
 
     return
 
-  end subroutine psb_cd_v_get_list
+  end subroutine psb_cd_v_get_list_p
 
   !
   ! Subroutine: psb_cdfree
@@ -956,9 +1067,6 @@ contains
     if (allocated(desc%lprm)) &
          & deallocate(desc%lprm,stat=info)
 
-    if (allocated(desc%idx_space)) &
-         & deallocate(desc%idx_space,stat=info)
-
     if (allocated(desc%indxmap)) then 
       call desc%indxmap%free()
       deallocate(desc%indxmap, stat=info)
@@ -1032,8 +1140,6 @@ contains
            & call psb_move_alloc( desc%ext_index   ,    desc_out%ext_index    , info)
       if (info == psb_success_)  &
            & call psb_move_alloc( desc%lprm        ,    desc_out%lprm         , info)
-      if (info == psb_success_)  &
-           & call psb_move_alloc( desc%idx_space   ,    desc_out%idx_space    , info)
       if (info == psb_success_) &
            & call move_alloc(desc%indxmap, desc_out%indxmap)
       if (info == psb_success_) &
@@ -1131,8 +1237,6 @@ contains
            & call psb_safe_ab_cpy(desc%ovr_mst_idx,desc_out%ovr_mst_idx,info)
       if (info == psb_success_)&
            & call psb_safe_ab_cpy(desc%lprm,desc_out%lprm,info)
-      if (info == psb_success_)&
-           & call psb_safe_ab_cpy(desc%idx_space,desc_out%idx_space,info)
       if ((info == psb_success_).and.(allocated(desc%indxmap))) &
            & call desc%indxmap%clone(desc_out%indxmap,info)
       if (info == psb_success_) &
@@ -1161,6 +1265,60 @@ contains
     return
 
   end subroutine psb_cd_clone
+
+  subroutine psb_cd_check_addr(desc, info)
+
+    use psb_error_mod
+    use psb_penv_mod
+    use psb_realloc_mod
+    implicit none
+    !....parameters...
+
+    class(psb_desc_type), intent(inout), target :: desc
+    integer(psb_ipk_), intent(out)              :: info
+    !locals
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_)   :: np, me, err_act
+    integer(psb_ipk_)   :: debug_level, debug_unit
+    character(len=20)   :: name
+
+    debug_unit  = psb_get_debug_unit()
+    debug_level = psb_get_debug_level()
+
+    if (psb_get_errstatus() /= 0) return 
+    info = psb_success_
+    call psb_erractionsave(err_act)
+    name = 'psb_cdcpy'
+
+    if (desc%is_asb()) then
+      write(0,*) 'DESC%CHECK_ADDR:  v_halo, v_ext_idx, v_ovrlap_idx,v_ovr_mst'
+      if (info == psb_success_) &
+           & call desc%v_halo_index%check_addr()
+      if (info == psb_success_) &
+           & call desc%v_ext_index%check_addr()
+      if (info == psb_success_) &
+           & call desc%v_ovrlap_index%check_addr()
+      if (info == psb_success_) &
+           & call desc%v_ovr_mst_idx%check_addr()
+      write(0,*) 'DESC%CHECK_ADDR:  done'
+    end if
+    
+    if (info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info,name)
+      goto 9999
+    endif
+    if (debug_level >= psb_debug_ext_) &
+         & write(debug_unit,*) me,' ',trim(name),': Done'
+
+    call psb_erractionrestore(err_act)
+    return
+
+9999 call psb_error_handler(ctxt,err_act)
+
+    return
+
+  end subroutine psb_cd_check_addr
 
   
   Subroutine psb_cd_get_recv_idx(tmp,desc,data,info)

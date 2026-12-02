@@ -144,7 +144,7 @@ subroutine psi_iswapdata_vect(flag,beta,y,desc_a,work,info,data)
     data_ = psb_comm_halo_
   end if
 
-  call desc_a%get_list(data_,d_vidx,totxch,idxr,idxs,info) 
+  call desc_a%get_list_p(data_,d_vidx,totxch,idxr,idxs,info) 
   if (info /= psb_success_) then 
     call psb_errpush(psb_err_internal_error_,name,a_err='psb_cd_get_list')
     goto 9999
@@ -184,6 +184,7 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
   use psb_desc_mod
   use psb_penv_mod
   use psb_i_base_vect_mod
+  use iso_c_binding, only : c_int, c_ptr
 #ifdef PSB_MPI_MOD
   use mpi
 #endif
@@ -191,6 +192,10 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
 #ifdef PSB_MPI_H
   include 'mpif.h'
 #endif
+  !
+  ! MPI on the communication buffer of the vector, given by its address:
+  ! host COMBUF or a device buffer (CUDA-aware MPI), see cutil.c
+  !
 
   type(psb_ctxt_type), intent(in)  :: ctxt
   integer(psb_mpk_), intent(in)    :: icomm
@@ -211,6 +216,7 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
        & snd_pt, rcv_pt, pnti, n
   logical :: swap_mpi, swap_sync, swap_send, swap_recv,&
        & albf,do_send,do_recv
+  type(c_ptr) :: cbuf
   logical, parameter :: usersend=.false., debug=.false.
   character(len=20)  :: name
 
@@ -252,7 +258,12 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
     call y%new_buffer(ione*size(idx%v),info)
     call y%new_comid(totxch,info)
     y%comid = mpi_request_null
-    call psb_realloc(totxch,prcid,info)
+    ! The vector chooses its communication buffer for this exchange: the
+    ! shared device buffer (CUDA-aware MPI) or the host COMBUF. Same layout,
+    ! MPI gets its address in both cases.
+    call y%dev_comm_begin(ione*size(idx%v))
+    cbuf = y%comm_buf_ptr()
+    call psb_ensure_size(totxch,prcid,info)
     ! First I post all the non blocking receives
     pnti   = 1
     do i=1, totxch
@@ -265,9 +276,10 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
       if ((nerv>0).and.(proc_to_comm /= me)) then 
         if (debug) write(*,*) me,'Posting receive from',prcid(i),rcv_pt
         p2ptag = psb_int_swap_tag
-        call mpi_irecv(y%combuf(rcv_pt),nerv,&
-             & psb_mpi_ipk_,prcid(i),&
-             & p2ptag, icomm,y%comid(i,2),iret)
+        iret = psi_c_buf_irecv(cbuf,int(rcv_pt,c_int),&
+             & int(nerv,c_int),int(psb_mpi_ipk_,c_int),int(psb_sizeof_ip,c_int),&
+             & int(prcid(i),c_int),int(p2ptag,c_int),int(icomm,c_int),&
+             & y%comid(i,2))
       end if
       pnti   = pnti + nerv + nesd + 3
     end do
@@ -308,9 +320,10 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
       rcv_pt = 1+pnti+psb_n_elem_recv_
 
       if ((nesd>0).and.(proc_to_comm /= me)) then 
-        call mpi_isend(y%combuf(snd_pt),nesd,&
-             & psb_mpi_ipk_,prcid(i),&
-             & p2ptag,icomm,y%comid(i,1),iret)
+        iret = psi_c_buf_isend(cbuf,int(snd_pt,c_int),&
+             & int(nesd,c_int),int(psb_mpi_ipk_,c_int),int(psb_sizeof_ip,c_int),&
+             & int(prcid(i),c_int),int(p2ptag,c_int),int(icomm,c_int),&
+             & y%comid(i,1))        
       end if
 
       if(iret /= mpi_success) then
@@ -333,7 +346,7 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
       call psb_errpush(info,name,m_err=(/-2/))
       goto 9999
     end if
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
 
     if (debug) write(*,*) me,' wait'
     pnti   = 1
@@ -368,7 +381,8 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
                & 'Fatal error in swapdata: mismatch on self send',&
                & nerv,nesd
         end if
-        y%combuf(rcv_pt:rcv_pt+nerv-1) = y%combuf(snd_pt:snd_pt+nesd-1)
+        ! Exchange with itself: on the host or on the device buffer
+        call y%comm_buf_copy(rcv_pt,snd_pt,nerv)
       end if
       pnti   = pnti + nerv + nesd + 3
     end do
@@ -400,6 +414,7 @@ subroutine psi_iswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
     !
     if (debug) write(*,*) me,' wait'
     call y%device_wait()
+    call y%dev_comm_end()
     if (debug) write(*,*) me,' free buffer'
     call y%maybe_free_buffer(info)
     if (info == 0) call y%free_comid(info)
@@ -482,7 +497,7 @@ subroutine psi_iswapdata_multivect(flag,beta,y,desc_a,work,info,data)
     data_ = psb_comm_halo_
   end if
 
-  call desc_a%get_list(data_,d_vidx,totxch,idxr,idxs,info) 
+  call desc_a%get_list_p(data_,d_vidx,totxch,idxr,idxs,info) 
   if (info /= psb_success_) then 
     call psb_errpush(psb_err_internal_error_,name,a_err='psb_cd_get_list')
     goto 9999
@@ -591,7 +606,7 @@ subroutine psi_iswap_vidx_multivect(ctxt,icomm,flag,beta,y,idx, &
     call y%new_buffer(ione*size(idx%v),info)
     call y%new_comid(totxch,info)
     y%comid = mpi_request_null
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
     ! First I post all the non blocking receives
     pnti   = 1
     snd_pt = totrcv_+1
@@ -675,7 +690,7 @@ subroutine psi_iswap_vidx_multivect(ctxt,icomm,flag,beta,y,idx, &
       call psb_errpush(info,name,m_err=(/-2/))
       goto 9999
     end if
-    call psb_realloc(totxch,prcid,info)
+    call psb_ensure_size(totxch,prcid,info)
 
     if (debug) write(*,*) me,' wait'
     pnti   = 1

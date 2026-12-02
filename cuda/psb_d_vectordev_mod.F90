@@ -32,6 +32,16 @@ module psb_d_vectordev_mod
 
   use psb_base_vectordev_mod
  
+  ! Debug print of size and device pointer of a vector (check_addr)
+  interface
+    function checkMultiVecDeviceDouble(deviceVec) &
+         & result(res) bind(c,name='checkMultiVecDeviceDouble')
+      use iso_c_binding
+      integer(c_int) :: res
+      type(c_ptr), value :: deviceVec
+    end function checkMultiVecDeviceDouble
+  end interface
+
   interface registerMapped
     function registerMappedDouble(buf,d_p,n,dummy) &
          & result(res) bind(c,name='registerMappedDouble')
@@ -267,6 +277,19 @@ module psb_d_vectordev_mod
       real(c_double) :: res
       type(c_ptr), value    :: deviceVecA, deviceVecB
     end function dotMultiVecDeviceDouble
+  end interface
+
+  ! Fused y1.x, y2.x [, y3.x] (deviceVecY3 may be null), conjugating the
+  ! y's in the complex case, as y%dot(n,x): one kernel, one transfer
+  interface dot3MultiVecDevice
+    function dot3MultiVecDeviceDouble(res,n,deviceVecX,deviceVecY1,deviceVecY2,deviceVecY3) &
+         & result(val) bind(c,name='dot3MultiVecDeviceDouble')
+      use iso_c_binding
+      integer(c_int)        :: val
+      integer(c_int), value :: n
+      real(c_double)        :: res(3)
+      type(c_ptr), value    :: deviceVecX, deviceVecY1, deviceVecY2, deviceVecY3
+    end function dot3MultiVecDeviceDouble
   end interface
     
   interface nrm2MultiVecDevice

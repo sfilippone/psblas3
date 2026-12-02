@@ -143,6 +143,17 @@ module psb_s_base_vect_mod
     procedure, pass(y) :: sctb_x   => s_base_sctb_x
     procedure, pass(y) :: sctb_buf => s_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+    procedure, pass(x) :: check_addr  => s_base_check_addr
+
+    !
+    ! Halo exchange directly on a device buffer (CUDA-aware MPI)
+    !
+    procedure, pass(x) :: dev_comm      => s_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr  => s_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy => s_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => s_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => s_base_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => s_base_dev_comm_reserve
 
 
     !
@@ -151,6 +162,7 @@ module psb_s_base_vect_mod
     procedure, pass(x) :: dot_v    => s_base_dot_v
     procedure, pass(x) :: dot_a    => s_base_dot_a
     generic, public    :: dot      => dot_v, dot_a
+    procedure, pass(x) :: dot3v    => s_base_dot3v
     procedure, pass(y) :: axpby_v  => s_base_axpby_v
     procedure, pass(y) :: axpby_a  => s_base_axpby_a
     procedure, pass(z) :: axpby_v2  => s_base_axpby_v2
@@ -900,6 +912,13 @@ contains
 
   end subroutine s_base_set_vect
 
+  subroutine s_base_check_addr(x)
+    class(psb_s_base_vect_type), intent(inout) :: x
+
+    write(0,*) 'Check addr: base version, do nothing'
+
+  end subroutine s_base_check_addr
+
 
   !
   ! Get entry.
@@ -1012,6 +1031,30 @@ contains
     end select
 
   end function s_base_dot_v
+
+  !
+  !> Function  base_dot3v
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Local dot products of two or three vectors with X:
+  !!         res(1) = y1.x, res(2) = y2.x, res(3) = y3.x (if Y3 present),
+  !!         where yk.x is yk%dot(n,x), i.e. the same as psb_gedot(yk,x)
+  !!         (conjugated yk in the complex case).
+  !!         Base version: separate dot products. Device versions override
+  !!         it to compute all of them in a single pass.
+  !! \param n    Number of entries to be considered
+  !!
+  subroutine s_base_dot3v(n,x,y1,y2,res,y3)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x, y1, y2
+    integer(psb_ipk_), intent(in)              :: n
+    real(psb_spk_), intent(out)                :: res(:)
+    class(psb_s_base_vect_type), intent(inout), optional :: y3
+
+    res(1) = y1%dot(n,x)
+    res(2) = y2%dot(n,x)
+    if (present(y3)) res(3) = y3%dot(n,x)
+
+  end subroutine s_base_dot3v
 
   !
   ! Base workhorse is good old BLAS1
@@ -2130,6 +2173,86 @@ contains
     call y%set_host()
 
   end subroutine s_base_sctb_buf
+
+  !
+  !> Function  base_dev_comm
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Does the halo exchange of this vector pass device buffers to MPI?
+  !!         Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  function s_base_dev_comm(x) result(res)
+    implicit none
+    class(psb_s_base_vect_type), intent(in) :: x
+    logical :: res
+    res = .false.
+  end function s_base_dev_comm
+
+  !
+  !> Function  base_comm_buf_ptr
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  function s_base_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_s_base_vect_type), intent(in), target :: x
+    type(c_ptr) :: res
+    res = c_null_ptr
+    if (allocated(x%combuf)) then
+      if (size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function s_base_comm_buf_ptr
+
+  !
+  !> Subroutine  base_comm_buf_copy
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  subroutine s_base_comm_buf_copy(x,dst,src,n)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: dst, src, n
+    if (n > 0) x%combuf(dst:dst+n-1) = x%combuf(src:src+n-1)
+  end subroutine s_base_comm_buf_copy
+
+  !
+  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  subroutine s_base_dev_comm_begin(x,n)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: n
+  end subroutine s_base_dev_comm_begin
+
+  subroutine s_base_dev_comm_end(x)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+  end subroutine s_base_dev_comm_end
+
+  !
+  !> Subroutine  base_dev_comm_reserve
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Called at vector assembly with the halo exchange list HIDX of
+  !!         the descriptor: a device class can size its communication
+  !!         buffer here. WMODE/WARM drive the halo warm-up,
+  !!         see psb_geasb. Base version: nothing.
+  !!
+  subroutine s_base_dev_comm_reserve(x,hidx,wmode,warm)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    logical, intent(out) :: wmode, warm
+    wmode = .false.
+    warm  = .false.
+  end subroutine s_base_dev_comm_reserve
 
   !
   !> Function  base_mask_a

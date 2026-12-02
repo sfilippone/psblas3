@@ -29,18 +29,17 @@ contains
   function psb_c_PrintSolverOptions(options)&
        &   bind(c,name='psb_c_PrintSolverOptions') result(res)
     implicit none 
-    type(solveroptions), value   :: options
+    type(solveroptions)   :: options
     integer(psb_c_ipk_) :: res
 
-    write(0,*) 'PSBLAS C Interface Solver Options '
-    write(0,*) '   Maximum number of iterations  :', options%itmax
-    write(0,*) '   Tracing                       :', options%itrace
-    write(0,*) '   Stopping Criterion            :', options%istop
-    write(0,*) '   Restart                       :', options%irst
-    write(0,*) '   EPS (tolerance)               :', options%eps
-    write(0,*) '   S1 scaling                    :', c_associated(options%s1%item)
-    write(0,*) '   S2 scaling                    :', c_associated(options%s2%item)
-
+    write(*,*) 'PSBLAS C Interface Solver Options '
+    write(*,*) '   Maximum number of iterations  :', options%itmax
+    write(*,*) '   Tracing                       :', options%itrace
+    write(*,*) '   Stopping Criterion            :', options%istop
+    write(*,*) '   Restart                       :', options%irst
+    write(*,*) '   EPS (tolerance)               :', options%eps  
+    write(*,*) '   S1 scaling                    :', c_associated(options%s1%item)
+    write(*,*) '   S2 scaling                    :', c_associated(options%s2%item)
     res            = 0
   end function psb_c_PrintSolverOptions
     

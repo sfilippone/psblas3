@@ -395,6 +395,61 @@ void spgpuDscal(spgpuHandle_t handle,
 	__device double* b);
 
 /** 
+* \fn void spgpuDdot3 (spgpuHandle_t handle, double* res, int n, __device double* x, __device double* y1, __device double* y2, __device double* y3)
+ * Computes in a single pass the double precision dot products of x with
+ * y1, y2 and (if not NULL) y3: res[0]=x.y1, res[1]=x.y2, res[2]=x.y3.
+ * \param handle The spgpu handle used to call this routine
+ * \param res host array of 3 results (res[2]=0 if y3 is NULL)
+ * \param n the vectors length
+ */
+void spgpuDdot3(spgpuHandle_t handle,
+	double* res,
+	int n,
+	__device double* x,
+	__device double* y1,
+	__device double* y2,
+	__device double* y3);
+
+/**
+* \fn void spgpuZdot3 (spgpuHandle_t handle, cuDoubleComplex* res, int n, __device cuDoubleComplex* x, __device cuDoubleComplex* y1, __device cuDoubleComplex* y2, __device cuDoubleComplex* y3)
+ * As spgpuDdot3, for cuDoubleComplex: res[k] = sum_i conj y_k[i]*x[i] in a single pass
+ * (res[2]=0 if y3 is NULL).
+ */
+void spgpuZdot3(spgpuHandle_t handle,
+	cuDoubleComplex* res,
+	int n,
+	__device cuDoubleComplex* x,
+	__device cuDoubleComplex* y1,
+	__device cuDoubleComplex* y2,
+	__device cuDoubleComplex* y3);
+
+/**
+* \fn void spgpuCdot3 (spgpuHandle_t handle, cuFloatComplex* res, int n, __device cuFloatComplex* x, __device cuFloatComplex* y1, __device cuFloatComplex* y2, __device cuFloatComplex* y3)
+ * As spgpuDdot3, for cuFloatComplex: res[k] = sum_i conj y_k[i]*x[i] in a single pass
+ * (res[2]=0 if y3 is NULL).
+ */
+void spgpuCdot3(spgpuHandle_t handle,
+	cuFloatComplex* res,
+	int n,
+	__device cuFloatComplex* x,
+	__device cuFloatComplex* y1,
+	__device cuFloatComplex* y2,
+	__device cuFloatComplex* y3);
+
+/**
+* \fn void spgpuSdot3 (spgpuHandle_t handle, float* res, int n, __device float* x, __device float* y1, __device float* y2, __device float* y3)
+ * As spgpuDdot3, for float: res[k] = sum_i y_k[i]*x[i] in a single pass
+ * (res[2]=0 if y3 is NULL).
+ */
+void spgpuSdot3(spgpuHandle_t handle,
+	float* res,
+	int n,
+	__device float* x,
+	__device float* y1,
+	__device float* y2,
+	__device float* y3);
+
+/** 
 * \fn void spgpuDabs (spgpuHandle_t handle, __device double* y, int n, double alpha, __device double* x)
  * Computes double precision (y = alpha * abs(x)) for each element in x.
  * \param handle The spgpu handle used to call this routine

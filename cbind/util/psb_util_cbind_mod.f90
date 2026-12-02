@@ -14,7 +14,6 @@ contains
 
   function psb_c_i_ijk2idx(ijk,sizes,modes,base) bind(c) result(idx)
     use psb_base_mod, only : psb_ipk_, psb_lpk_, psb_mpk_, psb_epk_
-    use psb_util_mod
     implicit none
 
     integer(psb_c_ipk_)        :: idx
@@ -34,7 +33,6 @@ contains
 
   function psb_c_l_ijk2idx(ijk,sizes,modes,base) bind(c) result(idx)
     use psb_base_mod, only : psb_ipk_, psb_lpk_, psb_mpk_, psb_epk_
-    use psb_util_mod
     implicit none
 
     integer(psb_c_lpk_)        :: idx
@@ -103,7 +101,6 @@ contains
 
   function psb_c_dist1didx(n,np,base,indexsize,v) bind(c) result(res)
     use psb_base_mod, only : psb_ipk_, psb_lpk_, psb_mpk_, psb_epk_
-    use psb_util_mod
     implicit none
 
     integer(psb_c_ipk_)        :: res

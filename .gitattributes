@@ -34,4 +34,3 @@ test/computational_routines	export-ignore
 test/omp			export-ignore
 test/openacc			export-ignore
 test/torture			export-ignore
-
