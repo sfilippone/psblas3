@@ -7,6 +7,8 @@ HERE=..
 
 FINCLUDES=$(FMFLAG). $(FMFLAG)$(HERE) $(FMFLAG)$(MODDIR) 
 CINCLUDES=-I. -I$(HERE) -I$(INCLUDEDIR)
+# Ensure C-interoperable modules are built with CUDA definitions where available.
+FDEFINES=$(PSBFDEFINES) $(FCUDEFINES)
 
 FOBJS= psb_objhandle_mod.o psb_base_cbind_mod.o psb_cpenv_mod.o \
       psb_base_tools_cbind_mod.o psb_base_string_cbind_mod.o \
@@ -25,10 +27,6 @@ CMOD=psb_base_cbind.h psb_c_base.h psb_c_sbase.h  psb_c_dbase.h  psb_c_cbase.h  
 OBJS=$(FOBJS) $(COBJS)
 
 LIBNAME=$(CBINDLIBNAME)	
-
-# Ensure C-interoperable modules are built with CUDA definitions where available.
-.F90.o:
-	$(FC) $(FCOPT) $(FINCLUDES) $(FDEFINES) $(FCUDEFINES) -c $< -o $@
 
 
 objs:  $(OBJS) $(CMOD)

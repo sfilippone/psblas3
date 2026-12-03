@@ -28,6 +28,4 @@ lib: objs
 
 clean:
 	/bin/rm -fr $(OBJS)
-.cu.o:
-	$(NVCC)   $(CINCLUDES) $(CDEFINES) $(CUDEFINES) $(CU_INCLUDES) -c $<
 
