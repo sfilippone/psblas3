@@ -15,6 +15,9 @@ INCLUDES=-I$(LIBDIR) -I$(INCDIR) -I$(MODDIR)
 FINCLUDES=$(FMFLAG). $(FMFLAG)$(INCDIR) $(FMFLAG)$(MODDIR) $(FIFLAG). 
 CINCLUDES=
 #LIBS=-L$(LIBDIR) -lpsb_util -lpsb_ext -lpsb_base -lopenblas -lmetis
+CCFLAGS=$(CCOPT) $(CCOPENACC)
+FCFLAGS=$(FCOPT) $(FCOPENACC)
+CXXFLAGS=$(CXXOPT) $(CXXOPENACC)
 
 
 FOBJS= psb_i_oacc_vect_mod.o psb_l_oacc_vect_mod.o \
@@ -81,11 +84,3 @@ cclean:
 iclean:
 	$(MAKE) -C impl clean
 
-.c.o:
-	$(CC) $(CCOPT) $(CCOPENACC) $(CINCLUDES) $(CDEFINES) -c $< -o $@
-.f90.o:
-	$(FC) $(FCOPT) $(FCOPENACC) $(FINCLUDES) -c $< -o $@
-.F90.o:
-	$(FC) $(FCOPT) $(FCOPENACC) $(FINCLUDES) $(FDEFINES) -c $< -o $@
-.cpp.o:
-	$(CXX) $(CXXOPT) $(CXXOPENACC) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@

@@ -1086,17 +1086,21 @@ PSBLDLIBS=$(LAPACK) $(BLAS) $(METIS_LIB) $(AMD_LIB) $(FLIBS) $(LIBS)
 CXXDEFINES=$(PSBCXXDEFINES) 
 CDEFINES=$(PSBCDEFINES) 
 FDEFINES=$(PSBFDEFINES) 
+CCFLAGS=$(CCOPT)
+FCFLAGS=$(FCOPT)
+CXXFLAGS=$(CXXOPT)
+
 	
 
 # These should be portable rules, arent they?
 .c.o:
-	$(CC) $(CCOPT) $(CINCLUDES) $(CDEFINES) -c $< -o $@
+	$(CC) $(CCFLAGS)   $(CINCLUDES) $(CDEFINES) -c $< -o $@
 .f90.o:
-	$(FC) $(FCOPT) $(FINCLUDES) -c $< -o $@
+	$(FC) $(FCFLAGS)   $(FINCLUDES) -c $< -o $@
 .F90.o:
-	$(FC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $< -o $@
+	$(FC) $(FCFLAGS)   $(FINCLUDES) $(FDEFINES) -c $< -o $@
 .cpp.o:
-	$(CXX) $(CXXOPT) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
+	$(CXX) $(CXXFLAGS) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
 
 
 AC_SUBST(PSB_IPKDEF)
