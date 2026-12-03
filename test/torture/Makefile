@@ -30,8 +30,8 @@ psbtf: $(PSBTOBJS)
 psbtf.o: psb_mvsv_tester.o 
 
 
-.f90.o:
-	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
+#.f90.o:
+#	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
 
 
 clean: 
