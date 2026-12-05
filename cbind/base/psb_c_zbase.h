@@ -49,6 +49,7 @@ psb_c_z_t	   psb_c_zmatgetelem(psb_c_zspmat *ah,psb_c_l_t rowindex,psb_c_l_t col
 psb_c_i_t    psb_c_zsetelem(psb_c_l_t index, psb_c_z_t val,
 			  psb_c_zvector *xh, psb_c_descriptor *cd);
 
+
 /* sparse matrices*/
 psb_c_zspmat* psb_c_new_zspmat();
 psb_c_i_t    psb_c_zspall(psb_c_zspmat *mh, psb_c_descriptor *cdh);
