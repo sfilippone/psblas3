@@ -51,6 +51,14 @@ module psb_i_cuda_vect_mod
     integer                     :: dt_buf_sz = 0
     type(c_ptr)                 :: i_buf = c_null_ptr
     integer                     :: i_buf_sz = 0
+    ! Halo exchange on device buffers: DC_BUF is the per-process shared
+    ! device communication buffer, held while DC_ON (see dev_comm_begin)
+    type(c_ptr) :: dc_buf = c_null_ptr
+    logical     :: dc_on  = .false.
+    ! Host COMBUF registered (pinned) for the UVA path, and its device alias;
+    ! separate from DT_P_BUF, which aliases PINNED_BUFFER (gthzv_x/sctb_x)
+    type(c_ptr) :: dt_c_buf = c_null_ptr
+    logical     :: combuf_reg = .false.
   contains
     procedure, pass(x) :: get_nrows => i_cuda_get_nrows
     procedure, nopass  :: get_fmt   => i_cuda_get_fmt
@@ -82,6 +90,12 @@ module psb_i_cuda_vect_mod
     procedure, pass(x) :: free_buffer  => i_cuda_free_buffer
     procedure, pass(x) :: maybe_free_buffer  => i_cuda_maybe_free_buffer
     procedure, pass(x) :: check_addr  => i_cuda_check_addr
+    procedure, pass(x) :: dev_comm          => i_cuda_dev_comm
+    procedure, pass(x) :: comm_buf_ptr      => i_cuda_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy     => i_cuda_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin    => i_cuda_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end      => i_cuda_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve  => i_cuda_dev_comm_reserve
 
     final              :: i_cuda_vect_finalize
   end type psb_i_vect_cuda
@@ -118,30 +132,22 @@ contains
     if(psb_cuda_DeviceHasUVA()) then       
       if(allocated(x%combuf)) then 
         if(size(x%combuf) < n) then 
-          call inner_unregister(x%combuf)
+          if(x%combuf_reg) call inner_unregister(x%combuf)
+          x%combuf_reg = .false.
+          x%dt_c_buf   = c_null_ptr
           deallocate(x%combuf, stat = info)
         end if
       end if
-      if(.not. allocated(x%combuf)) then 
-        call psb_realloc(n, x%combuf, info)
-        if(info == psb_success_) info = inner_register(x%combuf, x%dt_p_buf)      
-      end if
+      ! Registered lazily (combuf_pin) at the first exchange through the
+      ! host buffer: not needed when the exchange runs on device buffers
+      if(.not. allocated(x%combuf)) call psb_realloc(n, x%combuf, info)
     else
       call psb_realloc(n, x%combuf, info)
     end if
 
-    if(c_associated(x%dt_buf)) then 
-      if(x%dt_buf_sz < n) then
-        call freeInt(x%dt_buf)
-        x%dt_buf = c_null_ptr
-        x%dt_buf_sz = 0
-      end if
-    end if
-
-    if(.not. c_associated(x%dt_buf)) then
-      info = allocateInt(x%dt_buf, n)
-      x%dt_buf_sz = n
-    end if
+    ! DT_BUF (device staging of COMBUF) is allocated lazily by
+    ! i_cuda_dtbuf_need, only on the paths that use it: not needed with
+    ! UVA (pinned COMBUF) nor with the shared device buffer (CUDA-aware MPI)
 
     if(c_associated(x%i_buf)) then 
       if(x%i_buf_sz < n) then
@@ -156,6 +162,47 @@ contains
       x%i_buf_sz = n
     end if
   end subroutine i_cuda_new_buffer
+
+  !
+  ! Register (pin) COMBUF for the UVA host-buffer exchange, once per
+  ! allocation of COMBUF; DT_C_BUF is its device alias.
+  !
+  subroutine i_cuda_combuf_pin(x, info)
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer, intent(out)                  :: info
+
+    info = psb_success_
+    if(x%combuf_reg) return
+    if(.not. allocated(x%combuf)) then
+      info = -1
+      return
+    end if
+    info = inner_register(x%combuf, x%dt_c_buf)
+    x%combuf_reg = (info == psb_success_)
+    if(info /= psb_success_) write(0, *) 'Error from inner_register (combuf) ', info
+  end subroutine i_cuda_combuf_pin
+
+  !
+  ! DT_BUF large enough to stage the whole COMBUF (offsets as in COMBUF);
+  ! the previous exchange is complete (device_wait), so it can be replaced.
+  !
+  subroutine i_cuda_dtbuf_need(x, info)
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer, intent(out)                  :: info
+
+    integer :: n
+    info = psb_success_
+    n = 0
+    if(allocated(x%combuf)) n = size(x%combuf)
+    if(c_associated(x%dt_buf) .and. (x%dt_buf_sz >= n)) return
+    if(c_associated(x%dt_buf)) call freeInt(x%dt_buf)
+    x%dt_buf    = c_null_ptr
+    x%dt_buf_sz = 0
+    info = allocateInt(x%dt_buf,max(n, 1))
+    if(info == psb_success_) x%dt_buf_sz = max(n, 1)
+  end subroutine i_cuda_dtbuf_need
 
   subroutine i_cuda_maybe_free_buffer(x, info)
     use psb_realloc_mod
@@ -175,16 +222,19 @@ contains
     class(psb_i_vect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(out)        :: info
     
+    call x%dev_comm_end()
     if(allocated(x%pinned_buffer)) then 
       call inner_unregister(x%pinned_buffer)
       deallocate(x%pinned_buffer, stat = info)
     end if
 
     if(allocated(x%combuf)) then 
-      if(psb_cuda_DeviceHasUVA()) call inner_unregister(x%combuf)
+      if(x%combuf_reg) call inner_unregister(x%combuf)
       deallocate(x%combuf, stat = info)
     end if
 
+    x%combuf_reg = .false.
+    x%dt_c_buf   = c_null_ptr
     if(allocated(x%buffer)) then 
       deallocate(x%buffer, stat = info)
     end if
@@ -339,12 +389,18 @@ contains
         if(ii%is_host()) call ii%sync()
         if(x%is_host())  call x%sync()
 
-        if(psb_cuda_DeviceHasUVA()) then 
-          info = igathMultiVecDeviceIntVecIdx(x%deviceVect, &
-                            & 0, n, i, ii%deviceVect, i, x%dt_p_buf, 1)
+        if(x%dev_comm()) then
+          ! CUDA-aware MPI: gather into the device buffer, MPI reads it there
+          info = igathMultiVecDeviceIntVecIdx(x%deviceVect, 0, n, i, &
+                                                & ii%deviceVect, i, x%dc_buf, 1)
+        else if(psb_cuda_DeviceHasUVA()) then 
+          call i_cuda_combuf_pin(x,info)
+          if(info == psb_success_) info = igathMultiVecDeviceIntVecIdx(x%deviceVect, 0, n, i, &
+                                                                        & ii%deviceVect, i, x%dt_c_buf, 1)
         else
-          info = igathMultiVecDeviceIntVecIdx(x%deviceVect, &
-                              & 0, n, i, ii%deviceVect, i, x%dt_buf, 1)
+          call i_cuda_dtbuf_need(x,info)
+          if(info == psb_success_) info = igathMultiVecDeviceIntVecIdx(x%deviceVect, 0, n, i, &
+                                                                        & ii%deviceVect, i, x%dt_buf, 1)
           if(info == psb_success_) info = readInt(i, x%dt_buf, x%combuf(i:), n, 1)
         endif
 
@@ -358,11 +414,100 @@ contains
         end if
 
         if(info == psb_success_) info = writeInt(i, x%i_buf, ii%v(i:), n, 1)
-        if(info == psb_success_) info = igathMultiVecDeviceInt(x%deviceVect, &
-                                              & 0, n, i, x%i_buf, i, x%dt_buf, 1)
-        if(info == psb_success_) info = readInt(i, x%dt_buf, x%combuf(i:), n, 1)
+        if(info == psb_success_) then
+          if(x%dev_comm()) then
+            info = igathMultiVecDeviceInt(x%deviceVect, 0, n, i, &
+                                            & x%i_buf, i,x%dc_buf, 1)
+          else
+            call i_cuda_dtbuf_need(x, info)
+            if(info == psb_success_) info = igathMultiVecDeviceInt(x%deviceVect, 0, n, i, &
+                                                                    & x%i_buf, i, x%dt_buf, 1)
+            if(info == psb_success_) info = readInt(i, x%dt_buf, x%combuf(i:), n, 1)
+          end if
+        end if
     end select
   end subroutine i_cuda_gthzbuf
+
+  !
+  ! Halo exchange on device buffers (CUDA-aware MPI). psi_swapdata calls
+  ! dev_comm_begin after new_buffer: when psb_cuda_init enabled CUDA-aware
+  ! MPI and the per-process shared device buffer is free, the vector takes
+  ! it (DC_BUF, same layout as COMBUF) until dev_comm_end. A single buffer
+  ! per process means that the CUDA IPC handles of a peer are opened once,
+  ! not once per vector. If the buffer is held by another vector (split
+  ! send/receive phases) this exchange goes through the host buffers.
+  ! All other users of new_buffer (e.g. psi_swaptran) stay on the host.
+  !
+  subroutine i_cuda_dev_comm_begin(x, n)
+    use psb_cuda_env_mod
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in)         :: n
+
+    if(x%dc_on) call x%dev_comm_end()
+    x%dc_buf = c_null_ptr
+    if(.not. psb_cuda_get_dev_comm()) return
+    x%dc_on = psb_cuda_comm_buf_acquire(int(max(n,1), c_size_t) * int(psb_sizeof_ip, c_size_t), x%dc_buf)
+  end subroutine i_cuda_dev_comm_begin
+
+  subroutine i_cuda_dev_comm_end(x)
+    use psb_cuda_env_mod
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+
+    if(x%dc_on) call psb_cuda_comm_buf_release()
+    x%dc_on  = .false.
+    x%dc_buf = c_null_ptr
+  end subroutine i_cuda_dev_comm_end
+
+  subroutine i_cuda_dev_comm_reserve(x, hidx, wmode, warm)
+    use psb_cuda_env_mod
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in)         :: hidx(:)
+    logical, intent(out)                  :: wmode, warm
+
+    call psb_cuda_comm_reserve_halo(hidx, int(psb_sizeof_ip, psb_ipk_), wmode, warm)
+  end subroutine i_cuda_dev_comm_reserve
+
+  function i_cuda_dev_comm(x) result(res)
+    implicit none
+    class(psb_i_vect_cuda), intent(in) :: x
+    logical :: res
+    res = x%dc_on
+  end function i_cuda_dev_comm
+
+  ! Shared device buffer while held (dev_comm_begin/end), else host COMBUF
+  function i_cuda_comm_buf_ptr(x) result(res)
+    implicit none
+    class(psb_i_vect_cuda), intent(in), target :: x
+    type(c_ptr) :: res
+
+    if(x%dc_on) then
+      res = x%dc_buf
+    else
+      res = c_null_ptr
+      if(allocated(x%combuf)) then
+        if(size(x%combuf) > 0) res = c_loc(x%combuf)
+      end if
+    end if
+  end function i_cuda_comm_buf_ptr
+
+  subroutine i_cuda_comm_buf_copy(x, dst, src, n)
+    implicit none
+    class(psb_i_vect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in)         :: dst, src, n
+
+    integer(psb_ipk_) :: info
+    if(n <= 0) return
+    if(x%dev_comm()) then
+      info = copyDeviceRange(x%dc_buf, dst, src, n, int(psb_sizeof_ip, c_int))
+      if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, &
+                                                & 'i_cuda_comm_buf_copy')
+    else
+      x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
+    end if
+  end subroutine i_cuda_comm_buf_copy
 
   subroutine i_cuda_sctb(n, idx, x, beta, y)
     implicit none

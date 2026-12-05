@@ -30,7 +30,7 @@
 !
 !
 module psi_c_serial_mod
-  use psb_const_mod, only : psb_ipk_, psb_lpk_, psb_mpk_, psb_epk_, psb_spk_
+  use psb_const_mod, only : psb_i2pk_, psb_ipk_, psb_lpk_, psb_mpk_, psb_epk_, psb_spk_
 
   interface psb_gelp 
     ! 2-D version
@@ -297,6 +297,7 @@ module psi_c_serial_mod
 
     subroutine psi_cgthzv(n, idx, x, y)
       import
+      implicit none
       integer(psb_mpk_) :: n
       integer(psb_ipk_) :: idx(:)
       complex(psb_spk_)    :: x(:), y(:)

@@ -287,6 +287,7 @@ module psi_e_serial_mod
 
     subroutine psi_egthzv(n, idx, x, y)
       import
+      implicit none
       integer(psb_mpk_) :: n
       integer(psb_ipk_) :: idx(:)
       integer(psb_epk_)    :: x(:), y(:)

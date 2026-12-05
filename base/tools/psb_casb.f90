@@ -102,7 +102,7 @@ subroutine psb_casb_vect(x, desc_a, info, mold, scratch, dupl)
        & write(debug_unit, *) me, ' ', trim(name), ': sizes: ', nrow, ncol
 
   dupl_ = x%get_dupl()
-  if(try_newins) then    
+  if(psb_get_vasb_newins()) then 
     if(scratch_) then 
       call x%free(info)
       call x%bld(ncol, mold=mold, scratch=scratch_)
@@ -176,6 +176,32 @@ subroutine psb_casb_vect(x, desc_a, info, mold, scratch, dupl)
     if(debug_level >= psb_debug_ext_) write(debug_unit, *) me, ' ', trim(name), ': end'
   end if
 
+  !
+  ! Device classes: size the halo communication buffer for this descriptor
+  ! now (setup), and, if the halo warm-up is on, exchange the
+  ! halo once when some process meets neighbours never contacted before.
+  !
+  if (allocated(x%v).and.allocated(desc_a%v_halo_index%v)) then
+    if (allocated(desc_a%v_halo_index%v%v)) then
+      block
+        logical :: wmode, warm
+        integer(psb_ipk_) :: iwarm
+        call x%v%dev_comm_reserve(desc_a%v_halo_index%v%v,wmode,warm)
+        if (wmode) then
+          iwarm = 0
+          if (warm) iwarm = 1
+          call psb_max(ctxt,iwarm)
+          if (iwarm > 0) call psb_halo(x,desc_a,info)
+          if (info /= psb_success_) then
+            info=psb_err_from_subroutine_
+            call psb_errpush(info,name,a_err='psb_halo warm-up')
+            goto 9999
+          end if
+        end if
+      end block
+    end if
+  end if
+  
   call psb_erractionrestore(err_act)
   return
 

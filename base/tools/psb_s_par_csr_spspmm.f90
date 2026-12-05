@@ -136,6 +136,7 @@ Subroutine psb_s_par_csr_spspmm(acsr,desc_a,bcsr,ccsr,desc_c,info,data)
   else
     call desc_c%indxmap%g2lip(ltcsr%ja(1:nnz),info)
   end if
+  call ltcsr%set_ncols(desc_c%get_local_cols())
   call ltcsr%mv_to_ifmt(tcsr,info)
   if (info == psb_success_) call psb_sbase_rwextd(ncol,bcsr,info,b=tcsr)      
   if (info == psb_success_) call tcsr%free()
@@ -236,6 +237,7 @@ Subroutine psb_ls_par_csr_spspmm(acsr,desc_a,bcsr,ccsr,desc_c,info,data)
   else
     call desc_c%indxmap%g2lip(tcsr1%ja(1:nnz),info)
   end if
+  call tcsr1%set_ncols(desc_c%get_local_cols())
   if (info == psb_success_) call psb_lsbase_rwextd(nacol,bcsr,info,b=tcsr1)      
   if (info == psb_success_) call tcsr1%free()
   if(info /= psb_success_) then
