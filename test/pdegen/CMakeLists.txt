@@ -15,9 +15,12 @@ set(LIBDIR "${INSTALLDIR}/lib")
 # Find the psblas package
 find_package(psblas REQUIRED PATHS ${INSTALLDIR})
 
-set(EXTLIBDIR "/home/fdurastante/psctoolkit/install/lib")
-
-link_directories(${EXTLIBDIR})
+# Optional directory of external libraries needed at link time
+# (e.g. -DEXTLIBDIR=<path>); empty by default
+set(EXTLIBDIR "" CACHE PATH "Optional directory of external libraries needed at link time")
+if(EXTLIBDIR)
+  link_directories(${EXTLIBDIR})
+endif()
 
 # Include directories for the Fortran compiler
 include_directories(${INCDIR} ${MODDIR})

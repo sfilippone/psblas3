@@ -229,6 +229,10 @@ set(PSB_base_source_files
   tools/psb_zfree_a.f90
   tools/psb_s_par_csr_spspmm.f90
   tools/psb_dgetelem.f90
+  tools/psb_ssetelem.f90
+  tools/psb_dsetelem.f90
+  tools/psb_csetelem.f90
+  tools/psb_zsetelem.f90
   tools/psb_callc.f90
   tools/psb_d_par_csr_spspmm.f90
   tools/psb_sspins.F90
@@ -344,6 +348,10 @@ set(PSB_base_source_files
   serial/sort/psb_s_msort_impl.f90
   serial/sort/psb_m_hsort_impl.f90
   serial/sort/psb_d_hsort_impl.f90
+  serial/sort/psb_i2_hsort_impl.f90
+  serial/sort/psb_i2_isort_impl.f90
+  serial/sort/psb_i2_msort_impl.f90
+  serial/sort/psb_i2_qsort_impl.f90
   serial/sort/psb_e_qsort_impl.f90
   serial/sort/psb_d_isort_impl.f90
   serial/sort/psb_c_qsort_impl.f90

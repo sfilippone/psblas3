@@ -540,11 +540,7 @@ if(METIS_FOUND)
 
   
  # 1. Tell CMake where to find metis.h for the check
-<<<<<<< HEAD
 set(CMAKE_EXTRA_INCLUDE_FILES "${METIS_INCLUDES}/${CMAKE_METIS_INCFILE}")
-=======
-set(CMAKE_EXTRA_INCLUDE_FILES "${METIS_INCLUDES}/metis.h")
->>>>>>> fixtrim
 
 # 2. Check the size of Metis's own type: real_t
 # This replaces checking 'float' and 'double' separately
