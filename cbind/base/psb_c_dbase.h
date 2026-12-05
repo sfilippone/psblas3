@@ -49,7 +49,6 @@ psb_c_d_t	   psb_c_dmatgetelem(psb_c_dspmat *ah,psb_c_l_t rowindex,psb_c_l_t col
 psb_c_i_t    psb_c_dsetelem(psb_c_l_t index, psb_c_d_t val,
 			  psb_c_dvector *xh, psb_c_descriptor *cd);
 
-
 /* sparse matrices*/
 psb_c_dspmat* psb_c_new_dspmat();
 psb_c_i_t    psb_c_dspall(psb_c_dspmat *mh, psb_c_descriptor *cdh);

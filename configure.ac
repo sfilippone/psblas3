@@ -100,7 +100,7 @@ dnl We set our own FC flags, ignore those from AC_PROG_FC but not those from the
 dnl environment variable. Same for C
 dnl 
 save_FCFLAGS="$FCFLAGS";
-AC_PROG_FC([ftn xlf2003_r xlf2003 xlf95_r xlf95 xlf90 xlf pgf95 pgf90 flang ifx ifort ifc  nagfor gfortran])
+AC_PROG_FC([ftn xlf2003_r xlf2003 xlf95_r xlf95 xlf90 xlf pgf95 pgf90 flang ifx ifort ifc  nagfor gfortran nvfortran])
 FCFLAGS="$save_FCFLAGS";
 save_CFLAGS="$CFLAGS";
 AC_PROG_CC([xlc pgcc clang icx icc gcc cc ])
@@ -231,8 +231,16 @@ PAC_CHECK_HAVE_GFORTRAN(
 	[psblas_cv_fc="gcc"],
 )
 
+PAC_CHECK_HAVE_FLANG(
+	[psblas_cv_fc="flang"],
+)
+
 PAC_CHECK_HAVE_CRAYFTN(
 	[psblas_cv_fc="cray"],
+)
+
+PAC_CHECK_HAVE_NVIDIA(
+	[psblas_cv_fc="nvidia"],
 )
 
 if test x"$psblas_cv_fc" == "x" ; then
@@ -250,7 +258,7 @@ if test x"$psblas_cv_fc" == "x" ; then
  # More problems could be undocumented yet.
  elif eval "$MPIFC -V  2>&1 | grep Sun 2>/dev/null" ; then
    # Sun compiler detection
-  
+   
    psblas_cv_fc="sun";
  elif eval "$MPIFC --version  2>&1 | grep flang-new 2>&1 1>/dev/null" ; then
    # LLVM compiler
@@ -290,6 +298,10 @@ if test x"$psblas_cv_fc" == "x" ; then
    # Intel compiler identification
    FDEFINES="$psblas_cv_define_prepend-DPSB_CMP_INTEL $FDEFINES"
    psblas_cv_fc="ifc";
+ elif eval "$MPIFC -V 2>&1 | grep -e "NVIDIA Compilers and Tools" 2>/dev/null" ; then
+   # NVIDIA
+   FDEFINES="$psblas_cv_define_prepend-DPSB_CMP_NVIDIA $FDEFINES"
+   psblas_cv_fc="nvidia";
  elif eval "$MPIFC -v  2>&1 | grep NAG 2>/dev/null" ; then
    psblas_cv_fc="nag";
    FC="$MPIFC";
@@ -396,6 +408,9 @@ if test "X$CCOPT" == "X" ; then
  elif test "X$psblas_cv_fc" == X"nag" ; then
    # using GCC in conjunction with NAG.
      CCOPT="-O2"
+ elif test "X$psblas_cv_fc" == X"nvidia" ; then
+   # using GCC in conjunction with NVIDIA
+     CCOPT="-O2"
  else 
      CCOPT="-g -O2 $CCOPT"
  fi
@@ -465,6 +480,9 @@ if test "X$FCOPT" == "X" ; then
    # NAG  compiler ..
      FCOPT="-O2 "
   # NOTE : PG & Sun use -fast instead -O3
+ elif test "X$psblas_cv_fc" == X"nvidia" ; then
+   # other compilers ..
+     FCOPT="-O3"
  else 
      FCOPT="-g -O2 $FCOPT"
  fi
@@ -1068,17 +1086,21 @@ PSBLDLIBS=$(LAPACK) $(BLAS) $(METIS_LIB) $(AMD_LIB) $(FLIBS) $(LIBS)
 CXXDEFINES=$(PSBCXXDEFINES) 
 CDEFINES=$(PSBCDEFINES) 
 FDEFINES=$(PSBFDEFINES) 
+CCFLAGS=$(CCOPT)
+FCFLAGS=$(FCOPT)
+CXXFLAGS=$(CXXOPT)
+
 	
 
 # These should be portable rules, arent they?
 .c.o:
-	$(CC) $(CCOPT) $(CINCLUDES) $(CDEFINES) -c $< -o $@
+	$(CC) $(CCFLAGS)   $(CINCLUDES) $(CDEFINES) -c $< -o $@
 .f90.o:
-	$(FC) $(FCOPT) $(FINCLUDES) -c $< -o $@
+	$(FC) $(FCFLAGS)   $(FINCLUDES) -c $< -o $@
 .F90.o:
-	$(FC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $< -o $@
+	$(FC) $(FCFLAGS)   $(FINCLUDES) $(FDEFINES) -c $< -o $@
 .cpp.o:
-	$(CXX) $(CXXOPT) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
+	$(CXX) $(CXXFLAGS) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
 
 
 AC_SUBST(PSB_IPKDEF)

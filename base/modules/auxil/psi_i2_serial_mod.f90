@@ -159,6 +159,7 @@ module psi_i2_serial_mod
     end subroutine psi_i2gthzmm
     subroutine psi_i2gthzv(n,idx,x,y)
       import
+      implicit none
       integer(psb_mpk_) :: n
       integer(psb_ipk_) :: idx(:)
       integer(psb_i2pk_) :: x(:), y(:)

@@ -28,11 +28,12 @@
 !    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 !    POSSIBILITY OF SUCH DAMAGE.
 !   
-!    
-subroutine mm_cvet_read(b, info, iunit, filename)   
+!
+
+subroutine mm_svet_read(b, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  complex(psb_spk_), allocatable, intent(out)  :: b(:)
+  real(psb_spk_), allocatable, intent(out)  :: b(:)
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
   character(len=*), optional, intent(in) :: filename
@@ -102,12 +103,12 @@ subroutine mm_cvet_read(b, info, iunit, filename)
 993 write(psb_err_unit,*) 'mm_vet_read: memory allocation failure'
   info = -3
   return
-end subroutine mm_cvet_read
+end subroutine mm_svet_read
 
-subroutine mm_cvet2_read(b, info, iunit, filename)   
+subroutine mm_svet2_read(b, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  complex(psb_spk_), allocatable, intent(out)  :: b(:,:)
+  real(psb_spk_), allocatable, intent(out)  :: b(:,:)
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
   character(len=*), optional, intent(in) :: filename
@@ -175,12 +176,12 @@ subroutine mm_cvet2_read(b, info, iunit, filename)
 993 write(psb_err_unit,*) 'mm_vet_read: memory allocation failure'
   info = -3
   return
-end subroutine mm_cvet2_read
+end subroutine mm_svet2_read
 
-subroutine mm_cvet2_write(b, header, info, iunit, filename)   
+subroutine mm_svet2_write(b, header, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  complex(psb_spk_), intent(in)  :: b(:,:)
+  real(psb_spk_), intent(in)  :: b(:,:)
   character(len=*), intent(in) :: header
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
@@ -232,12 +233,12 @@ subroutine mm_cvet2_write(b, header, info, iunit, filename)
   info = -1
   return
 
-end subroutine mm_cvet2_write
+end subroutine mm_svet2_write
 
-subroutine mm_cvet1_write(b, header, info, iunit, filename)   
+subroutine mm_svet1_write(b, header, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  complex(psb_spk_), intent(in)  :: b(:)
+  real(psb_spk_), intent(in)  :: b(:)
   character(len=*), intent(in) :: header
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
@@ -291,29 +292,29 @@ subroutine mm_cvet1_write(b, header, info, iunit, filename)
   info = -1
   return
 
-end subroutine mm_cvet1_write
+end subroutine mm_svet1_write
 
-subroutine mm_cvect_read(b, info, iunit, filename)   
+subroutine mm_svect_read(b, info, iunit, filename)   
   use psb_base_mod
-  use psb_mmio_mod, psb_protect_name => mm_cvect_read
+  use psb_mmio_mod, psb_protect_name => mm_svect_read
   implicit none
-  type(psb_c_vect_type), intent(inout)  :: b
+  type(psb_s_vect_type), intent(inout)  :: b
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in) :: iunit
   character(len=*), optional, intent(in) :: filename
   !
-  complex(psb_spk_), allocatable :: bv(:)
+  real(psb_spk_), allocatable :: bv(:)
 
   call mm_array_read(bv, info, iunit, filename)
   if (info == 0) call b%bld(bv)
   
-end subroutine mm_cvect_read
+end subroutine mm_svect_read
 
-subroutine mm_cvect_write(b, header, info, iunit, filename)   
+subroutine mm_svect_write(b, header, info, iunit, filename)   
   use psb_base_mod
-  use psb_mmio_mod, psb_protect_name => mm_cvect_write
+  use psb_mmio_mod, psb_protect_name => mm_svect_write
   implicit none
-  type(psb_c_vect_type), intent(inout)  :: b
+  type(psb_s_vect_type), intent(inout)  :: b
   character(len=*), intent(in) :: header
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
@@ -324,12 +325,11 @@ subroutine mm_cvect_write(b, header, info, iunit, filename)
 
   call mm_array_write(b%v%v,header,info,iunit,filename)
   
-end subroutine mm_cvect_write
-
-subroutine cmm_mat_read(a, info, iunit, filename)   
+end subroutine mm_svect_write
+subroutine smm_mat_read(a, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  type(psb_cspmat_type), intent(out)  :: a
+  type(psb_sspmat_type), intent(out)  :: a
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
   character(len=*), optional, intent(in) :: filename
@@ -337,7 +337,7 @@ subroutine cmm_mat_read(a, info, iunit, filename)
   character(1024)      :: line
   integer(psb_ipk_) :: nrow, ncol, nnzero
   integer(psb_ipk_) :: ircode, i,nzr,infile
-  type(psb_c_coo_sparse_mat), allocatable :: acoo
+  type(psb_s_coo_sparse_mat), allocatable :: acoo
   logical :: opened
 
   info = psb_success_
@@ -390,7 +390,7 @@ subroutine cmm_mat_read(a, info, iunit, filename)
     do i=1,nnzero
       read(infile,fmt=*,end=902,err=905) acoo%ia(i),acoo%ja(i)
     end do
-    acoo%val(:) = cone
+    acoo%val(:) = sone
     call acoo%set_nzeros(nnzero)
 
   else if ((psb_tolower(type) == 'real').and.(psb_tolower(sym) == 'symmetric')) then
@@ -416,7 +416,7 @@ subroutine cmm_mat_read(a, info, iunit, filename)
     do i=1,nnzero
       read(infile,fmt=*,end=902,err=905) acoo%ia(i),acoo%ja(i)
     end do
-    acoo%val(:) = cone
+    acoo%val(:) = sone
     nzr = nnzero
     do i=1,nnzero
       if (acoo%ia(i) /= acoo%ja(i)) then 
@@ -453,13 +453,13 @@ subroutine cmm_mat_read(a, info, iunit, filename)
 993 info=993
   write(psb_err_unit,*) 'READ_MATRIX: Memory allocation failure'
   return
-end subroutine cmm_mat_read
+end subroutine smm_mat_read
 
 
-subroutine cmm_mat_write(a,mtitle,info,iunit,filename)
+subroutine smm_mat_write(a,mtitle,info,iunit,filename)
   use psb_base_mod
   implicit none
-  type(psb_cspmat_type), intent(in)  :: a
+  type(psb_sspmat_type), intent(in)  :: a
   integer(psb_ipk_), intent(out)        :: info
   character(len=*), intent(in) :: mtitle
   integer(psb_ipk_), optional, intent(in)          :: iunit
@@ -501,13 +501,13 @@ subroutine cmm_mat_write(a,mtitle,info,iunit,filename)
   info=901
   write(psb_err_unit,*) 'Error while opening ',filename
   return
-end subroutine cmm_mat_write
+end subroutine smm_mat_write
 
 
-subroutine lcmm_mat_read(a, info, iunit, filename)   
+subroutine lsmm_mat_read(a, info, iunit, filename)   
   use psb_base_mod
   implicit none
-  type(psb_lcspmat_type), intent(out)  :: a
+  type(psb_lsspmat_type), intent(out)  :: a
   integer(psb_ipk_), intent(out)        :: info
   integer(psb_ipk_), optional, intent(in)          :: iunit
   character(len=*), optional, intent(in) :: filename
@@ -515,7 +515,7 @@ subroutine lcmm_mat_read(a, info, iunit, filename)
   character(1024)      :: line
   integer(psb_lpk_) :: nrow, ncol, nnzero, i, nzr
   integer(psb_ipk_) :: ircode, infile
-  type(psb_lc_coo_sparse_mat), allocatable :: acoo
+  type(psb_ls_coo_sparse_mat), allocatable :: acoo
   logical :: opened
 
   info = psb_success_
@@ -568,7 +568,7 @@ subroutine lcmm_mat_read(a, info, iunit, filename)
     do i=1,nnzero
       read(infile,fmt=*,end=902,err=905) acoo%ia(i),acoo%ja(i)
     end do
-    acoo%val(:) = cone
+    acoo%val(:) = sone
     call acoo%set_nzeros(nnzero)
 
   else if ((psb_tolower(type) == 'real').and.(psb_tolower(sym) == 'symmetric')) then
@@ -594,7 +594,7 @@ subroutine lcmm_mat_read(a, info, iunit, filename)
     do i=1,nnzero
       read(infile,fmt=*,end=902,err=905) acoo%ia(i),acoo%ja(i)
     end do
-    acoo%val(:) = cone
+    acoo%val(:) = sone
     nzr = nnzero
     do i=1,nnzero
       if (acoo%ia(i) /= acoo%ja(i)) then 
@@ -631,13 +631,13 @@ subroutine lcmm_mat_read(a, info, iunit, filename)
 993 info=993
   write(psb_err_unit,*) 'READ_MATRIX: Memory allocation failure'
   return
-end subroutine lcmm_mat_read
+end subroutine lsmm_mat_read
 
 
-subroutine lcmm_mat_write(a,mtitle,info,iunit,filename)
+subroutine lsmm_mat_write(a,mtitle,info,iunit,filename)
   use psb_base_mod
   implicit none
-  type(psb_lcspmat_type), intent(in)  :: a
+  type(psb_lsspmat_type), intent(in)  :: a
   integer(psb_ipk_), intent(out)        :: info
   character(len=*), intent(in) :: mtitle
   integer(psb_ipk_), optional, intent(in)          :: iunit
@@ -678,4 +678,4 @@ subroutine lcmm_mat_write(a,mtitle,info,iunit,filename)
   info=901
   write(psb_err_unit,*) 'Error while opening ',filename
   return
-end subroutine lcmm_mat_write
+end subroutine lsmm_mat_write

@@ -168,6 +168,15 @@ module psb_l_base_vect_mod
     procedure, pass(y) :: sctb_x   => l_base_sctb_x
     procedure, pass(y) :: sctb_buf => l_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+    !
+    ! Halo exchange directly on a device buffer (CUDA-aware MPI)
+    !
+    procedure, pass(x) :: dev_comm      => l_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr  => l_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy => l_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => l_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => l_base_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => l_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => l_base_check_addr
 
@@ -902,6 +911,48 @@ module psb_l_base_vect_mod
       integer(psb_lpk_) :: beta
       class(psb_l_base_vect_type) :: y
     end subroutine l_base_sctb_buf
+  end interface
+
+  !
+  ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
+  ! (host COMBUF), overridden by the device classes. See the implementation.
+  !
+  interface
+    module function l_base_dev_comm(x) result(res)
+      class(psb_l_base_vect_type), intent(in) :: x
+      logical :: res
+    end function l_base_dev_comm
+  end interface
+  interface
+    module function l_base_comm_buf_ptr(x) result(res)
+      use iso_c_binding, only : c_ptr
+      class(psb_l_base_vect_type), intent(in), target :: x
+      type(c_ptr) :: res
+    end function l_base_comm_buf_ptr
+  end interface
+  interface
+    module subroutine l_base_comm_buf_copy(x,dst,src,n)
+      class(psb_l_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: dst, src, n
+    end subroutine l_base_comm_buf_copy
+  end interface
+  interface
+    module subroutine l_base_dev_comm_begin(x,n)
+      class(psb_l_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: n
+    end subroutine l_base_dev_comm_begin
+  end interface
+  interface
+    module subroutine l_base_dev_comm_end(x)
+      class(psb_l_base_vect_type), intent(inout) :: x
+    end subroutine l_base_dev_comm_end
+  end interface
+  interface
+    module subroutine l_base_dev_comm_reserve(x,hidx,wmode,warm)
+      class(psb_l_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: hidx(:)
+      logical, intent(out) :: wmode, warm
+    end subroutine l_base_dev_comm_reserve
   end interface
 
 

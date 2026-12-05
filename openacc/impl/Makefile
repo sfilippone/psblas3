@@ -8,6 +8,9 @@ UP=..
 #
 #CCOPT= -g
 FINCLUDES=$(FMFLAG).. $(FMFLAG)$(MODDIR) $(FMFLAG)$(INCDIR) $(FIFLAG).. 
+CCFLAGS=$(CCOPT) $(CCOPENACC)
+FCFLAGS=$(FCOPT) $(FCOPENACC)
+CXXFLAGS=$(CXXOPT) $(CXXOPENACC)
 LIBNAME=libpsb_openacc.a
 
 OBJS=   \
@@ -275,11 +278,3 @@ psb_z_oacc_mlt_v_2.o psb_z_oacc_mlt_v.o: $(UP)/psb_z_oacc_vect_mod.o
 clean:
 	/bin/rm -f $(OBJS) *.smod
 
-.c.o:
-	$(CC) $(CCOPT) $(CCOPENACC) $(CINCLUDES) $(CDEFINES) -c $< -o $@
-.f90.o:
-	$(FC) $(FCOPT) $(FCOPENACC) $(FINCLUDES) -c $< -o $@
-.F90.o:
-	$(FC) $(FCOPT) $(FCOPENACC) $(FINCLUDES) $(FDEFINES) -c $< -o $@
-.cpp.o:
-	$(CXX) $(CXXOPT) $(CXXOPENACC) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@

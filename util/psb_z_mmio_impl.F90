@@ -28,7 +28,8 @@
 !    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 !    POSSIBILITY OF SUCH DAMAGE.
 !   
-!    
+!
+
 subroutine mm_zvet_read(b, info, iunit, filename)   
   use psb_base_mod
   implicit none
@@ -325,7 +326,6 @@ subroutine mm_zvect_write(b, header, info, iunit, filename)
   call mm_array_write(b%v%v,header,info,iunit,filename)
   
 end subroutine mm_zvect_write
-
 subroutine zmm_mat_read(a, info, iunit, filename)   
   use psb_base_mod
   implicit none

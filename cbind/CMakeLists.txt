@@ -8,7 +8,10 @@ set(PSB_cbind_source_files
   base/psb_s_tools_cbind_mod.F90
   base/psb_d_psblas_cbind_mod.f90
   base/psb_objhandle_mod.F90
-  base/psb_base_psblas_cbind_mod.f90
+  base/psb_psblas_cbind_mod.f90
+  base/psb_comm_cbind_mod.f90
+  base/psb_serial_cbind_mod.f90
+  base/psb_tools_cbind_mod.f90
   base/psb_z_psblas_cbind_mod.f90
   base/psb_c_comm_cbind_mod.f90
   base/psb_z_serial_cbind_mod.F90

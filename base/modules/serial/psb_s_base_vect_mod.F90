@@ -171,6 +171,15 @@ module psb_s_base_vect_mod
     procedure, pass(y) :: sctb_x   => s_base_sctb_x
     procedure, pass(y) :: sctb_buf => s_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+    !
+    ! Halo exchange directly on a device buffer (CUDA-aware MPI)
+    !
+    procedure, pass(x) :: dev_comm      => s_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr  => s_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy => s_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => s_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => s_base_dev_comm_end
+    procedure, pass(x) :: dev_comm_reserve => s_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => s_base_check_addr
 
@@ -182,6 +191,7 @@ module psb_s_base_vect_mod
     procedure, pass(x) :: dot_v    => s_base_dot_v
     procedure, pass(x) :: dot_a    => s_base_dot_a
     generic, public    :: dot      => dot_v, dot_a
+    procedure, pass(x) :: dot3v    => s_base_dot3v
     procedure, pass(y) :: axpby_v  => s_base_axpby_v
     procedure, pass(y) :: axpby_a  => s_base_axpby_a
     procedure, pass(z) :: axpby_v2  => s_base_axpby_v2
@@ -899,6 +909,18 @@ module psb_s_base_vect_mod
       real(psb_spk_)                :: res
     end function s_base_dot_v
   end interface
+  !
+  !> Function  base_dot3v: local dot products of two or three vectors with X
+  !! (res(k) = yk.x, conjugated yk in the complex case), see the implementation.
+  !!
+  interface
+    module subroutine s_base_dot3v(n,x,y1,y2,res,y3)
+      class(psb_s_base_vect_type), intent(inout) :: x, y1, y2
+      integer(psb_ipk_), intent(in)              :: n
+      real(psb_spk_), intent(out)                :: res(:)
+      class(psb_s_base_vect_type), intent(inout), optional :: y3
+    end subroutine s_base_dot3v
+  end interface
   
   !
   ! Base workhorse is good old BLAS1
@@ -1594,6 +1616,48 @@ module psb_s_base_vect_mod
       real(psb_spk_) :: beta
       class(psb_s_base_vect_type) :: y
     end subroutine s_base_sctb_buf
+  end interface
+
+  !
+  ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
+  ! (host COMBUF), overridden by the device classes. See the implementation.
+  !
+  interface
+    module function s_base_dev_comm(x) result(res)
+      class(psb_s_base_vect_type), intent(in) :: x
+      logical :: res
+    end function s_base_dev_comm
+  end interface
+  interface
+    module function s_base_comm_buf_ptr(x) result(res)
+      use iso_c_binding, only : c_ptr
+      class(psb_s_base_vect_type), intent(in), target :: x
+      type(c_ptr) :: res
+    end function s_base_comm_buf_ptr
+  end interface
+  interface
+    module subroutine s_base_comm_buf_copy(x,dst,src,n)
+      class(psb_s_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: dst, src, n
+    end subroutine s_base_comm_buf_copy
+  end interface
+  interface
+    module subroutine s_base_dev_comm_begin(x,n)
+      class(psb_s_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: n
+    end subroutine s_base_dev_comm_begin
+  end interface
+  interface
+    module subroutine s_base_dev_comm_end(x)
+      class(psb_s_base_vect_type), intent(inout) :: x
+    end subroutine s_base_dev_comm_end
+  end interface
+  interface
+    module subroutine s_base_dev_comm_reserve(x,hidx,wmode,warm)
+      class(psb_s_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: hidx(:)
+      logical, intent(out) :: wmode, warm
+    end subroutine s_base_dev_comm_reserve
   end interface
 
   !

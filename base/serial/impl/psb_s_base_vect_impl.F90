@@ -1197,6 +1197,30 @@ contains
     end select
 
   end function s_base_dot_v
+
+  !
+  !> Function  base_dot3v
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Local dot products of two or three vectors with X:
+  !!         res(1) = y1.x, res(2) = y2.x, res(3) = y3.x (if Y3 present),
+  !!         where yk.x is yk%dot(n,x), i.e. the same as psb_gedot(yk,x)
+  !!         (conjugated yk in the complex case).
+  !!         Base version: separate dot products. Device versions override
+  !!         it to compute all of them in a single pass.
+  !! \param n    Number of entries to be considered
+  !!
+  module subroutine s_base_dot3v(n,x,y1,y2,res,y3)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x, y1, y2
+    integer(psb_ipk_), intent(in)              :: n
+    real(psb_spk_), intent(out)                :: res(:)
+    class(psb_s_base_vect_type), intent(inout), optional :: y3
+
+    res(1) = y1%dot(n,x)
+    res(2) = y2%dot(n,x)
+    if (present(y3)) res(3) = y3%dot(n,x)
+
+  end subroutine s_base_dot3v
   
 
   !
@@ -2298,6 +2322,86 @@ contains
     call y%set_host()
 
   end subroutine s_base_sctb_buf
+
+  !
+  !> Function  base_dev_comm
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Does the halo exchange of this vector pass device buffers to MPI?
+  !!         Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  module function s_base_dev_comm(x) result(res)
+    implicit none
+    class(psb_s_base_vect_type), intent(in) :: x
+    logical :: res
+    res = .false.
+  end function s_base_dev_comm
+
+  !
+  !> Function  base_comm_buf_ptr
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  module function s_base_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_s_base_vect_type), intent(in), target :: x
+    type(c_ptr) :: res
+    res = c_null_ptr
+    if (allocated(x%combuf)) then
+      if (size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function s_base_comm_buf_ptr
+
+  !
+  !> Subroutine  base_comm_buf_copy
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  module subroutine s_base_comm_buf_copy(x,dst,src,n)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: dst, src, n
+    if (n > 0) x%combuf(dst:dst+n-1) = x%combuf(src:src+n-1)
+  end subroutine s_base_comm_buf_copy
+
+  !
+  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  module subroutine s_base_dev_comm_begin(x,n)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: n
+  end subroutine s_base_dev_comm_begin
+
+  module subroutine s_base_dev_comm_end(x)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+  end subroutine s_base_dev_comm_end
+
+  !
+  !> Subroutine  base_dev_comm_reserve
+  !! \memberof  psb_s_base_vect_type
+  !! \brief  Called at vector assembly with the halo exchange list HIDX of
+  !!         the descriptor: a device class can size its communication
+  !!         buffer here. WMODE/WARM drive the halo warm-up,
+  !!         see psb_geasb. Base version: nothing.
+  !!
+  module subroutine s_base_dev_comm_reserve(x,hidx,wmode,warm)
+    implicit none
+    class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: hidx(:)
+    logical, intent(out) :: wmode, warm
+    wmode = .false.
+    warm  = .false.
+  end subroutine s_base_dev_comm_reserve
   
 
   !

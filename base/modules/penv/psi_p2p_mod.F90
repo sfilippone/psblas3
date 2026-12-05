@@ -56,6 +56,24 @@ module psi_p2p_mod
          & psb_hrcvs
   end interface
 
+  interface 
+    function psi_c_buf_isend(buf,first,count,dtype,tsize,dest,tag,fcomm,req) &
+         & result(res) bind(c,name='psi_c_buf_isend')
+      import :: c_int, c_ptr
+      type(c_ptr), value    :: buf
+      integer(c_int), value :: first, count, dtype, dest, tag, fcomm,tsize
+      integer(c_int)        :: req
+      integer(c_int)        :: res
+    end function psi_c_buf_isend
+    function psi_c_buf_irecv(buf,first,count,dtype,tsize,src,tag,fcomm,req) &
+         & result(res) bind(c,name='psi_c_buf_irecv')
+      import :: c_int, c_ptr
+      type(c_ptr), value    :: buf
+      integer(c_int), value :: first, count, dtype, src, tag, fcomm,tsize
+      integer(c_int)        :: req
+      integer(c_int)        :: res
+    end function psi_c_buf_irecv
+  end interface
 
 contains
 

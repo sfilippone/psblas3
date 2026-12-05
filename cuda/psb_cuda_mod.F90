@@ -46,22 +46,14 @@ module psb_cuda_mod
   use psb_c_cuda_multivect_mod
   use psb_z_cuda_multivect_mod
 
-  use psb_d_ell_mat_mod
   use psb_d_cuda_elg_mat_mod
-  use psb_s_ell_mat_mod
   use psb_s_cuda_elg_mat_mod
-  use psb_z_ell_mat_mod
   use psb_z_cuda_elg_mat_mod
-  use psb_c_ell_mat_mod
   use psb_c_cuda_elg_mat_mod
 
-  use psb_s_hll_mat_mod
   use psb_s_cuda_hlg_mat_mod
-  use psb_d_hll_mat_mod
   use psb_d_cuda_hlg_mat_mod
-  use psb_c_hll_mat_mod
   use psb_c_cuda_hlg_mat_mod
-  use psb_z_hll_mat_mod
   use psb_z_cuda_hlg_mat_mod
   
   use psb_s_cuda_csrg_mat_mod
@@ -74,7 +66,7 @@ module psb_cuda_mod
   use psb_c_cuda_hybg_mat_mod
   use psb_z_cuda_hybg_mat_mod
 #endif
-  use psb_d_cuda_diag_mat_mod
+  use psb_s_cuda_hdiag_mat_mod
   use psb_d_cuda_hdiag_mat_mod
 
   use psb_s_cuda_dnsg_mat_mod
@@ -82,8 +74,5 @@ module psb_cuda_mod
   use psb_c_cuda_dnsg_mat_mod
   use psb_z_cuda_dnsg_mat_mod
   
-  use psb_s_cuda_hdiag_mat_mod
-  ! use psb_s_cuda_diag_mat_mod
-
 end module psb_cuda_mod
 

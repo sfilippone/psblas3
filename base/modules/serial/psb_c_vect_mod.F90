@@ -113,6 +113,7 @@ module psb_c_vect_mod
     procedure, pass(x) :: dot_v    => c_vect_dot_v
     procedure, pass(x) :: dot_a    => c_vect_dot_a
     generic, public    :: dot      => dot_v, dot_a
+    procedure, pass(x) :: dot3v    => c_vect_dot3v
     procedure, pass(y) :: axpby_v  => c_vect_axpby_v
     procedure, pass(y) :: axpby_a  => c_vect_axpby_a
     procedure, pass(z) :: axpby_v2  => c_vect_axpby_v2
@@ -592,6 +593,15 @@ module psb_c_vect_mod
       integer(psb_ipk_), intent(in)           :: n
       complex(psb_spk_)                :: res
     end function c_vect_dot_v
+  end interface
+
+  interface
+    module subroutine c_vect_dot3v(n,x,y1,y2,res,y3)
+      class(psb_c_vect_type), intent(inout) :: x, y1, y2
+      integer(psb_ipk_), intent(in)           :: n
+      complex(psb_spk_), intent(out)             :: res(:)
+      class(psb_c_vect_type), intent(inout), optional :: y3
+    end subroutine c_vect_dot3v
   end interface
 
   interface 
