@@ -5,6 +5,12 @@
 *.smod
 *~
 
+*.out
+*.err
+*.csv
+*.log
+leonardo_comm_script.sh
+
 # header files generated
 /cbind/*.h
 /util/psb_metis_int.h
@@ -23,4 +29,11 @@ autom4te.cache
 
 # the executable from tests
 runs
+data
+
+# CMake build directory
+build/
+
+# Bakcup files
+*.bak
 

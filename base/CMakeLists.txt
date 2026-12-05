@@ -16,6 +16,11 @@ set(PSB_base_source_files
   comm/internals/psi_lovrl_upd.f90
   comm/internals/psi_dswapdata_a.F90
   comm/internals/psi_movrl_upd_a.f90
+  modules/comm/comm_schemes/psb_comm_schemes_mod.F90
+  modules/comm/comm_schemes/psb_comm_baseline_mod.F90
+  modules/comm/comm_schemes/psb_comm_neighbor_impl_mod.F90
+  modules/comm/comm_schemes/psb_comm_rma_mod.F90
+  modules/comm/comm_schemes/psb_comm_factory_mod.F90
   comm/internals/psi_i2swaptran_a.F90
   comm/internals/psi_dswaptran.F90
   comm/internals/psi_covrl_save_a.f90
@@ -224,6 +229,10 @@ set(PSB_base_source_files
   tools/psb_zfree_a.f90
   tools/psb_s_par_csr_spspmm.f90
   tools/psb_dgetelem.f90
+  tools/psb_ssetelem.f90
+  tools/psb_dsetelem.f90
+  tools/psb_csetelem.f90
+  tools/psb_zsetelem.f90
   tools/psb_callc.f90
   tools/psb_d_par_csr_spspmm.f90
   tools/psb_sspins.F90
@@ -281,6 +290,18 @@ set(PSB_base_source_files
   serial/psb_dnumbmm.f90
   serial/psb_damax_s.f90
   serial/psb_zgeprt.f90
+  serial/impl/psb_i_base_vect_impl.F90
+  serial/impl/psb_l_base_vect_impl.F90
+  serial/impl/psb_c_base_vect_impl.F90
+  serial/impl/psb_z_base_vect_impl.F90
+  serial/impl/psb_s_base_vect_impl.F90
+  serial/impl/psb_d_base_vect_impl.F90			
+  serial/impl/psb_i_vect_impl.F90
+  serial/impl/psb_l_vect_impl.F90
+  serial/impl/psb_c_vect_impl.F90
+  serial/impl/psb_z_vect_impl.F90
+  serial/impl/psb_s_vect_impl.F90
+  serial/impl/psb_d_vect_impl.F90			
   serial/impl/psb_c_coo_impl.F90
   serial/impl/psb_d_coo_impl.F90
   serial/impl/psb_d_csc_impl.F90
@@ -339,6 +360,10 @@ set(PSB_base_source_files
   serial/sort/psb_s_msort_impl.f90
   serial/sort/psb_m_hsort_impl.f90
   serial/sort/psb_d_hsort_impl.f90
+  serial/sort/psb_i2_hsort_impl.f90
+  serial/sort/psb_i2_isort_impl.f90
+  serial/sort/psb_i2_msort_impl.f90
+  serial/sort/psb_i2_qsort_impl.f90
   serial/sort/psb_e_qsort_impl.f90
   serial/sort/psb_d_isort_impl.f90
   serial/sort/psb_c_qsort_impl.f90
@@ -460,6 +485,7 @@ set(PSB_base_source_files
   modules/comm/psb_d_comm_mod.f90
   modules/comm/psi_e_comm_a_mod.f90
   modules/comm/psb_c_comm_a_mod.f90
+  modules/comm/psi_i2_comm_a_mod.f90
   modules/comm/psb_linmap_mod.f90
   modules/comm/psb_z_comm_a_mod.f90
   modules/comm/psi_c_comm_a_mod.f90
@@ -562,6 +588,15 @@ set(PSB_base_source_files
   modules/tools/psb_m_tools_a_mod.f90
   modules/tools/psb_cd_tools_mod.F90
   modules/tools/psb_d_tools_mod.F90
+  modules/tools/psb_cd_nest_tools_mod.F90
+  modules/tools/psb_s_nest_tools_mod.F90
+  modules/tools/psb_d_nest_tools_mod.F90
+  modules/tools/psb_c_nest_tools_mod.F90
+  modules/tools/psb_z_nest_tools_mod.F90
+  modules/tools/psb_s_nest_builder_mod.F90
+  modules/tools/psb_d_nest_builder_mod.F90
+  modules/tools/psb_c_nest_builder_mod.F90
+  modules/tools/psb_z_nest_builder_mod.F90
   modules/tools/psb_c_tools_mod.F90
   modules/tools/psb_e_tools_a_mod.f90
   modules/tools/psb_i2_tools_a_mod.f90
@@ -633,6 +668,19 @@ set(PSB_base_source_files
   modules/desc/psb_hash_map_mod.F90
   modules/desc/psb_glist_map_mod.F90
   modules/psb_base_mod.f90
+  modules/desc/psb_desc_nest_mod.f90
+  modules/serial/psb_s_nest_mat_mod.f90
+  modules/serial/psb_d_nest_mat_mod.f90
+  modules/serial/psb_c_nest_mat_mod.f90
+  modules/serial/psb_z_nest_mat_mod.f90
+  modules/serial/psb_s_nest_base_mat_mod.F90
+  modules/serial/psb_d_nest_base_mat_mod.F90
+  modules/serial/psb_c_nest_base_mat_mod.F90
+  modules/serial/psb_z_nest_base_mat_mod.F90
+  modules/psb_s_nest_mod.f90
+  modules/psb_d_nest_mod.f90
+  modules/psb_c_nest_mod.f90
+  modules/psb_z_nest_mod.f90
 )
 foreach(file IN LISTS PSB_base_source_files)
   list(APPEND base_source_files ${CMAKE_CURRENT_LIST_DIR}/${file})

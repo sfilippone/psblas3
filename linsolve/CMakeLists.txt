@@ -1,4 +1,8 @@
 set(PSB_linsolve_source_files
+  impl/psb_sminres.f90
+  impl/psb_dminres.f90
+  impl/psb_cminres.f90
+  impl/psb_zminres.f90
   psb_base_linsolve_conv_mod.f90
   psb_z_linsolve_conv_mod.f90
   impl/psb_crichardson.f90
@@ -42,6 +46,10 @@ set(PSB_linsolve_source_files
   impl/psb_sfcg.F90
   impl/psb_zcgstab.f90
   psb_linsolve_mod.f90
+  psb_s_linsolve_mod.f90
+  psb_d_linsolve_mod.f90
+  psb_c_linsolve_mod.f90
+  psb_z_linsolve_mod.f90
   psb_linsolve_conv_mod.f90
   psb_c_linsolve_conv_mod.f90
   psb_d_linsolve_conv_mod.f90

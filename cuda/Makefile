@@ -15,6 +15,9 @@ LDLIBS=$(PSBLDLIBS)
 FINCLUDES=$(FMFLAG).   $(FMFLAG)$(INCDIR)  $(FMFLAG)$(MODDIR) $(FIFLAG).
 CINCLUDES=$(SPGPU_INCLUDES) $(CUDA_INCLUDES) -I$(INCDIR)
 LIBNAME=libpsb_cuda.a
+CXXDEFINES=$(PSBCXXDEFINES) $(CXXCUDEFINES)
+CDEFINES=$(PSBCDEFINES) $(CCUDEFINES)
+FDEFINES=$(PSBFDEFINES) $(FCUDEFINES)
 
 
 FOBJS=cusparse_mod.o base_cusparse_mod.o \
@@ -106,7 +109,7 @@ svectordev.o:  svectordev.h vectordev.h
 dvectordev.o:  dvectordev.h vectordev.h
 cvectordev.o:  cvectordev.h vectordev.h
 zvectordev.o:  zvectordev.h vectordev.h
-psb_cuda_env_mod.o: base_cusparse_mod.o
+psb_cuda_env_mod.o: base_cusparse_mod.o core_mod.o
 psb_cuda_mod.o:  psb_cuda_env_mod.o psb_i_cuda_vect_mod.o\
 	psb_d_cuda_vect_mod.o  psb_s_cuda_vect_mod.o\
 	psb_z_cuda_vect_mod.o  psb_c_cuda_vect_mod.o\
@@ -147,11 +150,3 @@ spgpuclean:
 
 veryclean:  clean
 
-.c.o:
-	$(CC) $(CCOPT) $(CCUDEFINES) $(CINCLUDES) $(CDEFINES) -c $< -o $@
-.f90.o:
-	$(FC) $(FCOPT) $(FCUDEFINES) $(FINCLUDES) -c $< -o $@
-.F90.o:
-	$(FC) $(FCOPT) $(FCUDEFINES) $(FINCLUDES) $(FDEFINES) -c $< -o $@
-.cpp.o:
-	$(CXX) $(CXXOPT) $(CXXCUDEFINES) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@

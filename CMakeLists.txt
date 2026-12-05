@@ -353,10 +353,41 @@ Replacing `noexecstack` with `execstack`."
   set(CMAKE_Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
   file(MAKE_DIRECTORY ${CMAKE_Fortran_MODULE_DIRECTORY})
 
+  # Build the list of directories that may contain mpi.mod / MPI.mod.
+  # MPICH ships mpi.mod under its include/ dir (already in
+  # MPI_Fortran_INCLUDE_PATH), while OpenMPI ships it under lib/ and leaves
+  # MPI_Fortran_INCLUDE_PATH empty, so we also query the compiler wrapper and
+  # probe lib/ and include/ next to it.
+  set(_mpi_mod_dirs ${MPI_Fortran_INCLUDE_PATH})
+
+  # Ask the wrapper directly (OpenMPI understands --showme:{inc,lib}dirs;
+  # other wrappers simply error out and are ignored).
+  foreach(_showme --showme:incdirs --showme:libdirs)
+    execute_process(
+      COMMAND "${CMAKE_Fortran_COMPILER}" ${_showme}
+      OUTPUT_VARIABLE _showme_out
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      ERROR_QUIET)
+    if(_showme_out)
+      separate_arguments(_showme_list UNIX_COMMAND "${_showme_out}")
+      list(APPEND _mpi_mod_dirs ${_showme_list})
+    endif()
+  endforeach()
+
+  # Fallback: lib/ and include/ relative to the MPI Fortran compiler wrapper.
+  get_filename_component(_mpi_fc_path "${CMAKE_Fortran_COMPILER}" REALPATH)
+  get_filename_component(_mpi_fc_bin  "${_mpi_fc_path}" DIRECTORY)
+  get_filename_component(_mpi_fc_root "${_mpi_fc_bin}" DIRECTORY)
+  list(APPEND _mpi_mod_dirs "${_mpi_fc_root}/lib" "${_mpi_fc_root}/include")
+
+  if(_mpi_mod_dirs)
+    list(REMOVE_DUPLICATES _mpi_mod_dirs)
+  endif()
+
   # Try to copy mpi.mod or MPI.mod into module directory
   set(_mpi_mod_found FALSE)
   foreach(_mpi_mod_name mpi.mod MPI.mod)
-    foreach(_mpi_inc ${MPI_Fortran_INCLUDE_PATH})
+    foreach(_mpi_inc ${_mpi_mod_dirs})
       if(EXISTS "${_mpi_inc}/${_mpi_mod_name}")
         file(COPY "${_mpi_inc}/${_mpi_mod_name}" DESTINATION "${CMAKE_Fortran_MODULE_DIRECTORY}")
         message(STATUS "Copied ${_mpi_mod_name} from ${_mpi_inc}")
@@ -370,7 +401,7 @@ Replacing `noexecstack` with `execstack`."
   endforeach()
 
   if(NOT _mpi_mod_found)
-    message(WARNING "mpi.mod not found in MPI include paths; assuming it is built-in to mpifort.")
+    message(WARNING "mpi.mod not found in MPI include/lib paths; assuming it is built-in to the MPI Fortran compiler.")
   endif()
 
   #-----------------------------------------------
@@ -428,7 +459,7 @@ if(METIS_FOUND)
   include(CheckTypeSize)
   message(STATUS "METIS PATH ${METIS_INCLUDES} and metis libraries ${METIS_LIBRARIES}")
   # Make sure this path is correct
-#  set(METISINCFILE "metis.h")  # Adjust this to your actual path
+  set(CMAKE_METIS_INCFILE "metis.h")  # Adjust this to your actual path
 
   # Specify the configuration file
   #  set(HEADER_TEMPLATE "${CMAKE_CURRENT_SOURCE_DIR}/util/psb_metis_int.h.in")
@@ -509,7 +540,7 @@ if(METIS_FOUND)
 
   
  # 1. Tell CMake where to find metis.h for the check
-set(CMAKE_EXTRA_INCLUDE_FILES "${METIS_INCLUDES}/metis.h")
+set(CMAKE_EXTRA_INCLUDE_FILES "${METIS_INCLUDES}/${CMAKE_METIS_INCFILE}")
 
 # 2. Check the size of Metis's own type: real_t
 # This replaces checking 'float' and 'double' separately
@@ -1049,7 +1080,9 @@ set_target_properties(cbind
 # Include directories for the cbind library
 target_include_directories(cbind PUBLIC
   $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/modules>  # Path for building
+  $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/include>
   $<INSTALL_INTERFACE:modules>  # Path for installation
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 target_link_libraries(cbind PUBLIC base prec linsolve ext util)

@@ -31,10 +31,10 @@ pdedgen3dc: pdegen3dc.o
 	$(FLINK) pdegen3dc.o  -o pdedgen3dc $(PSBC_LIBS) $(PSB_LIBS) -lstdc++ -lm 
 	/bin/mv pdedgen3dc $(EXEDIR)
 
-.f90.o:
-	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
-.c.o:
-	$(MPCC) $(CCOPT) $(CINCLUDES) $(CDEFINES) -c $<
+#.f90.o:
+#	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
+#.c.o:
+#	$(MPCC) $(CCOPT) $(CINCLUDES) $(CDEFINES) -c $<
 
 
 clean:

@@ -11,6 +11,8 @@ LIBNAME=libpsb_cuda.a
 
 OBJS=coo.o core.o dia.o ell.o hdia.o hell.o 
 CU_INCLUDES=-I$(INCDIR) $(CUDA_INCLUDES)
+CXXINCLUDES=$(SPGPU_INCLUDES) $(CU_INCLUDES) -I$(INCDIR)
+CINCLUDES=$(SPGPU_INCLUDES) $(CU_INCLUDES) -I$(INCDIR)
 
 all: incl objs
 
@@ -32,10 +34,3 @@ clean: iclean
 	/bin/rm -fr $(OBJS) $(LIBNAME)
 iclean:
 	$(MAKE) -C kernels clean 
-.c.o:
-	$(CC) $(CCOPT) $(CINCLUDES) $(CDEFINES) $(CU_INCLUDES) -c $<
-.cpp.o:
-	$(CXX) $(CXXOPT) $(CXXINCLUDES) $(CXXDEFINES) $(CU_INCLUDES) -c $< -o $@
-
-.cu.o:
-	$(NVCC)   $(CINCLUDES) $(CDEFINES) $(CUDEFINES) $(CU_INCLUDES) -c $<
