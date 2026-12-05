@@ -325,6 +325,20 @@ module psb_const_mod
   integer(psb_ipk_), parameter, public :: psb_err_invalid_irst_ =5002
   integer(psb_ipk_), parameter, public :: psb_err_invalid_preci_ = 5003
   integer(psb_ipk_), parameter, public :: psb_err_invalid_preca_ = 5004
+  integer(psb_ipk_), parameter, public :: psb_err_incoherent_comm_state_  = 6000 ! Used when communication type bitmask has more then one bit flipped
+  integer(psb_ipk_), parameter, public :: psb_err_topology_error_         = 7000
+  integer(psb_ipk_), parameter, public :: psb_err_topology_invalid_args_  = 7001
+  integer(psb_ipk_), parameter, public :: psb_err_topology_args_mismatch_ = 7002
+
+  ! Entry positions for detailed_sizeof()
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_indxmap_        = 1
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_halo_index_     = 2
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ext_index_      = 3
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_bnd_elem_       = 4
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_index_   = 5
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_elem_    = 6
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_ovrlap_mst_idx_ = 7
+  integer(psb_ipk_), parameter, public :: psb_desc_sz_array_size_     = 7
 
   type :: psb_ctxt_type
     integer(psb_mpk_), allocatable :: ctxt
@@ -335,9 +349,33 @@ module psb_const_mod
   end type psb_ctxt_type
   private :: get_mpic, set_mpic
 
-  logical, parameter :: try_newins=.true.
+  logical, private, save  :: vasb_compatible_mode = .false.
+  logical, parameter      :: try_newins = .true.
     
 contains
+  subroutine psb_set_vasb_compatible()
+    call psb_set_vasb_compatible_mode(.true.) 
+  end subroutine psb_set_vasb_compatible
+
+  subroutine psb_clear_vasb_compatible()
+    call psb_set_vasb_compatible_mode(.false.) 
+  end subroutine psb_clear_vasb_compatible
+
+  subroutine psb_set_vasb_compatible_mode(val) 
+    logical :: val
+    vasb_compatible_mode = val
+  end subroutine psb_set_vasb_compatible_mode
+
+  function psb_get_vasb_compatible_mode() result(res)
+    logical :: res
+    res = vasb_compatible_mode 
+  end function psb_get_vasb_compatible_mode
+
+  function psb_get_vasb_newins() result(res)
+    logical :: res
+    res = .not.vasb_compatible_mode 
+  end function psb_get_vasb_newins
+
   function psb_cmp_ctxt(ctxt1, ctxt2) result(res)
     type(psb_ctxt_type), intent(in) :: ctxt1, ctxt2
     logical :: res

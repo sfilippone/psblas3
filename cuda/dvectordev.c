@@ -505,6 +505,19 @@ int dotMultiVecDeviceDoubleM_CFI(CFI_cdesc_t* y_res, int n, void* devMultiVecA, 
   return SPGPU_SUCCESS;
 }
 
+/* Fused x.y1, x.y2, x.y3 (devVecY3 may be NULL): one kernel, one transfer */
+int dot3MultiVecDeviceDouble(double* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3)
+{
+  struct MultiVectDevice* vX  = (struct MultiVectDevice*) devVecX;
+  struct MultiVectDevice* vY1 = (struct MultiVectDevice*) devVecY1;
+  struct MultiVectDevice* vY2 = (struct MultiVectDevice*) devVecY2;
+  struct MultiVectDevice* vY3 = (struct MultiVectDevice*) devVecY3;
+  spgpuHandle_t handle = psb_cudaGetHandle();
+
+  spgpuDdot3(handle, y_res, n, (double*) vX->v_, (double*) vY1->v_, (double*) vY2->v_, (vY3 == NULL) ? NULL : (double*) vY3->v_);
+  return SPGPU_SUCCESS;
+}
+
 //Elementwise operations
 int mltMultiVecDeviceDouble1(int n, double alpha, void* devMultiVecX, void* devMultiVecY, double beta, bool conjgX, bool conjgY)
 {

@@ -505,6 +505,19 @@ int dotMultiVecDeviceFloatComplexM_CFI(CFI_cdesc_t* y_res, int n, void* devMulti
   return SPGPU_SUCCESS;
 }
 
+/* Fused x.y1, x.y2, x.y3 (devVecY3 may be NULL): one kernel, one transfer */
+int dot3MultiVecDeviceFloatComplex(cuFloatComplex* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3)
+{
+  struct MultiVectDevice* vX  = (struct MultiVectDevice*) devVecX;
+  struct MultiVectDevice* vY1 = (struct MultiVectDevice*) devVecY1;
+  struct MultiVectDevice* vY2 = (struct MultiVectDevice*) devVecY2;
+  struct MultiVectDevice* vY3 = (struct MultiVectDevice*) devVecY3;
+  spgpuHandle_t handle = psb_cudaGetHandle();
+
+  spgpuCdot3(handle, y_res, n, (cuFloatComplex*) vX->v_, (cuFloatComplex*) vY1->v_, (cuFloatComplex*) vY2->v_, (vY3 == NULL) ? NULL : (cuFloatComplex*) vY3->v_);
+  return SPGPU_SUCCESS;
+}
+
 //Elementwise operations
 int mltMultiVecDeviceFloatComplex1(int n, cuFloatComplex alpha, void* devMultiVecX, void* devMultiVecY, cuFloatComplex beta, bool conjgX, bool conjgY)
 {
