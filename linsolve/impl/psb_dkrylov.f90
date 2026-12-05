@@ -80,7 +80,7 @@
 !                                           estimate of) residual 
 ! 
 Subroutine psb_dkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,irst,istop,cond)
+     & itmax,iter,err,itrace,irst,istop,cond,wrk)
 
   use psb_base_mod
   use psb_prec_mod,only : psb_dprec_type
@@ -97,6 +97,11 @@ Subroutine psb_dkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, irst,istop
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   Real(psb_dpk_), Optional, Intent(out) :: err,cond
+  ! Optional persistent workspace, currently used by FCG only (see psb_dfcg).
+  ! TODO: extend WRK to all the Krylov methods (CG, BICG, CGS, BICGSTAB,
+  ! BICGSTAB(L), RGMRES, GCR, MINRES, ...), not only FCG, so that any method
+  ! used e.g. as a coarse-level solver can reuse its vectors across calls.
+  type(psb_d_vect_type), intent(inout), optional, target :: wrk(:)
 
 
   abstract interface
@@ -145,12 +150,29 @@ Subroutine psb_dkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
       integer(psb_ipk_), Optional, Intent(out)       :: iter
       Real(psb_dpk_), Optional, Intent(out) :: err, cond
     end subroutine psb_dkryl_cond_vect
+    Subroutine psb_dkryl_cond_wrk_vect(a,prec,b,x,eps,desc_a,info,&
+         &itmax,iter,err, itrace,istop,cond,wrk)
+      import :: psb_ipk_, psb_dpk_, psb_desc_type, &
+           & psb_dspmat_type, psb_dprec_type, psb_d_vect_type
+      Type(psb_dspmat_type), Intent(in)    :: a
+      Type(psb_desc_type), Intent(in)      :: desc_a
+      class(psb_dprec_type), intent(inout) :: prec
+      type(psb_d_vect_type), Intent(inout) :: b
+      type(psb_d_vect_type), Intent(inout) :: x
+      Real(psb_dpk_), Intent(in)           :: eps
+      integer(psb_ipk_), intent(out)                 :: info
+      integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace,istop
+      integer(psb_ipk_), Optional, Intent(out)       :: iter
+      Real(psb_dpk_), Optional, Intent(out) :: err, cond
+      type(psb_d_vect_type), intent(inout), optional, target :: wrk(:)
+    end subroutine psb_dkryl_cond_wrk_vect
   end interface
 
   procedure(psb_dkryl_vect) :: psb_dbicg_vect, psb_dcgstab_vect,&
        & psb_dcgs_vect
   procedure(psb_dkryl_rest_vect) :: psb_drgmres_vect, psb_dcgstabl_vect, psb_dgcr_vect
-  procedure(psb_dkryl_cond_vect) :: psb_dcg_vect, psb_dfcg_vect, psb_dminres_vect
+  procedure(psb_dkryl_cond_vect) :: psb_dcg_vect, psb_dminres_vect
+  procedure(psb_dkryl_cond_wrk_vect) :: psb_dfcg_vect
 
   logical           :: do_alloc_wrk
   type(psb_ctxt_type) :: ctxt
@@ -183,7 +205,7 @@ Subroutine psb_dkrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
          &itmax,iter,err,itrace=itrace_,istop=istop,cond=cond)
   case('FCG') 
     call  psb_dfcg_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,cond=cond)
+         &itmax,iter,err,itrace=itrace_,istop=istop,cond=cond,wrk=wrk)
   case('GCR') 
     call  psb_dgcr_vect(a,prec,b,x,eps,desc_a,info,&
          &itmax,iter,err,itrace=itrace_,istop=istop)
