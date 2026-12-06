@@ -780,6 +780,8 @@ if(PSB_BUILD_CUDA)
 
     #    find_package(CUDA REQUIRED)
 
+    # spgpu/coo.cpp and spgpu/hdia.cpp are C++ sources (the Makefile builds them with $(CXX))
+    enable_language(CXX)
     enable_language(CUDA)
     message(STATUS "Enabled CUDA ${CMAKE_CUDA_COMPILER_VERSION} ${CMAKE_CUDA_ARCHITECTURES};; ${CMAKE_CUDA_HOST_COMPILER_VERSION};")
     find_package(CUDAToolkit)
@@ -953,6 +955,10 @@ target_include_directories(linsolve PUBLIC
   $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/modules>
   $<INSTALL_INTERFACE:modules>)
 target_link_libraries(linsolve PUBLIC base prec)
+if(PSB_BUILD_CUDA)
+  # psb_?scg.F90 do "use psb_cuda_mod": the CUDA modules must be built before linsolve
+  target_link_libraries(linsolve PUBLIC cuda)
+endif()
 
 
 
@@ -998,7 +1004,7 @@ else()
 
   if(METIS_FOUND)
     foreach(file IN LISTS util_source_C_metis_files)
-      list(APPEND util_source_C_files file)
+      list(APPEND util_source_C_files ${file})
     endforeach()
   endif()
   add_library(psb_util_C OBJECT ${util_source_C_files})
@@ -1214,7 +1220,7 @@ if(PSB_BUILD_CUDA)
     
 
     # Create the main CUDA library
-    add_library(cuda ${cuda_source_files})
+    add_library(cuda ${cuda_source_files} $<TARGET_OBJECTS:psb_cuda_C>)
 
     # Set properties for the CUDA library
     set_target_properties(cuda
@@ -1232,7 +1238,8 @@ if(PSB_BUILD_CUDA)
     )
 
     # Link with other necessary libraries
-    target_link_libraries(cuda PUBLIC base prec linsolve ext util)
+    # NB: linsolve depends on cuda (see above), so cuda must not link linsolve
+    target_link_libraries(cuda PUBLIC base prec ext util)
 endif()
 
 
