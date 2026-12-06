@@ -1138,7 +1138,6 @@ module psb_l_base_multivect_mod
   !!
   interface
     module subroutine l_base_mlv_bld_x(x, this)
-      use psb_realloc_mod
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_lpk_), intent(in)                      :: this(:, :)
     end subroutine l_base_mlv_bld_x
@@ -1155,7 +1154,6 @@ module psb_l_base_multivect_mod
   !!
   interface
     module subroutine l_base_mlv_bld_n(x, m, n, scratch)
-      use psb_realloc_mod
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in)                   :: m, n
       logical, intent(in), optional :: scratch
@@ -1171,8 +1169,6 @@ module psb_l_base_multivect_mod
   !!
   interface
     module subroutine l_base_mlv_all(m, n, x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       integer(psb_ipk_), intent(in)                 :: m, n
       class(psb_l_base_multivect_type), intent(out) :: x
       integer(psb_ipk_), intent(out)                :: info
@@ -1187,8 +1183,6 @@ module psb_l_base_multivect_mod
   !!
   interface
     module subroutine l_base_mlv_mold(x, y, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(in)                :: x
       class(psb_l_base_multivect_type), intent(out), allocatable  :: y
@@ -1198,8 +1192,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_reinit(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(out) :: x
       integer(psb_ipk_), intent(out)                :: info
@@ -1233,7 +1225,6 @@ module psb_l_base_multivect_mod
   !
   interface
     module subroutine l_base_mlv_ins(n, irl, val, dupl, x, maxr, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n, dupl, maxr
       integer(psb_ipk_), intent(in)                   :: irl(:)
@@ -1251,7 +1242,6 @@ module psb_l_base_multivect_mod
   !
   interface
     module subroutine l_base_mlv_zero(x)
-      use psi_serial_mod
       implicit none
       class(psb_l_base_multivect_type), intent(inout) :: x
     end subroutine l_base_mlv_zero
@@ -1272,8 +1262,6 @@ module psb_l_base_multivect_mod
   !
   interface
     module subroutine l_base_mlv_asb(m, n, x, info, scratch)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, n
       class(psb_l_base_multivect_type), intent(inout) :: x
@@ -1292,8 +1280,6 @@ module psb_l_base_multivect_mod
   !
   interface
     module subroutine l_base_mlv_free(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -1513,8 +1499,6 @@ module psb_l_base_multivect_mod
   !!
   interface
     module subroutine l_base_mlv_cpy(x, y)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(in)  :: x
       class(psb_l_base_multivect_type), intent(out) :: y
@@ -1629,7 +1613,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_new_buffer(n, x, info)
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n
       class(psb_l_base_multivect_type), intent(inout) :: x
@@ -1639,7 +1622,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_new_comid(n, x, info)
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n
       class(psb_l_base_multivect_type), intent(inout) :: x
@@ -1649,7 +1631,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_maybe_free_buffer(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -1658,7 +1639,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_free_buffer(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -1667,7 +1647,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_free_comid(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_l_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -1688,7 +1667,6 @@ module psb_l_base_multivect_mod
   !! \param beta
   interface
     module subroutine l_base_mlv_gthab(n, idx, alpha, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -1708,7 +1686,6 @@ module psb_l_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine l_base_mlv_gthzv_x(i, n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i
       integer(psb_mpk_)                 :: n
@@ -1729,7 +1706,6 @@ module psb_l_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine l_base_mlv_gthzv(n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -1749,7 +1725,6 @@ module psb_l_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine l_base_mlv_gthzm(n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -1763,7 +1738,6 @@ module psb_l_base_multivect_mod
   !
   interface
     module subroutine l_base_mlv_gthzbuf(i, ixb, n, idx, x)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i, ixb
       integer(psb_mpk_)                 :: n
@@ -1803,7 +1777,6 @@ module psb_l_base_multivect_mod
   !! \param x(:)
   interface
     module subroutine l_base_mlv_sctb(n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -1814,7 +1787,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_sctbr2(n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -1825,7 +1797,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_sctb_x(i, n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i
       integer(psb_mpk_)                 :: n
@@ -1837,7 +1808,6 @@ module psb_l_base_multivect_mod
 
   interface
     module subroutine l_base_mlv_sctb_buf(i, iyb, n, idx, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i, iyb
       integer(psb_mpk_)                 :: n

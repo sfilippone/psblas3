@@ -382,15 +382,12 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_zero(x)
-      use psi_serial_mod
       class(psb_i_vect_type), intent(inout) :: x
     end subroutine i_vect_zero
   end interface
 
   interface 
     module subroutine i_vect_asb(n, x, info, scratch)
-      use psi_serial_mod
-      use psb_realloc_mod
       integer(psb_ipk_), intent(in)         :: n
       class(psb_i_vect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)        :: info
@@ -400,7 +397,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_gthab(n, idx, alpha, x, beta, y)
-      use psi_serial_mod
       integer(psb_mpk_) :: n
       integer(psb_ipk_) :: idx(:)
       integer(psb_ipk_)    :: alpha, beta, y(:)
@@ -410,7 +406,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_gthzv(n, idx, x, y)
-      use psi_serial_mod
       integer(psb_mpk_)       :: n
       integer(psb_ipk_)       :: idx(:)
       class(psb_i_vect_type)  :: x
@@ -420,7 +415,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_sctb(n, idx, x, beta, y)
-      use psi_serial_mod
       integer(psb_mpk_)       :: n
       integer(psb_ipk_)       :: idx(:)
       integer(psb_ipk_)          :: beta, x(:)
@@ -430,8 +424,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_free(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       class(psb_i_vect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)        :: info
     end subroutine i_vect_free
@@ -439,7 +431,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_ins_a(n, irl, val, x, maxr, info)
-      use psi_serial_mod
       integer(psb_ipk_), intent(in)         :: n, maxr
       integer(psb_ipk_), intent(in)         :: irl(:)
       integer(psb_ipk_), intent(in)            :: val(:)
@@ -450,7 +441,6 @@ module psb_i_vect_mod
 
   interface 
     module subroutine i_vect_ins_v(n, irl, val, x, maxr, info)
-      use psi_serial_mod
       integer(psb_ipk_), intent(in)         :: n, maxr
       class(psb_i_vect_type), intent(inout) :: irl
       class(psb_i_vect_type), intent(inout) :: val
@@ -535,8 +525,10 @@ end module psb_i_vect_mod
 
 
 module psb_i_multivect_mod
+  use psb_realloc_mod
   use psb_i_base_multivect_mod
   use psb_const_mod
+  use psb_i_vect_mod
   use psb_i_vect_mod
 
   !private
@@ -744,15 +736,12 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_zero(x)
-      use psi_serial_mod
       class(psb_i_multivect_type), intent(inout)  :: x
     end subroutine i_mvect_zero
   end interface
 
   interface 
     module subroutine i_mvect_asb(m, n, x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       integer(psb_ipk_), intent(in)               :: m, n
       class(psb_i_multivect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
@@ -767,7 +756,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_gthab(n, idx, alpha, x, beta, y)
-      use psi_serial_mod
       integer(psb_mpk_)           :: n
       integer(psb_ipk_)           :: idx(:)
       integer(psb_ipk_)              :: alpha, beta, y(:)
@@ -777,7 +765,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_gthzv(n, idx, x, y)
-      use psi_serial_mod
       integer(psb_mpk_)           :: n
       integer(psb_ipk_)           :: idx(:)
       integer(psb_ipk_)              :: y(:)
@@ -787,7 +774,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_gthzv_x(i, n, idx, x, y)
-      use psi_serial_mod
       integer(psb_ipk_)           :: i
       integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
@@ -798,7 +784,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_sctb(n, idx, x, beta, y)
-      use psi_serial_mod
       integer(psb_mpk_)           :: n
       integer(psb_ipk_)           :: idx(:)
       integer(psb_ipk_)              :: beta, x(:)
@@ -808,7 +793,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_sctb_x(i, n, idx, x, beta, y)
-      use psi_serial_mod
       integer(psb_ipk_)           :: i
       integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
@@ -819,8 +803,6 @@ module psb_i_multivect_mod
 
   interface 
     module subroutine i_mvect_free(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       class(psb_i_multivect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
     end subroutine i_mvect_free
@@ -828,7 +810,6 @@ module psb_i_multivect_mod
     
   interface 
     module subroutine i_mvect_ins(n, irl, val, x, maxr, info)
-      use psi_serial_mod
       integer(psb_ipk_), intent(in)               :: n, maxr
       integer(psb_ipk_), intent(in)               :: irl(:)
       integer(psb_ipk_), intent(in)                  :: val(:, :)

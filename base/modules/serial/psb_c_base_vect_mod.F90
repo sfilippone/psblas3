@@ -1887,7 +1887,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_bld_x(x, this)
-      use psb_realloc_mod
       class(psb_c_base_multivect_type), intent(inout) :: x
       complex(psb_spk_), intent(in)                      :: this(:, :)
     end subroutine c_base_mlv_bld_x
@@ -1904,7 +1903,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_bld_n(x, m, n, scratch)
-      use psb_realloc_mod
       class(psb_c_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in)                   :: m, n
       logical, intent(in), optional :: scratch
@@ -1920,8 +1918,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_all(m, n, x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       integer(psb_ipk_), intent(in)                 :: m, n
       class(psb_c_base_multivect_type), intent(out) :: x
       integer(psb_ipk_), intent(out)                :: info
@@ -1936,8 +1932,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_mold(x, y, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(in)                :: x
       class(psb_c_base_multivect_type), intent(out), allocatable  :: y
@@ -1947,8 +1941,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_reinit(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(out) :: x
       integer(psb_ipk_), intent(out)                :: info
@@ -1982,7 +1974,6 @@ module psb_c_base_multivect_mod
   !
   interface
     module subroutine c_base_mlv_ins(n, irl, val, dupl, x, maxr, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n, dupl, maxr
       integer(psb_ipk_), intent(in)                   :: irl(:)
@@ -2000,7 +1991,6 @@ module psb_c_base_multivect_mod
   !
   interface
     module subroutine c_base_mlv_zero(x)
-      use psi_serial_mod
       implicit none
       class(psb_c_base_multivect_type), intent(inout) :: x
     end subroutine c_base_mlv_zero
@@ -2021,8 +2011,6 @@ module psb_c_base_multivect_mod
   !
   interface
     module subroutine c_base_mlv_asb(m, n, x, info, scratch)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, n
       class(psb_c_base_multivect_type), intent(inout) :: x
@@ -2041,8 +2029,6 @@ module psb_c_base_multivect_mod
   !
   interface
     module subroutine c_base_mlv_free(x, info)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -2262,8 +2248,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_cpy(x, y)
-      use psi_serial_mod
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(in)  :: x
       class(psb_c_base_multivect_type), intent(out) :: y
@@ -2383,8 +2367,6 @@ module psb_c_base_multivect_mod
     !
   interface
     module subroutine c_base_mvect_extract_col(m, alpha, x, idx_x, beta, y, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_x
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2396,8 +2378,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpby_v_idxs(m, alpha, x, beta, y, idx_y, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_y
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2409,8 +2389,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpby_v_full(m, alpha, x, beta, y, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2422,8 +2400,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpby_m_idxs(m, alpha, x, idx_x, beta, y, idx_y, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2434,7 +2410,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpby_m_full(m, alpha, x, beta, y, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2445,7 +2420,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpby_m_full_out(m, alpha, x, beta, y, z, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2456,8 +2430,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpbycz_vv(m, alpha, x, beta, y, gamma, z, idx_z, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_z
       complex(psb_spk_), intent(in)                      :: alpha, beta, gamma
@@ -2469,8 +2441,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpbycz_mv(m, alpha, x, beta, y, idx_y, gamma, z, idx_z, info)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_y, idx_z
       complex(psb_spk_), intent(in)                      :: alpha, beta, gamma
@@ -2482,7 +2452,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpbycz_mm_idxs(m, alpha, x, idx_x, beta, y, idx_y, z, gamma, idx_z, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z
       complex(psb_spk_), intent(in)                      :: alpha, beta, gamma
@@ -2493,7 +2462,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpbycz_mm_full(m, alpha, x, beta, y, z, gamma, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta, gamma
@@ -2504,7 +2472,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_axpbycz_mm_out(m, alpha, x, idx_x, beta, y, idx_y, gamma, z, idx_z, w, idx_w, info)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z, idx_w
       complex(psb_spk_), intent(in)                      :: alpha, beta, gamma
@@ -2515,8 +2482,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_colspan1D(m, x, coeff, y, info, upd_flag)
-      use psi_serial_mod
-      use psb_c_base_vect_mod
       implicit none
       integer(psb_ipk_), intent(in)                    :: m
       class(psb_c_base_multivect_type), intent(inout)  :: x
@@ -2529,7 +2494,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_colspan2D(m, x, coeff, y, info, upd_flag)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       class(psb_c_base_multivect_type), intent(inout) :: x, y
@@ -2562,7 +2526,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_v_full(m, alpha, x, y, beta, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2575,7 +2538,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_v_idxs(m, alpha, x, y, idx_y, beta, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2589,7 +2551,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_m_full(m, alpha, x, y, beta, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2601,7 +2562,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_m_idxs(m, alpha, x, idx_x, y, idx_y, beta, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2614,7 +2574,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_vv_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2627,7 +2586,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_vv_idxs_out(m, alpha, x, y, beta, z, idx_z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2641,7 +2599,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_vm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2654,7 +2611,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_vm_idxs_out(m, alpha, x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2668,7 +2624,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_mm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2680,7 +2635,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_mm_idxs_out(m, alpha, x, idx_x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2693,7 +2647,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_vm_ext(m, alpha, x, y, idx_y, beta, z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2707,7 +2660,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: m
       complex(psb_spk_), intent(in)                      :: alpha, beta
@@ -2748,7 +2700,6 @@ module psb_c_base_multivect_mod
   !!
   interface
     module subroutine c_base_mlv_scal(alpha, x)
-      use psi_serial_mod
       implicit none
       complex(psb_spk_), intent(in)                      :: alpha
       class(psb_c_base_multivect_type), intent(inout) :: x
@@ -2815,7 +2766,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_new_buffer(n, x, info)
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n
       class(psb_c_base_multivect_type), intent(inout) :: x
@@ -2825,7 +2775,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_new_comid(n, x, info)
-      use psb_realloc_mod
       implicit none
       integer(psb_ipk_), intent(in)                   :: n
       class(psb_c_base_multivect_type), intent(inout) :: x
@@ -2835,7 +2784,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_maybe_free_buffer(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -2844,7 +2792,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_free_buffer(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -2853,7 +2800,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_free_comid(x, info)
-      use psb_realloc_mod
       implicit none
       class(psb_c_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                  :: info
@@ -2874,7 +2820,6 @@ module psb_c_base_multivect_mod
   !! \param beta
   interface
     module subroutine c_base_mlv_gthab(n, idx, alpha, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -2894,7 +2839,6 @@ module psb_c_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine c_base_mlv_gthzv_x(i, n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i
       integer(psb_mpk_)                 :: n
@@ -2915,7 +2859,6 @@ module psb_c_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine c_base_mlv_gthzv(n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -2935,7 +2878,6 @@ module psb_c_base_multivect_mod
   !! \param idx(:) indices
   interface
     module subroutine c_base_mlv_gthzm(n, idx, x, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -2949,7 +2891,6 @@ module psb_c_base_multivect_mod
   !
   interface
     module subroutine c_base_mlv_gthzbuf(i, ixb, n, idx, x)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i, ixb
       integer(psb_mpk_)                 :: n
@@ -2989,7 +2930,6 @@ module psb_c_base_multivect_mod
   !! \param x(:)
   interface
     module subroutine c_base_mlv_sctb(n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -3000,7 +2940,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_sctbr2(n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_mpk_)                 :: n
       integer(psb_ipk_)                 :: idx(:)
@@ -3011,7 +2950,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_sctb_x(i, n, idx, x, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i
       integer(psb_mpk_)                 :: n
@@ -3023,7 +2961,6 @@ module psb_c_base_multivect_mod
 
   interface
     module subroutine c_base_mlv_sctb_buf(i, iyb, n, idx, beta, y)
-      use psi_serial_mod
       implicit none
       integer(psb_ipk_)                 :: i, iyb
       integer(psb_mpk_)                 :: n
