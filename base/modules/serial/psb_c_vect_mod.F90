@@ -391,20 +391,6 @@ module psb_c_vect_mod
   end interface
 
   interface 
-    module function constructor(x) result(this)
-      complex(psb_spk_) :: x(:)
-      type(psb_c_vect_type) :: this
-    end function constructor
-  end interface
-
-  interface 
-    module function size_const(n) result(this)
-      integer(psb_ipk_), intent(in) :: n
-      type(psb_c_vect_type) :: this
-    end function size_const
-  end interface
-
-  interface 
     module function c_vect_get_nrows(x) result(res)
       class(psb_c_vect_type), intent(in) :: x
       integer(psb_ipk_) :: res
@@ -945,6 +931,24 @@ module psb_c_vect_mod
       integer(psb_ipk_), intent(out)        :: info
     end subroutine c_vect_addconst_v2
   end interface
+contains
+  function constructor(x) result(this)
+    complex(psb_spk_)  :: x(:)
+    type(psb_c_vect_type) :: this
+    
+    integer(psb_ipk_) :: info
+    call this%bld(x)
+    call this%asb(size(x, kind = psb_ipk_), info)
+  end function constructor
+
+  function size_const(n) result(this)
+    integer(psb_ipk_), intent(in) :: n
+    type(psb_c_vect_type) :: this
+
+    integer(psb_ipk_) :: info
+    call this%bld(n)
+    call this%asb(n, info)
+  end function size_const
 end module psb_c_vect_mod
 
 
@@ -958,6 +962,7 @@ module psb_c_multivect_mod
     class(psb_c_base_multivect_type), allocatable :: v
     integer(psb_ipk_) :: nrmv = 0
     integer(psb_ipk_) :: remote_build = psb_matbld_noremote_
+    integer(psb_ipk_) :: dupl = psb_dupl_add_
     complex(psb_spk_), allocatable :: rmtv(:, :)
   contains
     procedure, pass(x) :: get_nrows => c_mvect_get_nrows
@@ -966,6 +971,8 @@ module psb_c_multivect_mod
     procedure, pass(x) :: get_fmt  => c_mvect_get_fmt
     procedure, pass(x) :: is_remote_build => c_mvect_is_remote_build
     procedure, pass(x) :: set_remote_build => c_mvect_set_remote_build
+    procedure, pass(x) :: get_dupl => c_mvect_get_dupl
+    procedure, pass(x) :: set_dupl => c_mvect_set_dupl
 
     procedure, pass(x) :: all      => c_mvect_all
     procedure, pass(x) :: reall    => c_mvect_reall
@@ -973,22 +980,6 @@ module psb_c_multivect_mod
     procedure, pass(x) :: asb      => c_mvect_asb
     procedure, pass(x) :: sync     => c_mvect_sync
     procedure, pass(x) :: free     => c_mvect_free
-    procedure, pass(x) :: reinit   => c_mvect_reinit
-    procedure, pass(x) :: set_ncfs => c_mvect_set_ncfs 
-    procedure, pass(x) :: get_ncfs => c_mvect_get_ncfs
-    procedure, pass(x) :: set_dupl => c_mvect_set_dupl 
-    procedure, pass(x) :: get_dupl => c_mvect_get_dupl
-    procedure, pass(x) :: set_state => c_mvect_set_state
-    procedure, pass(x) :: set_null  => c_mvect_set_null
-    procedure, pass(x) :: set_bld   => c_mvect_set_bld
-    procedure, pass(x) :: set_upd   => c_mvect_set_upd
-    procedure, pass(x) :: set_asb   => c_mvect_set_asb
-    procedure, pass(x) :: get_state => c_mvect_get_state
-    procedure, pass(x) :: is_null   => c_mvect_is_null
-    procedure, pass(x) :: is_bld    => c_mvect_is_bld
-    procedure, pass(x) :: is_upd    => c_mvect_is_upd
-    procedure, pass(x) :: is_asb    => c_mvect_is_asb
-    !!$ procedure, pass(x) :: base_cpy  => c_mvect_cpy
 
     procedure, pass(x) :: ins      => c_mvect_ins
     procedure, pass(x) :: bld_x    => c_mvect_bld_x
@@ -1081,7 +1072,7 @@ module psb_c_multivect_mod
   public :: psb_c_multivect, psb_c_multivect_type, psb_c_base_multivect_type, &
           & psb_set_multivect_default, psb_get_multivect_default, psb_swap_multivect
 
-  private
+  private constructor, size_const
   interface psb_c_multivect
     module procedure constructor, size_const
   end interface psb_c_multivect
@@ -1095,7 +1086,21 @@ module psb_c_multivect_mod
       integer(psb_ipk_), intent(out)             :: info
     end subroutine psb_c_swap_multivect
   end interface
-    
+
+  interface 
+    module function c_mvect_get_dupl(x) result(res)
+      class(psb_c_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function c_mvect_get_dupl
+  end interface
+
+  interface 
+    module subroutine c_mvect_set_dupl(x, val)
+      class(psb_c_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine c_mvect_set_dupl
+  end interface
+
   interface 
     module function c_mvect_is_remote_build(x) result(res)
       class(psb_c_multivect_type), intent(in) :: x
@@ -1157,7 +1162,6 @@ module psb_c_multivect_mod
     module function c_mvect_get_vect(x) result(res)
       class(psb_c_multivect_type), intent(inout)  :: x
       complex(psb_spk_), allocatable                 :: res(:, :)
-      integer(psb_ipk_) :: info
     end function c_mvect_get_vect
   end interface
 
@@ -1183,22 +1187,6 @@ module psb_c_multivect_mod
       complex(psb_spk_), intent(in)                  :: val
       integer(psb_ipk_), optional :: rfirst, rlast
     end subroutine c_mvect_set_colm
-  end interface
-
-  interface 
-    module function constructor(x) result(this)
-      complex(psb_spk_)  :: x(:, :)
-      type(psb_c_multivect_type)  :: this
-    end function constructor
-  end interface
-
-  interface 
-    module function size_const(m, n) result(this)
-      integer(psb_ipk_), intent(in) :: m, n
-      type(psb_c_multivect_type)  :: this
-
-      integer(psb_ipk_) :: info
-    end function 
   end interface
 
   interface 
@@ -1244,13 +1232,6 @@ module psb_c_multivect_mod
       class(psb_c_multivect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
     end subroutine c_mvect_reall
-  end interface
-
-  interface 
-    module subroutine c_mvect_reinit(x, info)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine c_mvect_reinit
   end interface
 
   interface 
@@ -1335,100 +1316,6 @@ module psb_c_multivect_mod
       class(psb_c_multivect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
     end subroutine c_mvect_free
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_ncfs(n, x)
-      integer(psb_ipk_)                           :: n
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_ncfs
-  end interface
-
-  interface 
-    module function c_mvect_get_ncfs(n, x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_) :: res
-    end function c_mvect_get_ncfs
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_dupl(n, x)
-      integer(psb_ipk_)                           :: n
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_dupl
-  end interface
-
-  interface 
-    module function c_mvect_get_dupl(x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_) :: res
-    end function c_mvect_get_dupl
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_state(n, x)
-      integer(psb_ipk_)                           :: n
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_state
-  end interface
-
-  interface 
-    module function c_mvect_get_state(n, x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_) :: res
-    end function c_mvect_get_state
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_null(x)
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_null
-  end interface
-
-  interface 
-    module function c_mvect_is_null(x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      logical :: res
-    end function c_mvect_is_null
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_bld(x)
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_bld
-  end interface
-
-  interface 
-    module function c_mvect_is_bld(x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      logical :: res
-    end function c_mvect_is_bld
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_upd(x)
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_upd
-  end interface
-
-  interface 
-    module function c_mvect_is_upd(x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      logical :: res
-    end function c_mvect_is_upd
-  end interface
-
-  interface 
-    module subroutine c_mvect_set_asb(x)
-      class(psb_c_multivect_type), intent(inout)  :: x
-    end subroutine c_mvect_set_asb
-  end interface
-
-  interface 
-    module function c_mvect_is_asb(x) result(res)
-      class(psb_c_multivect_type), intent(inout)  :: x
-      logical :: res
-    end function c_mvect_is_asb
   end interface
     
   interface 
@@ -1811,4 +1698,22 @@ module psb_c_multivect_mod
   !!$      real(psb_spk_) :: res
   !!$    end function c_mvect_asum
   !!$  end interface
+contains
+ function constructor(x) result(this)
+    complex(psb_spk_)  :: x(:,:)
+    type(psb_c_multivect_type)  :: this
+
+    integer(psb_ipk_) :: info
+    call this%bld_x(x)
+    call this%asb(size(x, dim = 1, kind = psb_ipk_), size(x, dim = 2, kind = psb_ipk_), info)
+  end function constructor
+
+  function size_const(m, n) result(this)
+    integer(psb_ipk_), intent(in) :: m, n
+    type(psb_c_multivect_type) :: this
+
+    integer(psb_ipk_) :: info
+    call this%bld_n(m, n)
+    call this%asb(m, n, info)
+  end function size_const
 end module psb_c_multivect_mod
