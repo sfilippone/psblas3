@@ -1,6 +1,9 @@
 #define PRE_CONCAT(A, B) A ## B
 #define CONCAT(A, B) PRE_CONCAT(A, B)
 
+#define PRE_STR(A) #A
+#define STR(A) PRE_STR(A)
+
 #include "stdio.h"
 #include "cudalang.h"
 #include "cudadebug.h"
@@ -276,9 +279,9 @@ __global__ void GEN_SPGPU_KERN_NAME3(TYPE_SYMBOL)(int n, const VALUE_TYPE* __res
 	}
 
 	if (tid == 0) {
-		ddot3ReductionResult[3*blockIdx.x]   = s1[0];
-		ddot3ReductionResult[3*blockIdx.x+1] = s2[0];
-		ddot3ReductionResult[3*blockIdx.x+2] = s3[0];
+		dot3ReductionResult[3*blockIdx.x]   = s1[0];
+		dot3ReductionResult[3*blockIdx.x+1] = s2[0];
+		dot3ReductionResult[3*blockIdx.x+2] = s3[0];
 	}
 }
 
@@ -302,5 +305,5 @@ void GEN_SPGPU_FUNC_NAME3(TYPE_SYMBOL)(spgpuHandle_t handle, VALUE_TYPE* res, in
 		res[2] = CONCAT(VALUE_TYPE, _add)(res[2], tRes[3*i+2]);
 	}
 
-	cudaCheckError("CUDA error on cdot3");
+	cudaCheckError("CUDA error on " STR(CONCAT(TYPE_SYMBOL, dot3)));
 }

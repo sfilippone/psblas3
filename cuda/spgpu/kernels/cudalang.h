@@ -9,7 +9,7 @@
  */
  
 // Used to avoid mad.f32 instructions on c.c. 1.*
-#if __CUDA_ARCH__ >= 200
+#if !defined(__CUDA_ARCH__) || (__CUDA_ARCH__ >= 200)
 	#define PREC_FADD(a, b) ((a) + (b))
 	#define PREC_FMUL(a, b) ((a) * (b))
 #else
