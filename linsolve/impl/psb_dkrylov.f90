@@ -80,7 +80,7 @@
 !                                           estimate of) residual 
 ! 
 subroutine psb_dkrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
-                        & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk &
+                        & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
                         & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
 
   use psb_base_mod

@@ -39,7 +39,7 @@ module psb_s_linsolve_mod
 
   interface psb_krylov
     subroutine psb_skrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
-                          & itmax, iter, err, itrace, irst, istop, cond, &
+                          & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
                           & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
       use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_sspmat_type, psb_spk_, psb_s_vect_type
       use psb_prec_mod, only : psb_sprec_type

@@ -39,7 +39,7 @@ module psb_c_linsolve_mod
 
   interface psb_krylov
     subroutine psb_ckrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
-                          & itmax, iter, err, itrace, irst, istop, cond, &
+                          & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
                           & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
       use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_cspmat_type, psb_spk_, psb_c_vect_type
       use psb_prec_mod, only : psb_cprec_type
@@ -55,7 +55,7 @@ module psb_c_linsolve_mod
       integer(psb_ipk_), optional, intent(out)  :: iter
       real(psb_spk_), optional, intent(out)     :: err, cond
       character, optional, intent(in)           :: base_type
-      real(psb_spk_), optional, intent(in)      :: eigext(2)
+      complex(psb_spk_), optional, intent(in)      :: eigext(2)
       character(len=3), optional, intent(in)    :: Gram_solver
       integer(psb_ipk_), optional, intent(in)   :: FGS_sweeps
       integer(psb_ipk_), optional, intent(in)   :: alg_version
