@@ -41,25 +41,25 @@ submodule (psb_l_vect_mod) psb_l_vect_impl
   use psi_serial_mod
   use psb_realloc_mod
 contains
-
   module function l_vect_get_dupl(x) result(res)
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
+
+    if(allocated(x%v)) then 
       res = x%v%get_dupl()
     else
       res = psb_dupl_null_
     end if
   end function l_vect_get_dupl
 
-  module subroutine l_vect_set_dupl(x,val)
+  module subroutine l_vect_set_dupl(x, val)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in), optional :: val
 
-    if (allocated(x%v)) then 
-      if (present(val)) then
+    if(allocated(x%v)) then 
+      if(present(val)) then
         call x%v%set_dupl(val)
       else
         call x%v%set_dupl(psb_dupl_def_)
@@ -71,20 +71,21 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
+
+    if(allocated(x%v)) then 
       res = x%v%get_ncfs()
     else
       res = 0
     end if
   end function l_vect_get_ncfs
 
-  module subroutine l_vect_set_ncfs(x,val)
+  module subroutine l_vect_set_ncfs(x, val)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in), optional :: val
 
-    if (allocated(x%v)) then 
-      if (present(val)) then
+    if(allocated(x%v)) then 
+      if(present(val)) then
         call x%v%set_ncfs(val)
       else
         call x%v%set_ncfs(0)
@@ -96,7 +97,8 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
+
+    if(allocated(x%v)) then 
       res = x%v%get_state()
     else
       res = psb_vect_null_
@@ -107,6 +109,7 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     logical :: res
+
     res = (x%get_state() == psb_vect_null_)
   end function l_vect_is_null
 
@@ -114,6 +117,7 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     logical :: res
+
     res = (x%get_state() == psb_vect_bld_)
   end function l_vect_is_bld
 
@@ -121,6 +125,7 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     logical :: res
+
     res = (x%get_state() == psb_vect_upd_)
   end function l_vect_is_upd
 
@@ -128,41 +133,40 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     logical :: res
+
     res = (x%get_state() == psb_vect_asb_)
   end function l_vect_is_asb
 
-  module subroutine  l_vect_set_state(n,x)
+  module subroutine l_vect_set_state(n, x)
     implicit none
+    integer(psb_ipk_), intent(in)         :: n
     class(psb_l_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    if (allocated(x%v)) then 
-      call x%v%set_state(n)
-    end if
+
+    if(allocated(x%v)) call x%v%set_state(n)
   end subroutine l_vect_set_state
 
-
-  module subroutine  l_vect_set_null(x)
+  module subroutine l_vect_set_null(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
     call x%set_state(psb_vect_null_)
   end subroutine l_vect_set_null
 
-  module subroutine  l_vect_set_bld(x)
+  module subroutine l_vect_set_bld(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
     call x%set_state(psb_vect_bld_)
   end subroutine l_vect_set_bld
 
-  module subroutine  l_vect_set_upd(x)
+  module subroutine l_vect_set_upd(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
     call x%set_state(psb_vect_upd_)
   end subroutine l_vect_set_upd
 
-  module subroutine  l_vect_set_asb(x)
+  module subroutine l_vect_set_asb(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
@@ -173,10 +177,11 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
+
     res = x%nrmv
   end function l_vect_get_nrmv
 
-  module subroutine l_vect_set_nrmv(x,val)
+  module subroutine l_vect_set_nrmv(x, val)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in) :: val
@@ -188,30 +193,28 @@ contains
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     logical :: res
+
     res = (x%remote_build == psb_matbld_remote_)
   end function l_vect_is_remote_build
 
-  module subroutine l_vect_set_remote_build(x,val)
+  module subroutine l_vect_set_remote_build(x, val)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in), optional :: val
 
-    if (present(val)) then
+    if(present(val)) then
       x%remote_build = val
     else
       x%remote_build = psb_matbld_remote_
     end if
   end subroutine l_vect_set_remote_build
         
-  module subroutine  psb_l_set_vect_default(v)
+  module subroutine psb_l_set_vect_default(v)
     implicit none
     class(psb_l_base_vect_type), intent(in) :: v
 
-    if (allocated(psb_l_base_vect_default)) then
-      deallocate(psb_l_base_vect_default)
-    end if
-    allocate(psb_l_base_vect_default, mold=v)
-
+    if(allocated(psb_l_base_vect_default)) deallocate(psb_l_base_vect_default)
+    allocate(psb_l_base_vect_default, mold = v)
   end subroutine psb_l_set_vect_default
 
   module function psb_l_get_vect_default(v) result(res)
@@ -220,216 +223,197 @@ contains
     class(psb_l_base_vect_type), pointer :: res
 
     res => psb_l_get_base_vect_default()
-
   end function psb_l_get_vect_default
 
-  module subroutine  psb_l_clear_vect_default()
+  module subroutine psb_l_clear_vect_default()
     implicit none
-
-    if (allocated(psb_l_base_vect_default)) then
-      deallocate(psb_l_base_vect_default)
-    end if
-
+    if(allocated(psb_l_base_vect_default)) deallocate(psb_l_base_vect_default)
   end subroutine psb_l_clear_vect_default
 
   module function psb_l_get_base_vect_default() result(res)
     implicit none
     class(psb_l_base_vect_type), pointer :: res
 
-    if (.not.allocated(psb_l_base_vect_default)) then
-      allocate(psb_l_base_vect_type :: psb_l_base_vect_default)
-    end if
+    if(.not. allocated(psb_l_base_vect_default)) &
+      & allocate(psb_l_base_vect_type :: psb_l_base_vect_default)
 
     res => psb_l_base_vect_default
-
   end function psb_l_get_base_vect_default
 
-  module subroutine l_vect_clone(x,y,info)
+  module subroutine l_vect_clone(x, y, info)
     implicit none
-    class(psb_l_vect_type), intent(inout) :: x
-    class(psb_l_vect_type), intent(inout) :: y
+    class(psb_l_vect_type), intent(inout) :: x, y
     integer(psb_ipk_), intent(out)        :: info
 
     info = psb_success_
     call y%free(info)
-    if ((info==0).and.allocated(x%v)) then
-      !
-      ! Using sourced allocation here creates
-      ! problems with handling of memory allocated
-      ! elsewhere (e.g. accelerators), hence delegation
-      ! to %bld method
-      ! 
-      call y%bld(x%get_vect(),mold=x%v)
-    end if
+    !
+    ! Using sourced allocation here creates
+    ! problems with handling of memory allocated
+    ! elsewhere (e.g. accelerators), hence delegation
+    ! to %bld method
+    ! 
+    if((info == psb_success_) .and. allocated(x%v)) call y%bld(x%get_vect(), mold = x%v)
   end subroutine l_vect_clone
 
-  module subroutine l_vect_bld_x(x,invect,mold,scratch)
-    integer(psb_lpk_), intent(in)          :: invect(:)
+  module subroutine l_vect_bld_x(x, invect, mold, scratch)
     class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_lpk_), intent(in)            :: invect(:)
     class(psb_l_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
+    logical, intent(in), optional                     :: scratch
 
     logical :: scratch_
     integer(psb_ipk_) :: info
 
-    if (present(scratch)) then
+    if(present(scratch)) then
       scratch_ = scratch
     else
       scratch_ = .false.
     end if
 
     info = psb_success_
-    if (allocated(x%v)) &
-         & call x%free(info)
+    if(allocated(x%v)) call x%free(info)
 
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(x%v,stat=info, mold=psb_l_get_base_vect_default())
+      allocate(x%v, stat = info, mold = psb_l_get_base_vect_default())
     endif
 
-    if (info == psb_success_) call x%v%bld(invect,scratch=scratch_)
-
+    if(info == psb_success_) call x%v%bld(invect, scratch = scratch_)
   end subroutine l_vect_bld_x
 
-
-  module subroutine l_vect_bld_mn(x,n,mold,scratch)
-    integer(psb_mpk_), intent(in) :: n
+  module subroutine l_vect_bld_mn(x, n, mold, scratch)
     class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_mpk_), intent(in)         :: n
     class(psb_l_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
+    logical, intent(in), optional                     :: scratch
 
     logical :: scratch_
     integer(psb_ipk_) :: info
     class(psb_l_base_vect_type), pointer :: mld
-    if (present(scratch)) then
+
+    if(present(scratch)) then
       scratch_ = scratch
     else
       scratch_ = .false.
     end if
 
     info = psb_success_
-    if (allocated(x%v)) &
-         & call x%free(info)
+    if(allocated(x%v)) call x%free(info)
 
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(x%v,stat=info, mold=psb_l_get_base_vect_default())
+      allocate(x%v, stat = info, mold = psb_l_get_base_vect_default())
     endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
-
+    if(info == psb_success_) call x%v%bld(n, scratch = scratch_)
   end subroutine l_vect_bld_mn
 
-  module subroutine l_vect_bld_en(x,n,mold,scratch)
-    integer(psb_epk_), intent(in) :: n
+  module subroutine l_vect_bld_en(x, n, mold, scratch)
     class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_epk_), intent(in)         :: n
     class(psb_l_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
+    logical, intent(in), optional                     :: scratch
 
     logical :: scratch_
     integer(psb_ipk_) :: info
 
     info = psb_success_
-    if (present(scratch)) then
+    if(present(scratch)) then
       scratch_ = scratch
     else
       scratch_ = .false.
     end if
 
-    if (allocated(x%v)) &
-         & call x%free(info)
+    if(allocated(x%v)) call x%free(info)
 
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(x%v,stat=info, mold=psb_l_get_base_vect_default())
+      allocate(x%v, stat = info, mold = psb_l_get_base_vect_default())
     endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
-
+    if(info == psb_success_) call x%v%bld(n, scratch = scratch_)
   end subroutine l_vect_bld_en
 
-  module function  l_vect_get_vect(x,n) result(res)
-    class(psb_l_vect_type), intent(inout)  :: x
-    integer(psb_lpk_), allocatable                 :: res(:)
-    integer(psb_ipk_) :: info
+  module function l_vect_get_vect(x, n) result(res)
+    class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), optional :: n
+    integer(psb_lpk_), allocatable :: res(:)
 
-    if (allocated(x%v)) then
-      res = x%v%get_vect(n)
-    end if
+    integer(psb_ipk_) :: info
+
+    if(allocated(x%v)) res = x%v%get_vect(n)
   end function l_vect_get_vect
 
-  module subroutine l_vect_set_scal(x,val,first,last)
-    class(psb_l_vect_type), intent(inout)  :: x
-    integer(psb_lpk_), intent(in) :: val
+  module subroutine l_vect_set_scal(x, val, first, last)
+    class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_lpk_), intent(in)            :: val
     integer(psb_ipk_), optional :: first, last
 
     integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val,first,last)
-
+    if(allocated(x%v)) call x%v%set(val, first, last)
   end subroutine l_vect_set_scal
 
-  module subroutine l_vect_set_vect(x,val,first,last)
+  module subroutine l_vect_set_vect(x, val, first, last)
     class(psb_l_vect_type), intent(inout) :: x
-    integer(psb_lpk_), intent(in)         :: val(:)
+    integer(psb_lpk_), intent(in)            :: val(:)
     integer(psb_ipk_), optional :: first, last
 
     integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val,first,last)
-
+    if(allocated(x%v)) call x%v%set(val, first, last)
   end subroutine l_vect_set_vect
 
   module subroutine l_vect_check_addr(x)
     class(psb_l_vect_type), intent(inout) :: x
 
     integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%check_addr()
-
+    if(allocated(x%v)) call x%v%check_addr()
   end subroutine l_vect_check_addr
 
   module function l_vect_get_nrows(x) result(res)
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_ipk_) :: res
+
     res = 0
-    if (allocated(x%v)) res = x%v%get_nrows()
+    if(allocated(x%v)) res = x%v%get_nrows()
   end function l_vect_get_nrows
 
   module function l_vect_sizeof(x) result(res)
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     integer(psb_epk_) :: res
+
     res = 0
-    if (allocated(x%v)) res = x%v%sizeof()
+    if(allocated(x%v)) res = x%v%sizeof()
   end function l_vect_sizeof
 
   module function l_vect_get_fmt(x) result(res)
     implicit none
     class(psb_l_vect_type), intent(in) :: x
     character(len=5) :: res
+
     res = 'NULL'
-    if (allocated(x%v)) res = x%v%get_fmt()
+    if(allocated(x%v)) res = x%v%get_fmt()
   end function l_vect_get_fmt
 
   module subroutine l_vect_all(n, x, info, mold)
-
     implicit none
-    integer(psb_ipk_), intent(in)           :: n
+    integer(psb_ipk_), intent(in)         :: n
     class(psb_l_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)      :: info
+    integer(psb_ipk_), intent(out)        :: info
     class(psb_l_base_vect_type), intent(in), optional :: mold
 
-    if (allocated(x%v)) &
-         & call x%free(info)
+    if(allocated(x%v)) call x%free(info)
 
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(psb_l_base_vect_type :: x%v,stat=info)
+      allocate(psb_l_base_vect_type :: x%v, stat = info)
     endif
-    if (info == 0) then
-      call x%v%all(n,info)
+    if(info == psb_success_) then
+      call x%v%all(n, info)
     else
       info = psb_err_alloc_dealloc_
     end if
@@ -442,33 +426,26 @@ contains
     integer(psb_ipk_), intent(out)      :: info
     logical, intent(in), optional       :: clear
 
-    if (allocated(x%v)) call x%v%reinit(info,clear)
+    if(allocated(x%v)) call x%v%reinit(info, clear)
     call x%set_upd()
-
   end subroutine l_vect_reinit
  
   module subroutine l_vect_reall(n, x, info)
-
     implicit none
     integer(psb_ipk_), intent(in)         :: n
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)        :: info
 
-    info = 0
-    if (.not.allocated(x%v)) &
-         & call x%all(n,info)
-    if (info == 0) &
-         & call x%asb(n,info)
-
+    info = psb_success_
+    if(.not. allocated(x%v)) call x%all(n, info)
+    if(info == psb_success_) call x%asb(n, info)
   end subroutine l_vect_reall
 
   module subroutine l_vect_zero(x)
-
     implicit none
-    class(psb_l_vect_type), intent(inout)    :: x
+    class(psb_l_vect_type), intent(inout) :: x
 
-    if (allocated(x%v)) call x%v%zero()
-
+    if(allocated(x%v)) call x%v%zero()
   end subroutine l_vect_zero
 
   module subroutine l_vect_asb(n, x, info, scratch)
@@ -476,161 +453,142 @@ contains
     integer(psb_ipk_), intent(in)         :: n
     class(psb_l_vect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)        :: info
-    logical, intent(in), optional        :: scratch
+    logical, intent(in), optional :: scratch
 
-    if (allocated(x%v)) then
-      call x%v%asb(n,info,scratch=scratch)
+    if(allocated(x%v)) then
+      call x%v%asb(n, info, scratch = scratch)
       call x%set_asb()
     end if
   end subroutine l_vect_asb
 
-  module subroutine l_vect_gthab(n,idx,alpha,x,beta,y)
+  module subroutine l_vect_gthab(n, idx, alpha, x, beta, y)
     integer(psb_mpk_) :: n
     integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) :: alpha, beta, y(:)
+    integer(psb_lpk_)    :: alpha, beta, y(:)
     class(psb_l_vect_type) :: x
 
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,alpha,beta,y)
-
+    if(allocated(x%v)) call x%v%gth(n, idx, alpha, beta, y)
   end subroutine l_vect_gthab
 
-  module subroutine l_vect_gthzv(n,idx,x,y)
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) ::  y(:)
-    class(psb_l_vect_type) :: x
+  module subroutine l_vect_gthzv(n, idx, x, y)
+    integer(psb_mpk_)       :: n
+    integer(psb_ipk_)       :: idx(:)
+    class(psb_l_vect_type)  :: x
+    integer(psb_lpk_)          :: y(:)
 
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,y)
-
+    if(allocated(x%v)) call x%v%gth(n, idx, y)
   end subroutine l_vect_gthzv
 
-  module subroutine l_vect_sctb(n,idx,x,beta,y)
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) :: beta, x(:)
-    class(psb_l_vect_type) :: y
+  module subroutine l_vect_sctb(n, idx, x, beta, y)
+    integer(psb_mpk_)       :: n
+    integer(psb_ipk_)       :: idx(:)
+    integer(psb_lpk_)          :: beta, x(:)
+    class(psb_l_vect_type)  :: y
 
-    if (allocated(y%v)) &
-         &  call y%v%sct(n,idx,x,beta)
-
+    if(allocated(y%v)) call y%v%sct(n, idx, x, beta)
   end subroutine l_vect_sctb
 
   module subroutine l_vect_free(x, info)
     implicit none
-    class(psb_l_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(out)              :: info
+    class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(out)        :: info
 
-    info = 0
-    if (allocated(x%v)) then
+    info = psb_success_
+    if(allocated(x%v)) then
       call x%v%free(info)
-      if (info == 0) deallocate(x%v,stat=info)
+      if(info == psb_success_) deallocate(x%v, stat = info)
     end if
-
   end subroutine l_vect_free
 
-  module subroutine l_vect_ins_a(n,irl,val,x,maxr,info)
+  module subroutine l_vect_ins_a(n, irl, val, x, maxr, info)
     implicit none
-    class(psb_l_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
-    integer(psb_ipk_), intent(in)               :: irl(:)
-    integer(psb_lpk_), intent(in)        :: val(:)
-    integer(psb_ipk_), intent(out)              :: info
+    integer(psb_ipk_), intent(in)         :: n, maxr
+    integer(psb_ipk_), intent(in)         :: irl(:)
+    integer(psb_lpk_), intent(in)            :: val(:)
+    class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(out)        :: info
 
     integer(psb_ipk_) :: i, dupl
 
-    info = 0
-    if (.not.allocated(x%v)) then
+    info = psb_success_
+    if(.not. allocated(x%v)) then
       info = psb_err_invalid_vect_state_
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
-
+    call x%v%ins(n, irl, val, dupl, maxr, info)
   end subroutine l_vect_ins_a
 
-  module subroutine l_vect_ins_v(n,irl,val,x,maxr,info)
+  module subroutine l_vect_ins_v(n, irl, val, x, maxr, info)
     implicit none
-    class(psb_l_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
-    class(psb_i_vect_type), intent(inout)       :: irl
-    class(psb_l_vect_type), intent(inout)       :: val
-    integer(psb_ipk_), intent(out)              :: info
+    integer(psb_ipk_), intent(in)         :: n, maxr
+    class(psb_i_vect_type), intent(inout) :: irl
+    class(psb_l_vect_type), intent(inout) :: val
+    class(psb_l_vect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(out)        :: info
 
     integer(psb_ipk_) :: i, dupl
 
-    info = 0
-    if (.not.(allocated(x%v).and.allocated(irl%v).and.allocated(val%v))) then
+    info = psb_success_
+    if(.not. (allocated(x%v) .and. allocated(irl%v) .and. allocated(val%v))) then
       info = psb_err_invalid_vect_state_
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl%v,val%v,dupl,maxr,info)
-
+    call x%v%ins(n, irl%v, val%v, dupl, maxr, info)
   end subroutine l_vect_ins_v
 
-
-  module subroutine l_vect_cnv(x,mold)
+  module subroutine l_vect_cnv(x, mold)
     class(psb_l_vect_type), intent(inout) :: x
     class(psb_l_base_vect_type), intent(in), optional :: mold
-    class(psb_l_base_vect_type), allocatable :: tmp
 
+    class(psb_l_base_vect_type), allocatable :: tmp
     integer(psb_ipk_) :: info
 
     info = psb_success_
-    if (present(mold)) then
-      allocate(tmp,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(tmp, stat = info, mold = mold)
     else
-      allocate(tmp,stat=info,mold=psb_l_get_base_vect_default())
+      allocate(tmp, stat = info, mold = psb_l_get_base_vect_default())
     end if
-    if (allocated(x%v)) then
-      if (allocated(x%v%v)) then 
+    
+    if(allocated(x%v)) then
+      if(allocated(x%v%v)) then 
         call x%v%sync()
-        if (info == psb_success_) call tmp%bld(x%v%v)
+        if(info == psb_success_) call tmp%bld(x%v%v)
         call x%v%base_cpy(tmp)
         call x%v%free(info)
       endif
     end if
-    call move_alloc(tmp,x%v)
-
+    call move_alloc(tmp, x%v)
   end subroutine l_vect_cnv
-
 
   module subroutine l_vect_sync(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
-    if (allocated(x%v)) &
-         & call x%v%sync()
-
+    if(allocated(x%v)) call x%v%sync()
   end subroutine l_vect_sync
 
   module subroutine l_vect_set_sync(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
-    if (allocated(x%v)) &
-         & call x%v%set_sync()
-
+    if(allocated(x%v)) call x%v%set_sync()
   end subroutine l_vect_set_sync
 
   module subroutine l_vect_set_host(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
-    if (allocated(x%v)) &
-         & call x%v%set_host()
-
+    if(allocated(x%v)) call x%v%set_host()
   end subroutine l_vect_set_host
 
   module subroutine l_vect_set_dev(x)
     implicit none
     class(psb_l_vect_type), intent(inout) :: x
 
-    if (allocated(x%v)) &
-         & call x%v%set_dev()
-
+    if(allocated(x%v)) call x%v%set_dev()
   end subroutine l_vect_set_dev
 
   module function l_vect_is_sync(x) result(res)
@@ -639,9 +597,7 @@ contains
     class(psb_l_vect_type), intent(inout) :: x
 
     res = .true.
-    if (allocated(x%v)) &
-         & res = x%v%is_sync()
-
+    if(allocated(x%v)) res = x%v%is_sync()
   end function l_vect_is_sync
 
   module function l_vect_is_host(x) result(res)
@@ -650,9 +606,7 @@ contains
     class(psb_l_vect_type), intent(inout) :: x
 
     res = .true.
-    if (allocated(x%v)) &
-         & res = x%v%is_host()
-
+    if(allocated(x%v)) res = x%v%is_host()
   end function l_vect_is_host
 
   module function l_vect_is_dev(x) result(res)
@@ -661,11 +615,8 @@ contains
     class(psb_l_vect_type), intent(inout) :: x
 
     res = .false.
-    if (allocated(x%v)) &
-         & res =  x%v%is_dev()
-
+    if(allocated(x%v)) res = x%v%is_dev()
   end function l_vect_is_dev
-
 
 
 
@@ -675,58 +626,54 @@ end submodule psb_l_vect_impl
 submodule (psb_l_multivect_mod) psb_l_multivect_impl
   use psi_serial_mod
   use psb_realloc_mod
-
+  use psb_l_vect_mod
 contains
-  
-  module function l_mvect_get_dupl(x) result(res)
+  module subroutine psb_l_swap_multivect(x, y, info)
     implicit none
-    class(psb_l_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function l_mvect_get_dupl
+    class(psb_l_multivect_type), intent(inout) :: x, y
+    integer(psb_ipk_), intent(out)             :: info
 
-  module subroutine l_mvect_set_dupl(x,val)
-    implicit none
-    class(psb_l_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
+    class(psb_l_base_multivect_type), allocatable :: tmp
 
-    if (present(val)) then
-      x%dupl = val
-    else
-      x%dupl = psb_dupl_def_
+    if(.not. allocated(x%v)) then
+      info = psb_err_invalid_mvect_state_
+      return
     end if
-  end subroutine l_mvect_set_dupl
-        
+
+    call move_alloc(x%v, tmp)
+    call move_alloc(y%v, x%v)
+    call move_alloc(tmp, y%v)
+    info = psb_success_
+  end subroutine psb_l_swap_multivect
 
   module function l_mvect_is_remote_build(x) result(res)
     implicit none
     class(psb_l_multivect_type), intent(in) :: x
     logical :: res
+    
     res = (x%remote_build == psb_matbld_remote_)
   end function l_mvect_is_remote_build
 
-  module subroutine l_mvect_set_remote_build(x,val)
+  module subroutine l_mvect_set_remote_build(x, val)
     implicit none
     class(psb_l_multivect_type), intent(inout) :: x
     integer(psb_ipk_), intent(in), optional :: val
 
-    if (present(val)) then
+    if(present(val)) then
       x%remote_build = val
     else
       x%remote_build = psb_matbld_remote_
     end if
   end subroutine l_mvect_set_remote_build
-        
 
-  module subroutine  psb_l_set_multivect_default(v)
+  module subroutine psb_l_set_multivect_default(v)
     implicit none
     class(psb_l_base_multivect_type), intent(in) :: v
 
-    if (allocated(psb_l_base_multivect_default)) then
+    if(allocated(psb_l_base_multivect_default)) then
       deallocate(psb_l_base_multivect_default)
     end if
-    allocate(psb_l_base_multivect_default, mold=v)
-
+    allocate(psb_l_base_multivect_default, mold = v)
   end subroutine psb_l_set_multivect_default
 
   module function psb_l_get_multivect_default(v) result(res)
@@ -735,259 +682,240 @@ contains
     class(psb_l_base_multivect_type), pointer :: res
 
     res => psb_l_get_base_multivect_default()
-
   end function psb_l_get_multivect_default
-
 
   module function psb_l_get_base_multivect_default() result(res)
     implicit none
     class(psb_l_base_multivect_type), pointer :: res
 
-    if (.not.allocated(psb_l_base_multivect_default)) then
+    if(.not. allocated(psb_l_base_multivect_default)) then
       allocate(psb_l_base_multivect_type :: psb_l_base_multivect_default)
     end if
 
     res => psb_l_base_multivect_default
-
   end function psb_l_get_base_multivect_default
 
-
-  module subroutine l_mvect_clone(x,y,info)
+  module subroutine l_mvect_clone(x, y, info)
     implicit none
-    class(psb_l_multivect_type), intent(inout) :: x
-    class(psb_l_multivect_type), intent(inout) :: y
-    integer(psb_ipk_), intent(out)        :: info
+    class(psb_l_multivect_type), intent(inout)  :: x, y
+    integer(psb_ipk_), intent(out)                :: info
 
     info = psb_success_
     call y%free(info)
-    if ((info==0).and.allocated(x%v)) then
-      call y%bld_x(x%get_vect(),mold=x%v)
+    if((info == psb_success_) .and. allocated(x%v)) then
+      call y%bld_x(x%get_vect(), mold = x%v)
     end if
   end subroutine l_mvect_clone
 
-  module subroutine l_mvect_bld_x(x,invect,mold)
-    integer(psb_lpk_), intent(in)          :: invect(:,:)
-    class(psb_l_multivect_type), intent(out) :: x
+  module subroutine l_mvect_bld_x(x, invect, mold)
+    class(psb_l_multivect_type), intent(out)  :: x
+    integer(psb_lpk_), intent(in)                :: invect(:, :)
     class(psb_l_base_multivect_type), intent(in), optional :: mold
-    integer(psb_ipk_) :: info
-    class(psb_l_base_multivect_type), pointer :: mld
 
+    integer(psb_ipk_) :: info
     info = psb_success_
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(x%v,stat=info, mold=psb_l_get_base_multivect_default())
+      allocate(x%v, stat = info, mold = psb_l_get_base_multivect_default())
     endif
 
-    if (info == psb_success_) call x%v%bld(invect)
-
+    if(info == psb_success_) call x%v%bld(invect)
   end subroutine l_mvect_bld_x
 
+  module subroutine l_mvect_bld_n(x, m, n, mold, scratch)
+    class(psb_l_multivect_type), intent(out)  :: x
+    integer(psb_ipk_), intent(in)             :: m, n
+    class(psb_l_base_multivect_type), intent(in), optional  :: mold
+    logical, intent(in), optional                           :: scratch
 
-  module subroutine l_mvect_bld_n(x,m,n,mold,scratch)
-    integer(psb_ipk_), intent(in) :: m,n
-    class(psb_l_multivect_type), intent(out) :: x
-    class(psb_l_base_multivect_type), intent(in), optional :: mold
     integer(psb_ipk_) :: info
-    logical, intent(in), optional        :: scratch
-    
     info = psb_success_
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_l_get_base_multivect_default())
-    endif
-    if (info == psb_success_) call x%v%bld(m,n,scratch=scratch)
 
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
+    else
+      allocate(x%v, stat = info, mold = psb_l_get_base_multivect_default())
+    endif
+
+    if(info == psb_success_) call x%v%bld(m, n, scratch = scratch)
   end subroutine l_mvect_bld_n
 
-  module function  l_mvect_get_vect(x) result(res)
+  module function l_mvect_get_vect(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
-    integer(psb_lpk_), allocatable                 :: res(:,:)
+    integer(psb_lpk_), allocatable                 :: res(:, :)
     integer(psb_ipk_) :: info
 
-    if (allocated(x%v)) then
+    if(allocated(x%v)) then
       res = x%v%get_vect()
     end if
   end function l_mvect_get_vect
 
-  module subroutine l_mvect_set_scal(x,val)
+  module subroutine l_mvect_set_scal(x, val, rfirst, rlast)
     class(psb_l_multivect_type), intent(inout)  :: x
-    integer(psb_lpk_), intent(in) :: val
+    integer(psb_lpk_), intent(in)                  :: val
+    integer(psb_ipk_), optional :: rfirst, rlast
 
     integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val)
-
+    if(allocated(x%v)) call x%v%set(val, rfirst, rlast)
   end subroutine l_mvect_set_scal
 
-  module subroutine l_mvect_set_vect(x,val)
-    class(psb_l_multivect_type), intent(inout) :: x
-    integer(psb_lpk_), intent(in)         :: val(:,:)
+  module subroutine l_mvect_set_vect(x, val)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_lpk_), intent(in)                  :: val(:, :)
 
     integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val)
-
+    if(allocated(x%v)) call x%v%set(val)
   end subroutine l_mvect_set_vect
+
 
   module function l_mvect_get_nrows(x) result(res)
     implicit none
     class(psb_l_multivect_type), intent(in) :: x
-    integer(psb_ipk_)  :: res
+    integer(psb_ipk_) :: res
+
     res = 0
-    if (allocated(x%v)) res = x%v%get_nrows()
+    if(allocated(x%v)) res = x%v%get_nrows()
   end function l_mvect_get_nrows
 
   module function l_mvect_get_ncols(x) result(res)
     implicit none
     class(psb_l_multivect_type), intent(in) :: x
     integer(psb_ipk_) :: res
+
     res = 0
-    if (allocated(x%v)) res = x%v%get_ncols()
+    if(allocated(x%v)) res = x%v%get_ncols()
   end function l_mvect_get_ncols
 
   module function l_mvect_sizeof(x) result(res)
     implicit none
     class(psb_l_multivect_type), intent(in) :: x
     integer(psb_epk_) :: res
+
     res = 0
-    if (allocated(x%v)) res = x%v%sizeof()
+    if(allocated(x%v)) res = x%v%sizeof()
   end function l_mvect_sizeof
 
   module function l_mvect_get_fmt(x) result(res)
     implicit none
     class(psb_l_multivect_type), intent(in) :: x
     character(len=5) :: res
+
     res = 'NULL'
-    if (allocated(x%v)) res = x%v%get_fmt()
+    if(allocated(x%v)) res = x%v%get_fmt()
   end function l_mvect_get_fmt
 
-  module subroutine l_mvect_all(m,n, x, info, mold)
-
+  module subroutine l_mvect_all(m, n, x, info, mold)
     implicit none
-    integer(psb_ipk_), intent(in)       :: m,n
-    class(psb_l_multivect_type), intent(out) :: x
+    integer(psb_ipk_), intent(in)             :: m, n
+    class(psb_l_multivect_type), intent(out)  :: x
+    integer(psb_ipk_), intent(out)            :: info
     class(psb_l_base_multivect_type), intent(in), optional :: mold
-    integer(psb_ipk_), intent(out)      :: info
 
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(x%v, stat = info, mold = mold)
     else
-      allocate(psb_l_base_multivect_type :: x%v,stat=info)
+      allocate(psb_l_base_multivect_type :: x%v, stat = info)
     endif
-    if (info == 0) then
-      call x%v%all(m,n,info)
+    if(info == psb_success_) then
+      call x%v%all(m, n, info)
     else
       info = psb_err_alloc_dealloc_
     end if
-
+    call x%set_bld()
   end subroutine l_mvect_all
 
-  module subroutine l_mvect_reall(m,n, x, info)
-
+  module subroutine l_mvect_reall(m, n, x, info)
     implicit none
-    integer(psb_ipk_), intent(in)         :: m,n
-    class(psb_l_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)        :: info
+    integer(psb_ipk_), intent(in)               :: m, n
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_), intent(out)              :: info
 
-    info = 0
-    if (.not.allocated(x%v)) &
-         & call x%all(m,n,info)
-    if (info == 0) &
-         & call x%asb(m,n,info)
-
+    info = psb_success_
+    if(.not. allocated(x%v)) call x%all(m, n, info)
+    if(info == psb_success_) call x%asb(m, n, info)
   end subroutine l_mvect_reall
 
   module subroutine l_mvect_zero(x)
     use psi_serial_mod
     implicit none
-    class(psb_l_multivect_type), intent(inout)    :: x
+    class(psb_l_multivect_type), intent(inout)  :: x
 
-    if (allocated(x%v)) call x%v%zero()
-
+    if(allocated(x%v)) call x%v%zero()
   end subroutine l_mvect_zero
 
-  module subroutine l_mvect_asb(m,n, x, info)
+  module subroutine l_mvect_asb(m, n, x, info)
     use psi_serial_mod
     use psb_realloc_mod
     implicit none
-    integer(psb_ipk_), intent(in)              :: m,n
-    class(psb_l_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
+    integer(psb_ipk_), intent(in)               :: m, n
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_), intent(out)              :: info
 
-    if (allocated(x%v)) &
-         & call x%v%asb(m,n,info)
-
+    if(allocated(x%v)) then
+      call x%v%asb(m, n, info)
+      if(info == psb_success_) call x%set_asb()
+    end if
   end subroutine l_mvect_asb
 
   module subroutine l_mvect_sync(x)
     implicit none
-    class(psb_l_multivect_type), intent(inout) :: x
+    class(psb_l_multivect_type), intent(inout)  :: x
 
-    if (allocated(x%v)) &
-         & call x%v%sync()
-
+    if(allocated(x%v)) call x%v%sync()
   end subroutine l_mvect_sync
 
-  module subroutine l_mvect_gthab(n,idx,alpha,x,beta,y)
+  module subroutine l_mvect_gthab(n, idx, alpha, x, beta, y)
     use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) :: alpha, beta, y(:)
+    integer(psb_mpk_)           :: n
+    integer(psb_ipk_)           :: idx(:)
+    integer(psb_lpk_)              :: alpha, beta, y(:)
     class(psb_l_multivect_type) :: x
 
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,alpha,beta,y)
-
+    if(allocated(x%v)) call x%v%gth(n, idx, alpha, beta, y)
   end subroutine l_mvect_gthab
 
-  module subroutine l_mvect_gthzv(n,idx,x,y)
+  module subroutine l_mvect_gthzv(n, idx, x, y)
     use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) ::  y(:)
+    integer(psb_mpk_)           :: n
+    integer(psb_ipk_)           :: idx(:)
+    integer(psb_lpk_)              :: y(:)
     class(psb_l_multivect_type) :: x
 
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,y)
-
+    if(allocated(x%v)) call x%v%gth(n, idx, y)
   end subroutine l_mvect_gthzv
 
-  module subroutine l_mvect_gthzv_x(i,n,idx,x,y)
+  module subroutine l_mvect_gthzv_x(i, n, idx, x, y)
     use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
+    integer(psb_ipk_)           :: i
+    integer(psb_mpk_)           :: n
     class(psb_i_base_vect_type) :: idx
-    integer(psb_lpk_) ::  y(:)
     class(psb_l_multivect_type) :: x
+    integer(psb_lpk_)              :: y(:)
 
-    if (allocated(x%v)) &
-         &  call x%v%gth(i,n,idx,y)
-
+    if(allocated(x%v)) call x%v%gth(i, n, idx, y)
   end subroutine l_mvect_gthzv_x
 
-  module subroutine l_mvect_sctb(n,idx,x,beta,y)
+  module subroutine l_mvect_sctb(n, idx, x, beta, y)
     use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_lpk_) :: beta, x(:)
+    integer(psb_mpk_)           :: n
+    integer(psb_ipk_)           :: idx(:)
+    integer(psb_lpk_)              :: beta, x(:)
     class(psb_l_multivect_type) :: y
 
-    if (allocated(y%v)) &
-         &  call y%v%sct(n,idx,x,beta)
-
+    if(allocated(y%v)) call y%v%sct(n, idx, x, beta)
   end subroutine l_mvect_sctb
 
-  module subroutine l_mvect_sctb_x(i,n,idx,x,beta,y)
+  module subroutine l_mvect_sctb_x(i, n, idx, x, beta, y)
     use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
+    integer(psb_ipk_)           :: i
+    integer(psb_mpk_)           :: n
     class(psb_i_base_vect_type) :: idx
-    integer(psb_lpk_) :: beta, x(:)
+    integer(psb_lpk_)              :: beta, x(:)
     class(psb_l_multivect_type) :: y
 
-    if (allocated(y%v)) &
-         &  call y%v%sct(i,n,idx,x,beta)
-
+    if(allocated(y%v)) call y%v%sct(i, n, idx, x, beta)
   end subroutine l_mvect_sctb_x
 
   module subroutine l_mvect_free(x, info)
@@ -997,55 +925,150 @@ contains
     class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_), intent(out)              :: info
 
-    info = 0
-    if (allocated(x%v)) then
+    info = psb_success_
+    if(allocated(x%v)) then
       call x%v%free(info)
-      if (info == 0) deallocate(x%v,stat=info)
+      if(info == psb_success_) deallocate(x%v, stat = info)
     end if
-
   end subroutine l_mvect_free
-
-  module subroutine l_mvect_ins(n,irl,val,x,maxr,info)
-    use psi_serial_mod
-    implicit none
+  
+  module subroutine l_mvect_set_ncfs(n, x)
+    integer(psb_ipk_)                           :: n
     class(psb_l_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n,maxr
+
+    if(allocated(x%v)) call x%v%set_ncfs(n)
+  end subroutine l_mvect_set_ncfs
+
+  function l_mvect_get_ncfs(n, x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_ncfs()
+  end function l_mvect_get_ncfs
+
+  module subroutine l_mvect_set_dupl(n, x)
+    integer(psb_ipk_)                           :: n
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_dupl(n)
+  end subroutine l_mvect_set_dupl
+
+  function l_mvect_get_dupl(x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_dupl()
+  end function l_mvect_get_dupl
+
+  module subroutine l_mvect_set_state(n, x)
+    integer(psb_ipk_)                           :: n
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_state(n)
+  end subroutine l_mvect_set_state
+
+  function l_mvect_get_state(n, x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_state()
+  end function l_mvect_get_state
+
+  module subroutine l_mvect_set_null(x)
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_null()
+  end subroutine l_mvect_set_null
+
+  function l_mvect_is_null(x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_null()
+  end function l_mvect_is_null
+
+  module subroutine l_mvect_set_bld(x)
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_bld()
+  end subroutine l_mvect_set_bld
+
+  function l_mvect_is_bld(x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_bld()
+  end function l_mvect_is_bld
+
+  module subroutine l_mvect_set_upd(x)
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_upd()
+  end subroutine l_mvect_set_upd
+
+  function l_mvect_is_upd(x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_upd()
+  end function l_mvect_is_upd
+
+  module subroutine l_mvect_set_asb(x)
+    class(psb_l_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_asb()
+  end subroutine l_mvect_set_asb
+
+  function l_mvect_is_asb(x) result(res)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_asb()
+  end function l_mvect_is_asb
+
+  module subroutine l_mvect_ins(n, irl, val, x, maxr, info)
+    implicit none
+    integer(psb_ipk_), intent(in)               :: n, maxr
     integer(psb_ipk_), intent(in)               :: irl(:)
-    integer(psb_lpk_), intent(in)        :: val(:,:)
+    integer(psb_lpk_), intent(in)                  :: val(:, :)
+    class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_), intent(out)              :: info
 
     integer(psb_ipk_) :: i, dupl
 
-    info = 0
-    if (.not.allocated(x%v)) then
-      info = psb_err_invalid_vect_state_
+    info = psb_success_
+    if(.not. allocated(x%v)) then
+      info = psb_err_invalid_mvect_state_
       return
     end if
     dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
-
+    call x%v%ins(n, irl, val, dupl, maxr, info)
   end subroutine l_mvect_ins
 
-
-  module subroutine l_mvect_cnv(x,mold)
-    class(psb_l_multivect_type), intent(inout) :: x
+  module subroutine l_mvect_cnv(x, mold)
+    class(psb_l_multivect_type), intent(inout)  :: x
     class(psb_l_base_multivect_type), intent(in), optional :: mold
+
     class(psb_l_base_multivect_type), allocatable :: tmp
     integer(psb_ipk_) :: info
 
-    if (present(mold)) then
-      allocate(tmp,stat=info,mold=mold)
+    if(present(mold)) then
+      allocate(tmp, stat = info, mold = mold)
     else
-      allocate(tmp,stat=info, mold=psb_l_get_base_multivect_default())
+      allocate(tmp, stat = info, mold = psb_l_get_base_multivect_default())
     endif
-    if (allocated(x%v)) then
+
+    if(allocated(x%v)) then
       call x%v%sync()
-      if (info == psb_success_) call tmp%bld(x%v%v)
+      if(info == psb_success_) call tmp%bld(x%v%v)
       call x%v%free(info)
     end if
-    call move_alloc(tmp,x%v)
+
+    call move_alloc(tmp, x%v)
   end subroutine l_mvect_cnv
 
-
 end submodule psb_l_multivect_impl
-

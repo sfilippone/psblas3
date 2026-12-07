@@ -380,6 +380,8 @@ list(APPEND PSB_cuda_source_C_files
   spgpu/ell.c
   spgpu/dia.c
   spgpu/core.c
+  spgpu/coo.cpp
+  spgpu/hdia.cpp
   zcusparse.c
   cuda_util.c
   elldev.c
@@ -448,6 +450,11 @@ list(APPEND PSB_cuda_header_cu_files
   spgpu/kernels/scat_base.cuh
   spgpu/kernels/ell_spmv_base_nors.cuh
   spgpu/kernels/hell_spmv_base_template.cuh
+  spgpu/kernels/axpby.cuh
+  spgpu/kernels/dot.cuh
+  spgpu/kernels/nrm2.cuh
+  spgpu/kernels/colspan.cuh
+  spgpu/kernels/mlt.cuh
 )
 
 list(APPEND PSB_cuda_source_cu_files
@@ -534,6 +541,14 @@ list(APPEND PSB_cuda_source_cu_files
   spgpu/kernels/cupd_xyz.cu
   spgpu/kernels/dia_dspmv.cu
   spgpu/kernels/daxpby.cu
+  spgpu/kernels/scolspan.cu
+  spgpu/kernels/dcolspan.cu
+  spgpu/kernels/ccolspan.cu
+  spgpu/kernels/zcolspan.cu
+  spgpu/kernels/smlt.cu
+  spgpu/kernels/dmlt.cu
+  spgpu/kernels/cmlt.cu
+  spgpu/kernels/zmlt.cu
 )
 
 

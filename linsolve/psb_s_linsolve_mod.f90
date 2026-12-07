@@ -33,52 +33,54 @@
 ! File: psb_linsolve_mod.f90
 !  Interfaces for linear solvers.
 !
-Module psb_s_linsolve_mod
-
+module psb_s_linsolve_mod
   use psb_const_mod
   public 
 
   interface psb_krylov
-    Subroutine psb_skrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,irst,istop,cond,s1,s2,wrk)
-      use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_sspmat_type, &
-           & psb_spk_, psb_s_vect_type
+    subroutine psb_skrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
+                          & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
+                          & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
+      use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_sspmat_type, psb_spk_, psb_s_vect_type
       use psb_prec_mod, only : psb_sprec_type
       character(len=*)                      :: method
-      Type(psb_sspmat_type), Intent(in)     :: a
-      Type(psb_desc_type), Intent(in)       :: desc_a
+      type(psb_sspmat_type), intent(in)     :: a
+      type(psb_desc_type), intent(in)       :: desc_a
       class(psb_sprec_type), intent(inout)  :: prec 
-      type(psb_s_vect_type), Intent(inout)  :: b
-      type(psb_s_vect_type), Intent(inout)  :: x
-      Real(psb_spk_), Intent(in)             :: eps
-      integer(psb_ipk_), intent(out)            :: info
-      integer(psb_ipk_), Optional, Intent(in)   :: itmax, itrace, irst,istop
-      integer(psb_ipk_), Optional, Intent(out)  :: iter
-      Real(psb_spk_), Optional, Intent(out) :: err,cond
-      type(psb_s_vect_type), intent(inout), optional  :: s1,s2
+      type(psb_s_vect_type), intent(inout)  :: b
+      type(psb_s_vect_type), intent(inout)  :: x
+      real(psb_spk_), intent(in)            :: eps
+      integer(psb_ipk_), intent(out)        :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, irst, istop, steps
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err, cond
+      character, optional, intent(in)           :: base_type
+      real(psb_spk_), optional, intent(in)      :: eigext(2)
+      character(len=3), optional, intent(in)    :: Gram_solver
+      integer(psb_ipk_), optional, intent(in)   :: FGS_sweeps
+      integer(psb_ipk_), optional, intent(in)   :: alg_version
+      type(psb_s_vect_type), intent(inout), optional          :: s1,s2
       ! Optional persistent workspace, currently used by FCG only.
       ! TODO: extend WRK to all the Krylov methods, not only FCG.
-      type(psb_s_vect_type), intent(inout), optional, target :: wrk(:)
-    end Subroutine psb_skrylov_vect
+      type(psb_s_vect_type), intent(inout), optional, target  :: wrk(:)
+    end subroutine psb_skrylov_vect
   end interface
 
   interface psb_richardson
-    Subroutine psb_srichardson_vect(a,prec,b,x,eps,desc_a,info,&
-         & itmax,iter,err,itrace,istop)
-      use psb_base_mod, only  : psb_ipk_, psb_desc_type, psb_sspmat_type, &
-           & psb_spk_, psb_s_vect_type
+    subroutine psb_srichardson_vect(a, prec, b, x, eps, desc_a, info, &
+                                  & itmax, iter, err, itrace, istop)
+      use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_sspmat_type, psb_spk_, psb_s_vect_type
       use psb_prec_mod, only : psb_sprec_type
-      Type(psb_sspmat_type), Intent(in)     :: a
-      Type(psb_desc_type), Intent(in)       :: desc_a
+      type(psb_sspmat_type), intent(in)     :: a
       class(psb_sprec_type), intent(inout)  :: prec 
-      type(psb_s_vect_type), Intent(inout)  :: b
-      type(psb_s_vect_type), Intent(inout)  :: x
-      Real(psb_spk_), Intent(in)            :: eps
-      integer(psb_ipk_), intent(out)            :: info
-      integer(psb_ipk_), Optional, Intent(in)   :: itmax, itrace, istop
-      integer(psb_ipk_), Optional, Intent(out)  :: iter
-      Real(psb_spk_), Optional, Intent(out) :: err
-    end Subroutine psb_srichardson_vect
+      type(psb_s_vect_type), intent(inout)  :: b
+      type(psb_s_vect_type), intent(inout)  :: x
+      real(psb_spk_), intent(in)            :: eps
+      type(psb_desc_type), intent(in)       :: desc_a
+      integer(psb_ipk_), intent(out)        :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err
+    end subroutine psb_srichardson_vect
   end interface
-  
 end module psb_s_linsolve_mod

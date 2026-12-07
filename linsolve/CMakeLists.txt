@@ -45,6 +45,10 @@ set(PSB_linsolve_source_files
   impl/psb_scgs.f90
   impl/psb_sfcg.F90
   impl/psb_zcgstab.f90
+  impl/psb_sscg.F90
+  impl/psb_dscg.F90
+  impl/psb_cscg.F90
+  impl/psb_zscg.F90
   psb_linsolve_mod.f90
   psb_s_linsolve_mod.f90
   psb_d_linsolve_mod.f90
@@ -54,6 +58,16 @@ set(PSB_linsolve_source_files
   psb_c_linsolve_conv_mod.f90
   psb_d_linsolve_conv_mod.f90
   psb_s_linsolve_conv_mod.f90
+  psb_eigsolve_mod.f90
+  psb_pMPK_mod.f90
+  impl/psb_s_pMPK.f90
+  impl/psb_d_pMPK.f90
+  impl/psb_c_pMPK.f90
+  impl/psb_z_pMPK.f90
+  impl/psb_s_powermethod.f90
+  impl/psb_d_powermethod.f90
+  impl/psb_c_powermethod.f90
+  impl/psb_z_powermethod.f90
   )
 foreach(file IN LISTS PSB_linsolve_source_files)
   list(APPEND linsolve_source_files ${CMAKE_CURRENT_LIST_DIR}/${file})

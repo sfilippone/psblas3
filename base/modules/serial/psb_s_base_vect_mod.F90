@@ -41,9 +41,8 @@
 !  runtime switching as per the STATE design pattern, similar to the
 !  sparse matrix types.
 !
-!
-module psb_s_base_vect_mod
 
+module psb_s_base_vect_mod
   use psb_const_mod
   use psb_error_mod
   use psb_realloc_mod
@@ -60,11 +59,12 @@ module psb_s_base_vect_mod
   !!  runtime switching as per the STATE design pattern, similar to the
   !!  sparse matrix types.
   !!
+
   type psb_s_base_vect_type
     !> Values.
-    real(psb_spk_), allocatable :: v(:)
-    real(psb_spk_), allocatable :: combuf(:)
-    integer(psb_mpk_), allocatable :: comid(:,:)
+    real(psb_spk_), allocatable     :: v(:)
+    real(psb_spk_), allocatable     :: combuf(:)
+    integer(psb_mpk_), allocatable  :: comid(:, :)
     !> vector bldstate:
     !!    null:   pristine;
     !!    build:  it's being filled with entries;
@@ -73,10 +73,11 @@ module psb_s_base_vect_mod
     !!            in already existing entries.
     !!    The transitions among the states are detailed in
     !!            psb_T_vect_mod.
-    integer(psb_ipk_), private :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private :: ncfs     = 0
-    integer(psb_ipk_), allocatable :: iv(:)
+    integer(psb_ipk_), private      :: bldstate = psb_vect_null_
+    integer(psb_ipk_), private      :: dupl     = psb_dupl_null_
+    integer(psb_ipk_), private      :: ncfs     = 0
+    integer(psb_ipk_), allocatable  :: iv(:)
+
   contains
     !
     !  Constructors/allocators
@@ -87,6 +88,7 @@ module psb_s_base_vect_mod
     generic, public    :: bld      => bld_x, bld_mn, bld_en
     procedure, pass(x) :: all      => s_base_all
     procedure, pass(x) :: mold     => s_base_mold
+    
     !
     ! Insert/set. Assembly and free.
     ! Assembly does almost nothing here, but is important
@@ -116,6 +118,7 @@ module psb_s_base_vect_mod
     procedure, pass(x) :: is_upd    => s_base_is_upd
     procedure, pass(x) :: is_asb    => s_base_is_asb
     procedure, pass(x) :: base_cpy  => s_base_cpy
+    
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -148,6 +151,7 @@ module psb_s_base_vect_mod
     procedure, pass(x) :: get_nrows => s_base_get_nrows
     procedure, pass(x) :: sizeof    => s_base_sizeof
     procedure, nopass  :: get_fmt   => s_base_get_fmt
+    
     !
     ! Set/get data from/to an external array; also
     ! overload assignment.
@@ -158,6 +162,7 @@ module psb_s_base_vect_mod
     generic, public    :: set      => set_vect, set_scal
     procedure, pass(x) :: get_entry=> s_base_get_entry
     procedure, pass(x) :: set_entry=> s_base_set_entry
+
     !
     ! Gather/scatter. These are needed for MPI interfacing.
     ! May have to be reworked.
@@ -171,19 +176,18 @@ module psb_s_base_vect_mod
     procedure, pass(y) :: sctb_x   => s_base_sctb_x
     procedure, pass(y) :: sctb_buf => s_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+
     !
     ! Halo exchange directly on a device buffer (CUDA-aware MPI)
     !
-    procedure, pass(x) :: dev_comm      => s_base_dev_comm
-    procedure, pass(x) :: comm_buf_ptr  => s_base_comm_buf_ptr
-    procedure, pass(x) :: comm_buf_copy => s_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => s_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => s_base_dev_comm_end
+    procedure, pass(x) :: dev_comm         => s_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr     => s_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy    => s_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin   => s_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end     => s_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => s_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => s_base_check_addr
-
-
 
     !
     ! Dot product and AXPBY
@@ -216,20 +220,20 @@ module psb_s_base_vect_mod
     ! Vector-Vector operations
     !
     procedure, pass(y) :: div_v         => s_base_div_v
-!!$    procedure, pass(y) :: div_a         => s_base_div_a
+    !!$ procedure, pass(y) :: div_a         => s_base_div_a
     procedure, pass(y) :: div_v_check   => s_base_div_v_check
-    procedure, pass(z) :: div_v2         => s_base_div_v2
-    procedure, pass(z) :: div_v2_check   => s_base_div_v2_check
+    procedure, pass(z) :: div_v2        => s_base_div_v2
+    procedure, pass(z) :: div_v2_check  => s_base_div_v2_check
     procedure, pass(z) :: div_a2        => s_base_div_a2
     procedure, pass(z) :: div_a2_check  => s_base_div_a2_check
-!!$    generic, public    :: div           => div_v, div_v2, div_v_check, div_a, 
-    generic, public    :: div           => div_v, div_v2, div_v_check,  &
+    generic, public    :: div           => div_v, div_v2, div_v_check, &
                                             div_v2_check, div_a2, div_a2_check
     procedure, pass(y) :: inv_v    => s_base_inv_v
     procedure, pass(y) :: inv_v_check => s_base_inv_v_check
     procedure, pass(y) :: inv_a2   => s_base_inv_a2
     procedure, pass(y) :: inv_a2_check => s_base_inv_a2_check
     generic, public    :: inv      => inv_v, inv_v_check, inv_a2, inv_a2_check
+    
     !
     ! Scaling and norms
     !
@@ -246,13 +250,14 @@ module psb_s_base_vect_mod
     !
     procedure, pass(z) :: acmp_a2   => s_base_acmp_a2
     procedure, pass(z) :: acmp_v2   => s_base_acmp_v2
-    generic, public    :: acmp      => acmp_a2,acmp_v2
+    generic, public    :: acmp      => acmp_a2, acmp_v2
+
     !
     ! Add constant value to all entry of a vector
     !
     procedure, pass(z) :: addconst_a2   => s_base_addconst_a2
     procedure, pass(z) :: addconst_v2   => s_base_addconst_v2
-    generic, public    :: addconst      => addconst_a2,addconst_v2
+    generic, public    :: addconst      => addconst_a2, addconst_v2
 
     procedure, pass(x) :: minreal    => s_base_min
     procedure, pass(m) :: mask_v => s_base_mask_v
@@ -261,11 +266,11 @@ module psb_s_base_vect_mod
     procedure, pass(x) :: minquotient_v  => s_base_minquotient_v
     procedure, pass(x) :: minquotient_a2 => s_base_minquotient_a2
     generic, public    :: minquotient    => minquotient_v, minquotient_a2
-
   end type psb_s_base_vect_type
 
   public  :: psb_s_base_vect
   private :: constructor, size_const
+
   interface psb_s_base_vect
     module procedure constructor, size_const
   end interface psb_s_base_vect
@@ -276,12 +281,12 @@ module psb_s_base_vect_mod
 
   !> Function  constructor:
   !! \brief     Constructor from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
   interface
     module function constructor(x) result(this)
       real(psb_spk_)   :: x(:)
-      type(psb_s_base_vect_type) :: this
+      type(psb_s_base_vect_type)  :: this
       integer(psb_ipk_) :: info
 
     end function constructor
@@ -290,7 +295,7 @@ module psb_s_base_vect_mod
 
   !> Function  constructor:
   !! \brief     Constructor from size
-  !!  \param    n   Size of vector to be built.
+  !! \param    n   Size of vector to be built.
   !!
   interface
     module function size_const(n) result(this)
@@ -302,20 +307,19 @@ module psb_s_base_vect_mod
   end interface
 
   !
-
   ! Build from a sample
   !
 
   !> Function  bld_x:
   !! \memberof  psb_s_base_vect_type
   !! \brief     Build method from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
   interface
-    module subroutine s_base_bld_x(x,this,scratch)
-      real(psb_spk_), intent(in) :: this(:)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      logical, intent(in), optional        :: scratch
+    module subroutine s_base_bld_x(x, this, scratch)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_), intent(in)                  :: this(:)
+      logical, intent(in), optional :: scratch
     end subroutine s_base_bld_x
   end interface
 
@@ -326,26 +330,26 @@ module psb_s_base_vect_mod
   !> Function  bld_mn:
   !! \memberof  psb_s_base_vect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
   interface
-    module subroutine s_base_bld_mn(x,n,scratch)
-      integer(psb_mpk_), intent(in) :: n
-      class(psb_s_base_vect_type), intent(inout) :: x
-      logical, intent(in), optional        :: scratch
+    module subroutine s_base_bld_mn(x, n, scratch)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_mpk_), intent(in)               :: n
+      logical, intent(in), optional :: scratch
     end subroutine s_base_bld_mn
   end interface
 
   !> Function  bld_en:
   !! \memberof  psb_s_base_vect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
   interface
-    module subroutine s_base_bld_en(x,n,scratch)
-      integer(psb_epk_), intent(in) :: n
-      class(psb_s_base_vect_type), intent(inout) :: x
-      logical, intent(in), optional        :: scratch
+    module subroutine s_base_bld_en(x, n, scratch)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_epk_), intent(in)               :: n
+      logical, intent(in), optional :: scratch
     end subroutine s_base_bld_en
   end interface
 
@@ -353,36 +357,36 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief     Build method with size (uninitialized data) and
   !!            allocation return code.
-  !!  \param    n    size to be allocated.
-  !!  \param info  return code
+  !! \param    n    size to be allocated.
+  !! \param info  return code
   !!
   interface
     module subroutine s_base_all(n, x, info)
-      integer(psb_ipk_), intent(in)               :: n
-      class(psb_s_base_vect_type), intent(out)    :: x
-      integer(psb_ipk_), intent(out)              :: info
+      integer(psb_ipk_), intent(in)             :: n
+      class(psb_s_base_vect_type), intent(out)  :: x
+      integer(psb_ipk_), intent(out)            :: info
     end subroutine s_base_all
   end interface
 
   !> Function  base_mold:
   !! \memberof  psb_s_base_vect_type
   !! \brief     Mold method: return a variable with the same dynamic type
-  !!  \param    y returned variable
-  !!  \param info  return code
+  !! \param    y returned variable
+  !! \param info  return code
   !!
   interface
     module subroutine s_base_mold(x, y, info)
-      class(psb_s_base_vect_type), intent(in)   :: x
+      class(psb_s_base_vect_type), intent(in)               :: x
       class(psb_s_base_vect_type), intent(out), allocatable :: y
-      integer(psb_ipk_), intent(out)              :: info
+      integer(psb_ipk_), intent(out)                        :: info
     end subroutine s_base_mold
   end interface
 
   interface
-    module subroutine s_base_reinit(x, info,clear)
-      class(psb_s_base_vect_type), intent(inout)    :: x
+    module subroutine s_base_reinit(x, info, clear)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in), optional               :: clear
+      logical, intent(in), optional :: clear
     end subroutine s_base_reinit
   end interface
   
@@ -393,42 +397,39 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Insert coefficients.
   !!
-  !!
-  !!         Given  a list of N pairs
-  !!           (IRL(i),VAL(i))
+  !!         Given a list of N pairs
+  !!           (IRL(i), VAL(i))
   !!         record a new coefficient in X such that
   !!            X(IRL(1:N)) = VAL(1:N).
   !!
   !!         - the update operation will perform either
   !!               X(IRL(1:n)) = VAL(1:N)
   !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n))+VAL(1:N)
+  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
   !!           according to the value of DUPLICATE.
   !!
-  !!
-  !!  \param n     number of pairs in input
-  !!  \param irl(:)  the input row indices
-  !!  \param val(:)  the input coefficients
-  !!  \param dupl    how to treat duplicate entries
-  !!  \param info  return code
+  !! \param n     number of pairs in input
+  !! \param irl(:)  the input row indices
+  !! \param val(:)  the input coefficients
+  !! \param dupl    how to treat duplicate entries
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_ins_a(n,irl,val,dupl,x,maxr,info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
+    module subroutine s_base_ins_a(n, irl, val, dupl, x, maxr, info)
       integer(psb_ipk_), intent(in)               :: n, dupl, maxr
       integer(psb_ipk_), intent(in)               :: irl(:)
-      real(psb_spk_), intent(in)        :: val(:)
+      real(psb_spk_), intent(in)                  :: val(:)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_ins_a
   end interface
 
   interface
-    module subroutine s_base_ins_v(n,irl,val,dupl,x,maxr,info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
+    module subroutine s_base_ins_v(n, irl, val, dupl, x, maxr, info)
       integer(psb_ipk_), intent(in)               :: n, dupl, maxr
       class(psb_i_base_vect_type), intent(inout)  :: irl
-      class(psb_s_base_vect_type), intent(inout)  :: val
+      class(psb_s_base_vect_type), intent(inout)  :: val, x
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_ins_v
   end interface
@@ -441,7 +442,7 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_zero(x)
-      class(psb_s_base_vect_type), intent(inout)    :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_zero
   end interface
 
@@ -455,16 +456,16 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
   interface
     module subroutine s_base_asb_m(n, x, info, scratch)
       integer(psb_mpk_), intent(in)              :: n
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)             :: info
-      logical, intent(in), optional        :: scratch
+      logical, intent(in), optional :: scratch
     end subroutine s_base_asb_m
   end interface
 
@@ -477,16 +478,16 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
   interface
     module subroutine s_base_asb_e(n, x, info, scratch)
-      integer(psb_epk_), intent(in)              :: n
-      class(psb_s_base_vect_type), intent(inout) :: x
+    integer(psb_epk_), intent(in)              :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)             :: info
-      logical, intent(in), optional        :: scratch
+      logical, intent(in), optional :: scratch
     end subroutine s_base_asb_e
   end interface
 
@@ -495,7 +496,7 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Free vector
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
   interface
@@ -510,12 +511,12 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Free aux buffer
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_free_buffer(x,info)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_free_buffer(x, info)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)             :: info
     end subroutine s_base_free_buffer
   end interface
@@ -524,16 +525,16 @@ module psb_s_base_vect_mod
   !> Function  base_maybe_free_buffer:
   !! \memberof  psb_s_base_vect_type
   !! \brief Conditionally Free aux buffer.
-  !!        In some derived classes, e.g. GPU,
+  !!        In some derived classes, e.g. GPU, 
   !!        does not really frees to avoid  runtime
   !!        costs
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_maybe_free_buffer(x,info)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_maybe_free_buffer(x, info)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)             :: info
     end subroutine s_base_maybe_free_buffer
   end interface
@@ -543,18 +544,18 @@ module psb_s_base_vect_mod
   !! \memberof  psb_s_base_vect_type
   !! \brief Free aux MPI communication id buffer
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_free_comid(x,info)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_free_comid(x, info)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(out)             :: info
     end subroutine s_base_free_comid
   end interface
   
   interface
-    module   function s_base_get_ncfs(x) result(res)
+    module function s_base_get_ncfs(x) result(res)
       class(psb_s_base_vect_type), intent(in) :: x
       integer(psb_ipk_) :: res
     end function s_base_get_ncfs
@@ -603,47 +604,47 @@ module psb_s_base_vect_mod
   end interface
 
   interface
-    module subroutine  s_base_set_ncfs(n,x)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
+    module subroutine s_base_set_ncfs(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_ncfs
   end interface
 
   interface
-    module subroutine  s_base_set_dupl(n,x)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
+    module subroutine s_base_set_dupl(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_dupl
   end interface
 
   interface
-    module subroutine  s_base_set_state(n,x)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
+    module subroutine s_base_set_state(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_state
   end interface
 
   interface
-    module subroutine  s_base_set_null(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_set_null(x)
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_null
   end interface
 
   interface
-    module subroutine  s_base_set_bld(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_set_bld(x)
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_bld
   end interface
 
   interface
-    module subroutine  s_base_set_upd(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_set_upd(x)
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_upd
   end interface
 
   interface
-    module subroutine  s_base_set_asb(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+    module subroutine s_base_set_asb(x)
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_asb
   end interface
 
@@ -659,7 +660,7 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_sync(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_sync
   end interface
 
@@ -671,7 +672,7 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_set_host(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_host
   end interface
 
@@ -683,7 +684,7 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_set_dev(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_dev
   end interface
 
@@ -695,7 +696,7 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_set_sync(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_set_sync
   end interface
 
@@ -706,9 +707,9 @@ module psb_s_base_vect_mod
   !!
   !
   interface
-    module   function s_base_is_dev(x) result(res)
+    module function s_base_is_dev(x) result(res)
       class(psb_s_base_vect_type), intent(in) :: x
-      logical  :: res
+      logical :: res
     end function s_base_is_dev
   end interface
 
@@ -721,7 +722,7 @@ module psb_s_base_vect_mod
   interface
     module function s_base_is_host(x) result(res)
       class(psb_s_base_vect_type), intent(in) :: x
-      logical  :: res
+      logical :: res
     end function s_base_is_host
   end interface
 
@@ -734,14 +735,14 @@ module psb_s_base_vect_mod
   interface
     module function s_base_is_sync(x) result(res)
       class(psb_s_base_vect_type), intent(in) :: x
-      logical  :: res
+      logical :: res
     end function s_base_is_sync
   end interface
 
   !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
+  !! \memberof  psb_s_base_vect_type
   !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
+  !! \param    y returned variable
   !!
   interface
     module subroutine s_base_cpy(x, y)
@@ -760,7 +761,7 @@ module psb_s_base_vect_mod
   !!
   !
   interface
-    module   function s_base_get_nrows(x) result(res)
+    module function s_base_get_nrows(x) result(res)
       class(psb_s_base_vect_type), intent(in) :: x
       integer(psb_ipk_) :: res
     end function s_base_get_nrows
@@ -800,11 +801,10 @@ module psb_s_base_vect_mod
   !!
   !
   interface
-    module function  s_base_get_vect(x,n) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      real(psb_spk_), allocatable                 :: res(:)
-      integer(psb_ipk_) :: info
+    module function s_base_get_vect(x, n) result(res)
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), optional :: n
+      real(psb_spk_), allocatable :: res(:)
     end function s_base_get_vect
   end interface
 
@@ -818,9 +818,9 @@ module psb_s_base_vect_mod
   !! \param val   The value to set
   !!
   interface
-    module subroutine s_base_set_scal(x,val,first,last)
+    module subroutine s_base_set_scal(x, val, first, last)
       class(psb_s_base_vect_type), intent(inout)  :: x
-      real(psb_spk_), intent(in) :: val
+      real(psb_spk_), intent(in)                  :: val
       integer(psb_ipk_), optional :: first, last
     end subroutine s_base_set_scal
   end interface
@@ -832,16 +832,16 @@ module psb_s_base_vect_mod
   !! \param val(:)  The vector to be copied in
   !!
   interface
-    module subroutine s_base_set_vect(x,val,first,last)
+    module subroutine s_base_set_vect(x, val, first, last)
       class(psb_s_base_vect_type), intent(inout)  :: x
-      real(psb_spk_), intent(in) :: val(:)
+      real(psb_spk_), intent(in)                  :: val(:)
       integer(psb_ipk_), optional :: first, last
     end subroutine s_base_set_vect
   end interface
 
   interface
     module subroutine s_base_check_addr(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_check_addr
   end interface
 
@@ -857,14 +857,14 @@ module psb_s_base_vect_mod
   !
   interface
     module function s_base_get_entry(x, index) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)             :: index
-      real(psb_spk_)                           :: res
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: index
+      real(psb_spk_)  :: res
     end function s_base_get_entry
   end interface
   
   interface
-    module subroutine  s_base_set_entry(x, index, val)
+    module subroutine s_base_set_entry(x, index, val)
       class(psb_s_base_vect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in)             :: index
       real(psb_spk_)                           :: val
@@ -886,9 +886,8 @@ module psb_s_base_vect_mod
   end interface
 
   interface
-    module subroutine s_base_absval2(x,y)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      class(psb_s_base_vect_type), intent(inout) :: y
+    module subroutine s_base_absval2(x, y)
+      class(psb_s_base_vect_type), intent(inout) :: x, y
     end subroutine s_base_absval2
   end interface
 
@@ -903,22 +902,23 @@ module psb_s_base_vect_mod
   !! \param y    The other (base_vect) to be multiplied by
   !!
   interface
-    module   function s_base_dot_v(n,x,y) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x, y
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_)                :: res
+    module function s_base_dot_v(n, x, y) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
+      real(psb_spk_)  :: res
     end function s_base_dot_v
   end interface
+  
   !
   !> Function  base_dot3v: local dot products of two or three vectors with X
   !! (res(k) = yk.x, conjugated yk in the complex case), see the implementation.
   !!
   interface
-    module subroutine s_base_dot3v(n,x,y1,y2,res,y3)
-      class(psb_s_base_vect_type), intent(inout) :: x, y1, y2
+    module subroutine s_base_dot3v(n, x, y1, y2, res, y3)
       integer(psb_ipk_), intent(in)              :: n
+      class(psb_s_base_vect_type), intent(inout) :: x, y1, y2
       real(psb_spk_), intent(out)                :: res(:)
-      class(psb_s_base_vect_type), intent(inout), optional :: y3
+      class(psb_s_base_vect_type), intent(inout), optional  :: y3
     end subroutine s_base_dot3v
   end interface
   
@@ -933,11 +933,11 @@ module psb_s_base_vect_mod
   !! \param y(:) The array to be multiplied by
   !!
   interface
-    module function s_base_dot_a(n,x,y) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      real(psb_spk_), intent(in)    :: y(:)
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_)                :: res
+    module function s_base_dot_a(n, x, y) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_), intent(in)                  :: y(:)
+      real(psb_spk_) :: res
     end function s_base_dot_a
   end interface
 
@@ -956,18 +956,16 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_axpby_v(m,alpha, x, beta, y, info)
+    module subroutine s_base_axpby_v(m, alpha, x, beta, y, info)
       integer(psb_ipk_), intent(in)               :: m
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      real(psb_spk_), intent (in)       :: alpha, beta
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_axpby_v
   end interface
 
   !
   ! AXPBY is invoked via Z, hence the structure below.
-  !
   !
   !
   !> Function  base_axpby_v2
@@ -982,12 +980,10 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_axpby_v2(m,alpha, x, beta, y, z, info)
+    module subroutine s_base_axpby_v2(m, alpha, x, beta, y, z, info)
       integer(psb_ipk_), intent(in)               :: m
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
-      real(psb_spk_), intent (in)       :: alpha, beta
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_axpby_v2
   end interface
@@ -1006,13 +1002,13 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_axpby_a(m,alpha, x, beta, y, info)
-      integer(psb_ipk_), intent(in)               :: m
-      real(psb_spk_), intent(in)        :: x(:)
+    module subroutine s_base_axpby_a(m, alpha, x, beta, y, info)
+    integer(psb_ipk_), intent(in)               :: m
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      real(psb_spk_), intent(in)                  :: x(:)
       class(psb_s_base_vect_type), intent(inout)  :: y
-      real(psb_spk_), intent (in)       :: alpha, beta
       integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_axpby_a
+      end subroutine s_base_axpby_a
   end interface
 
   !
@@ -1030,13 +1026,12 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_axpby_a2(m,alpha, x, beta, y, z, info)
-      integer(psb_ipk_), intent(in)                :: m
-      real(psb_spk_), intent(in)                  :: x(:)
-      real(psb_spk_), intent(in)                  :: y(:)
-      class(psb_s_base_vect_type), intent(inout) :: z
-      real(psb_spk_), intent (in)                 :: alpha, beta
-      integer(psb_ipk_), intent(out)               :: info
+    module subroutine s_base_axpby_a2(m, alpha, x, beta, y, z, info)
+      integer(psb_ipk_), intent(in)               :: m
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      real(psb_spk_), intent(in)                  :: x(:), y(:)
+      class(psb_s_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_axpby_a2
   end interface
 
@@ -1058,24 +1053,19 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_upd_xyz(m,alpha, beta, gamma,delta,x, y, z, info)
+    module subroutine s_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
       integer(psb_ipk_), intent(in)               :: m
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
-      real(psb_spk_), intent (in)       :: alpha, beta, gamma, delta
+      real(psb_spk_), intent(in)                  :: alpha, beta, gamma, delta
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_upd_xyz
   end interface
 
   interface
-    module subroutine s_base_xyzw(m,a,b,c,d,e,f,x, y, z, w,info)
+    module subroutine s_base_xyzw(m, a, b, c, d, e, f, x, y, z, w, info)
       integer(psb_ipk_), intent(in)               :: m
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
-      class(psb_s_base_vect_type), intent(inout)  :: w
-      real(psb_spk_), intent (in)                :: a,b,c,d,e,f
+      real(psb_spk_), intent(in)                  :: a, b, c, d, e, f
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z, w
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_xyzw
   end interface
@@ -1097,8 +1087,7 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_mlt_v(x, y, info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mlt_v
   end interface
@@ -1112,7 +1101,7 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_mlt_a(x, y, info)
-      real(psb_spk_), intent(in)        :: x(:)
+      real(psb_spk_), intent(in)                  :: x(:)
       class(psb_s_base_vect_type), intent(inout)  :: y
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mlt_a
@@ -1130,10 +1119,9 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_mlt_a_2(alpha,x,y,beta,z,info)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      real(psb_spk_), intent(in)        :: y(:)
-      real(psb_spk_), intent(in)        :: x(:)
+    module subroutine s_base_mlt_a_2(alpha, x, y, beta, z, info)
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      real(psb_spk_), intent(in)                  :: x(:), y(:)
       class(psb_s_base_vect_type), intent(inout)  :: z
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mlt_a_2
@@ -1143,7 +1131,7 @@ module psb_s_base_vect_mod
   !> Function  base_mlt_v_2
   !! \memberof  psb_s_base_vect_type
   !! \brief AXPBY-like Vector entry-by-entry multiply  by class(base_vect)
-  !!        z=beta*z+alpha*x*y
+  !!        z = beta*z + alpha*x*y
   !! \param alpha
   !! \param beta
   !! \param x  The class(base_vect) to be multiplied b
@@ -1151,35 +1139,32 @@ module psb_s_base_vect_mod
   !! \param info   return code
   !!
   interface
-    module subroutine s_base_mlt_v_2(alpha,x,y,beta,z,info,conjgx,conjgy)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
+    module subroutine s_base_mlt_v_2(alpha, x, y, beta, z, info, conjgx, conjgy)
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z
       integer(psb_ipk_), intent(out)              :: info
-      character(len=1), intent(in), optional     :: conjgx, conjgy
+      character(len=1), intent(in), optional  :: conjgx, conjgy
     end subroutine s_base_mlt_v_2
   end interface
   
   interface
-    module subroutine s_base_mlt_av(alpha,x,y,beta,z,info)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      real(psb_spk_), intent(in)        :: x(:)
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
+    module subroutine s_base_mlt_av(alpha, x, y, beta, z, info)
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      real(psb_spk_), intent(in)                  :: x(:)
+      class(psb_s_base_vect_type), intent(inout)  :: y, z
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mlt_av
   end interface
 
   interface
-    module subroutine s_base_mlt_va(alpha,x,y,beta,z,info)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      real(psb_spk_), intent(in)        :: y(:)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: z
+    module subroutine s_base_mlt_va(alpha, x, y, beta, z, info)
+      real(psb_spk_), intent(in)                  :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)  :: x, z
+      real(psb_spk_), intent(in)                  :: y(:)
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mlt_va
   end interface
+
   !
   !> Function  base_div_v
   !! \memberof  psb_s_base_vect_type
@@ -1189,11 +1174,11 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_v(x, y, info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_div_v
   end interface
+  
   !
   !> Function  base_div_v2
   !! \memberof  psb_s_base_vect_type
@@ -1203,12 +1188,11 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_v2(x, y, z, info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_div_v2
   end interface
+  
   !
   !> Function  base_div_v_check
   !! \memberof  psb_s_base_vect_type
@@ -1218,12 +1202,12 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_v_check(x, y, info, flag)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in) :: flag
+      logical, intent(in)                         :: flag
     end subroutine s_base_div_v_check
   end interface
+  
   !
   !> Function  base_div_v2_check
   !! \memberof  psb_s_base_vect_type
@@ -1233,13 +1217,12 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_v2_check(x, y, z, info, flag)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      class(psb_s_base_vect_type), intent(inout)  :: z
+      class(psb_s_base_vect_type), intent(inout)  :: x, y, z
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in) :: flag
+      logical, intent(in)                         :: flag
     end subroutine s_base_div_v2_check
   end interface
+  
   !
   !> Function  base_div_a2
   !! \memberof  psb_s_base_vect_type
@@ -1249,12 +1232,13 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_a2(x, y, z, info)
+      real(psb_spk_), intent(in)                  :: x(:)
+      real(psb_spk_), intent(in)                  :: y(:)
       class(psb_s_base_vect_type), intent(inout)  :: z
-      real(psb_spk_), intent(in) :: x(:)
-      real(psb_spk_), intent(in)    :: y(:)
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_div_a2
   end interface
+  
   !
   !> Function  base_div_a2_check
   !! \memberof  psb_s_base_vect_type
@@ -1265,13 +1249,13 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_div_a2_check(x, y, z, info, flag)
+      real(psb_spk_), intent(in)                  :: x(:), y(:)
       class(psb_s_base_vect_type), intent(inout)  :: z
-      real(psb_spk_), intent(in) :: x(:)
-      real(psb_spk_), intent(in)    :: y(:)
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in)              :: flag
+      logical, intent(in)                         :: flag
     end subroutine s_base_div_a2_check
   end interface
+  
   !
   !> Function  base_inv_v
   !! \memberof  psb_s_base_vect_type
@@ -1281,11 +1265,11 @@ module psb_s_base_vect_mod
   !! \param info return code
   interface
     module subroutine s_base_inv_v(x, y, info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_inv_v
   end interface
+  
   !
   !> Function  base_inv_v_check
   !! \memberof  psb_s_base_vect_type
@@ -1296,27 +1280,28 @@ module psb_s_base_vect_mod
   !! \param flag if true does the check, otherwise call base_inv_v
   interface
     module subroutine s_base_inv_v_check(x, y, info, flag)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in) :: flag
+      logical, intent(in)                         :: flag
     end subroutine s_base_inv_v_check
   end interface
+  
   !
   !> Function  base_inv_a2
   !! \memberof  psb_s_base_vect_type
-  !! \brief Compute the entry-by-entry inverse of x and put it in y,
+  !! \brief Compute the entry-by-entry inverse of x and put it in y, 
   !! \param x(:) The array to be inverted
   !! \param y The vector containing the inverted vector
   !! \param info return code
   !
   interface
     module subroutine s_base_inv_a2(x, y, info)
+      real(psb_spk_), intent(in)                  :: x(:)
       class(psb_s_base_vect_type), intent(inout)  :: y
-      real(psb_spk_), intent(in) :: x(:)
       integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_inv_a2
   end interface
+  
   !
   !> Function  base_inv_a2_check
   !! \memberof  psb_s_base_vect_type
@@ -1328,10 +1313,10 @@ module psb_s_base_vect_mod
   !
   interface
     module subroutine s_base_inv_a2_check(x, y, info, flag)
+      real(psb_spk_), intent(inout)               :: x(:)
       class(psb_s_base_vect_type), intent(inout)  :: y
-      real(psb_spk_), intent(inout) :: x(:)
       integer(psb_ipk_), intent(out)              :: info
-      logical, intent(in)              :: flag
+      logical, intent(in)                         :: flag
     end subroutine s_base_inv_a2_check
   end interface
 
@@ -1345,14 +1330,14 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module subroutine s_base_acmp_a2(x,c,z,info)
-      real(psb_spk_), intent(in)             :: c
-      real(psb_spk_), intent(inout)           :: x(:)
+    module subroutine s_base_acmp_a2(x, c, z, info)
+      real(psb_spk_), intent(inout)               :: x(:)
+      real(psb_spk_), intent(in)                  :: c
       class(psb_s_base_vect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)           :: info
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_acmp_a2
   end interface
-  !
+  
   !> Function  base_cmp_v2
   !! \memberof  psb_s_base_vect_type
   !! \brief Compare entry-by-entry the vector x with the scalar c
@@ -1362,13 +1347,13 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module subroutine s_base_acmp_v2(x,c,z,info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
+    module subroutine s_base_acmp_v2(x, c, z, info)
+      class(psb_s_base_vect_type), intent(inout)  :: x, z
       real(psb_spk_), intent(in)                  :: c
-      class(psb_s_base_vect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)           :: info
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_acmp_v2
   end interface
+
   !
   ! Simple scaling
   !
@@ -1379,8 +1364,8 @@ module psb_s_base_vect_mod
   !!
   interface
     module subroutine s_base_scal(alpha, x)
+      real(psb_spk_), intent(in)                  :: alpha
       class(psb_s_base_vect_type), intent(inout)  :: x
-      real(psb_spk_), intent (in)       :: alpha
     end subroutine s_base_scal
   end interface
   
@@ -1392,10 +1377,10 @@ module psb_s_base_vect_mod
   !! \brief 2-norm |x(1:n)|_2
   !! \param n  how many entries to consider
   interface
-    module   function s_base_nrm2(n,x) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_)                :: res
+    module function s_base_nrm2(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_)  :: res
     end function s_base_nrm2
   end interface
 
@@ -1405,10 +1390,10 @@ module psb_s_base_vect_mod
   !! \brief infinity-norm |x(1:n)|_\infty
   !! \param n  how many entries to consider
   interface
-    module function s_base_amax(n,x) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_)                :: res
+    module function s_base_amax(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_)  :: res
     end function s_base_amax
   end interface
 
@@ -1418,9 +1403,9 @@ module psb_s_base_vect_mod
   !! \brief min x(1:n)
   !! \param n  how many entries to consider
   interface 
-    module function s_base_min(n,x) result(res)
+    module function s_base_min(n, x) result(res)
       implicit none
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(in)           :: n
       real(psb_spk_)                :: res
     end function s_base_min
@@ -1436,10 +1421,9 @@ module psb_s_base_vect_mod
   !!
   interface
     module function s_base_minquotient_v(x, y, info) result(z)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: y
-      real(psb_spk_)                              :: z
-      integer(psb_ipk_), intent(out)                :: info
+      class(psb_s_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+      real(psb_spk_)  :: z
     end function s_base_minquotient_v
   end interface
 
@@ -1453,10 +1437,10 @@ module psb_s_base_vect_mod
   !!
   interface
     module function s_base_minquotient_a2(x, y, info) result(z)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      real(psb_spk_), intent(in)                 :: y(:)
-      real(psb_spk_)                             :: z
-      integer(psb_ipk_), intent(out)               :: info
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_), intent(in)                  :: y(:)
+      integer(psb_ipk_), intent(out)              :: info
+      real(psb_spk_)  :: z
     end function s_base_minquotient_a2
   end interface
 
@@ -1467,10 +1451,10 @@ module psb_s_base_vect_mod
   !! \brief 1-norm |x(1:n)|_1
   !! \param n  how many entries to consider
   interface
-    module   function s_base_asum(n,x) result(res)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_)                :: res
+    module function s_base_asum(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      real(psb_spk_)  :: res
     end function s_base_asum
   end interface
 
@@ -1488,14 +1472,14 @@ module psb_s_base_vect_mod
   !! \param alpha
   !! \param beta
   interface
-    module subroutine s_base_gthab(n,idx,alpha,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) :: alpha, beta, y(:)
+    module subroutine s_base_gthab(n, idx, alpha, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      real(psb_spk_)              :: alpha, beta, y(:)
       class(psb_s_base_vect_type) :: x
     end subroutine s_base_gthab
   end interface
-  !
+  
   ! shortcut alpha=1 beta=0
   !
   !> Function  base_gthzv
@@ -1505,12 +1489,12 @@ module psb_s_base_vect_mod
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   interface
-    module subroutine s_base_gthzv_x(i,n,idx,x,y)
-      integer(psb_ipk_) :: i
-      integer(psb_mpk_) :: n
+    module subroutine s_base_gthzv_x(i, n, idx, x, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
-      real(psb_spk_) ::  y(:)
       class(psb_s_base_vect_type) :: x
+      real(psb_spk_)              :: y(:)
     end subroutine s_base_gthzv_x
   end interface
 
@@ -1518,9 +1502,9 @@ module psb_s_base_vect_mod
   ! New comm internals impl.
   !
   interface
-    module subroutine s_base_gthzbuf(i,n,idx,x)
-      integer(psb_ipk_) :: i
-      integer(psb_mpk_) :: n
+    module subroutine s_base_gthzbuf(i, n, idx, x)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
       class(psb_s_base_vect_type) :: x
     end subroutine s_base_gthzbuf
@@ -1537,24 +1521,24 @@ module psb_s_base_vect_mod
   end interface
 
   interface
-    module   function s_base_use_buffer() result(res)
+    module function s_base_use_buffer() result(res)
       logical :: res
     end function s_base_use_buffer
   end interface
   
   interface
-    module subroutine s_base_new_buffer(n,x,info)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)              :: n
-      integer(psb_ipk_), intent(out)             :: info
+    module subroutine s_base_new_buffer(n, x, info)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_new_buffer
   end interface
 
   interface
-    module subroutine s_base_new_comid(n,x,info)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)              :: n
-      integer(psb_ipk_), intent(out)             :: info
+    module subroutine s_base_new_comid(n, x, info)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_new_comid
   end interface
 
@@ -1568,11 +1552,11 @@ module psb_s_base_vect_mod
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   interface
-    module subroutine s_base_gthzv(n,idx,x,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) ::  y(:)
+    module subroutine s_base_gthzv(n, idx, x, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
       class(psb_s_base_vect_type) :: x
+      real(psb_spk_)              :: y(:)
     end subroutine s_base_gthzv
   end interface
 
@@ -1584,40 +1568,40 @@ module psb_s_base_vect_mod
   !> Function  base_sctb
   !! \memberof  psb_s_base_vect_type
   !! \brief scatter into a class(base_vect)
-  !!    Y(IDX(:)) = beta * Y(IDX(:)) +  X(:)
+  !!    Y(IDX(:)) = beta * Y(IDX(:)) + X(:)
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   !! \param beta
   !! \param x(:)
   interface
-    module subroutine s_base_sctb(n,idx,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) :: beta, x(:)
+    module subroutine s_base_sctb(n, idx, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      real(psb_spk_)              :: x(:), beta
       class(psb_s_base_vect_type) :: y
     end subroutine s_base_sctb
   end interface
 
   interface
-    module subroutine s_base_sctb_x(i,n,idx,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i
+    module subroutine s_base_sctb_x(i, n, idx, x, beta, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
-      real(psb_spk_) :: beta, x(:)
+      real(psb_spk_)              :: x(:), beta
       class(psb_s_base_vect_type) :: y
     end subroutine s_base_sctb_x
   end interface
   
   interface
-    module subroutine s_base_sctb_buf(i,n,idx,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i
+    module subroutine s_base_sctb_buf(i, n, idx, beta, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
       class(psb_i_base_vect_type) :: idx
-      real(psb_spk_) :: beta
+      real(psb_spk_)              :: beta
       class(psb_s_base_vect_type) :: y
     end subroutine s_base_sctb_buf
   end interface
-
+  
   !
   ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
   ! (host COMBUF), overridden by the device classes. See the implementation.
@@ -1628,6 +1612,7 @@ module psb_s_base_vect_mod
       logical :: res
     end function s_base_dev_comm
   end interface
+
   interface
     module function s_base_comm_buf_ptr(x) result(res)
       use iso_c_binding, only : c_ptr
@@ -1635,28 +1620,32 @@ module psb_s_base_vect_mod
       type(c_ptr) :: res
     end function s_base_comm_buf_ptr
   end interface
+
   interface
-    module subroutine s_base_comm_buf_copy(x,dst,src,n)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: dst, src, n
+    module subroutine s_base_comm_buf_copy(x, dst, src, n)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: dst, src, n
     end subroutine s_base_comm_buf_copy
   end interface
+
   interface
-    module subroutine s_base_dev_comm_begin(x,n)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
+    module subroutine s_base_dev_comm_begin(x, n)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: n
     end subroutine s_base_dev_comm_begin
   end interface
+
   interface
     module subroutine s_base_dev_comm_end(x)
-      class(psb_s_base_vect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)  :: x
     end subroutine s_base_dev_comm_end
   end interface
+
   interface
-    module subroutine s_base_dev_comm_reserve(x,hidx,wmode,warm)
-      class(psb_s_base_vect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: hidx(:)
-      logical, intent(out) :: wmode, warm
+    module subroutine s_base_dev_comm_reserve(x, hidx, wmode, warm)
+      class(psb_s_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: hidx(:)
+      logical, intent(out)                        :: wmode, warm
     end subroutine s_base_dev_comm_reserve
   end interface
 
@@ -1674,12 +1663,11 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module   subroutine s_base_mask_a(c,x,m,t,info)
-      real(psb_spk_), intent(inout)               :: c(:)
-      real(psb_spk_), intent(inout)               :: x(:)
+    module subroutine s_base_mask_a(c, x, m, t, info)
+      real(psb_spk_), intent(inout)               :: c(:), x(:)
       class(psb_s_base_vect_type), intent(inout)  :: m
-      integer(psb_ipk_), intent(out)                :: info
-      logical, intent(out)                          :: t
+      logical, intent(out)                        :: t
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mask_a
   end interface
   !
@@ -1696,17 +1684,14 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module subroutine s_base_mask_v(c,x,m,t,info)
-      class(psb_s_base_vect_type), intent(inout)  :: c
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_vect_type), intent(inout)  :: m
-      integer(psb_ipk_), intent(out)                :: info
-      logical, intent(out)                          :: t
+    module subroutine s_base_mask_v(c, x, m, t, info)
+      class(psb_s_base_vect_type), intent(inout)  :: c, x, m
+      logical, intent(out)                        :: t
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_mask_v
   end interface
 
 
-  !
   !> Function  _base_addconst_a2
   !! \memberof  psb_s_base_vect_type
   !! \brief Add the constant b to every entry of the array x
@@ -1716,14 +1701,14 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module   subroutine s_base_addconst_a2(x,b,z,info)
+    module subroutine s_base_addconst_a2(x, b, z, info)
+      real(psb_spk_), intent(inout)               :: x(:)
       real(psb_spk_), intent(in)                  :: b
-      real(psb_spk_), intent(inout)                :: x(:)
       class(psb_s_base_vect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)                :: info
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_addconst_a2
   end interface
-  !
+  
   !> Function  _base_addconst_v2
   !! \memberof  psb_s_base_vect_type
   !! \briefAdd the constant b to every entry of the vector x
@@ -1733,18 +1718,15 @@ module psb_s_base_vect_mod
   !! \param info return code
   !
   interface
-    module subroutine s_base_addconst_v2(x,b,z,info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
+    module subroutine s_base_addconst_v2(x, b, z, info)
+      class(psb_s_base_vect_type), intent(inout)  :: x, z
       real(psb_spk_), intent(in)                  :: b
-      class(psb_s_base_vect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)                :: info
+      integer(psb_ipk_), intent(out)              :: info
     end subroutine s_base_addconst_v2
   end interface
 end module psb_s_base_vect_mod
 
-
 module psb_s_base_multivect_mod
-
   use psb_const_mod
   use psb_error_mod
   use psb_realloc_mod
@@ -1765,9 +1747,9 @@ module psb_s_base_multivect_mod
 
   type psb_s_base_multivect_type
     !> Values.
-    real(psb_spk_), allocatable :: v(:,:)
-    real(psb_spk_), allocatable :: combuf(:)
-    integer(psb_mpk_), allocatable :: comid(:,:)
+    real(psb_spk_), allocatable     :: v(:, :)
+    real(psb_spk_), allocatable     :: combuf(:)
+    integer(psb_mpk_), allocatable  :: comid(:, :)
     !> vector bldstate:
     !!    null:   pristine;
     !!    build:  it's being filled with entries;
@@ -1776,10 +1758,11 @@ module psb_s_base_multivect_mod
     !!            in already existing entries.
     !!    The transitions among the states are detailed in
     !!            psb_T_vect_mod.
-    integer(psb_ipk_), private :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private :: ncfs     = 0
-    integer(psb_ipk_), allocatable :: iv(:)
+    integer(psb_ipk_), private      :: bldstate = psb_vect_null_
+    integer(psb_ipk_), private      :: dupl     = psb_dupl_null_
+    integer(psb_ipk_), private      :: ncfs     = 0
+    integer(psb_ipk_), allocatable  :: iv(:)
+
   contains
     !
     !  Constructors/allocators
@@ -1789,8 +1772,9 @@ module psb_s_base_multivect_mod
     generic, public    :: bld      => bld_x, bld_n
     procedure, pass(x) :: all      => s_base_mlv_all
     procedure, pass(x) :: mold     => s_base_mlv_mold
+    
     !
-    ! Insert/set. Assembly and free.
+    ! Insert/set, assembly and free.
     ! Assembly does almost nothing here, but is important
     ! in derived classes.
     !
@@ -1814,6 +1798,7 @@ module psb_s_base_multivect_mod
     procedure, pass(x) :: is_upd    => s_base_mlv_is_upd
     procedure, pass(x) :: is_asb    => s_base_mlv_is_asb
     procedure, pass(x) :: base_cpy  => s_base_mlv_cpy
+    
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -1831,10 +1816,12 @@ module psb_s_base_multivect_mod
 
     !
     ! Basic info
+    !
     procedure, pass(x) :: get_nrows => s_base_mlv_get_nrows
     procedure, pass(x) :: get_ncols => s_base_mlv_get_ncols
     procedure, pass(x) :: sizeof    => s_base_mlv_sizeof
     procedure, nopass  :: get_fmt   => s_base_mlv_get_fmt
+    
     !
     ! Set/get data from/to an external array; also
     ! overload assignment.
@@ -1842,36 +1829,82 @@ module psb_s_base_multivect_mod
     procedure, pass(x) :: get_vect => s_base_mlv_get_vect
     procedure, pass(x) :: set_scal => s_base_mlv_set_scal
     procedure, pass(x) :: set_vect => s_base_mlv_set_vect
-    generic, public    :: set      => set_vect, set_scal
+    procedure, pass(x) :: set_colm => s_base_mlv_set_colm
+    generic, public    :: set      => set_vect, set_scal, set_colm
+    
+    !! 
+    !! AXPY - like operations 
+    !! 
+    ! single column export as vector
+    procedure, pass(x) :: extract_col   => s_base_mvect_extract_col
+    ! two term operations - indexed and full versions
+    procedure, pass(y) :: axpby_v_i     => s_base_mvect_axpby_v_idxs
+    procedure, pass(y) :: axpby_v_f     => s_base_mvect_axpby_v_full
+    procedure, pass(y) :: axpby_m_i     => s_base_mvect_axpby_m_idxs
+    procedure, pass(y) :: axpby_m_f     => s_base_mvect_axpby_m_full
+    ! two term operations with separate output mv
+    procedure, pass(z) :: axpby_m_f_o   => s_base_mvect_axpby_m_full_out
+    ! three term operations
+    procedure, pass(z) :: axpbycz_vv    => s_base_mvect_axpbycz_vv
+    procedure, pass(z) :: axpbycz_mv    => s_base_mvect_axpbycz_mv
+    procedure, pass(z) :: axpbycz_mm_i  => s_base_mvect_axpbycz_mm_idxs
+    procedure, pass(z) :: axpbycz_mm_f  => s_base_mvect_axpbycz_mm_full
+    ! three term operations with separate output mv
+    procedure, pass(w) :: axpbycz_mm_o  => s_base_mvect_axpbycz_mm_out
+    ! linear combinations of columns of the multivector (rename?)
+    procedure, pass(x) :: colspan1D     => s_base_mvect_colspan1D
+    procedure, pass(x) :: colspan2D     => s_base_mvect_colspan2D
+    ! all generics exported as axpby
+    generic, public    :: axpby         => extract_col, &
+                                            axpby_v_i, axpby_v_f, &
+                                            axpby_m_i, axpby_m_f, &
+                                            axpby_m_f_o, &
+                                            axpbycz_vv, axpbycz_mv, axpbycz_mm_i, &
+                                            axpbycz_mm_f, axpbycz_mm_o, &
+                                            colspan1D, colspan2D
+
+    ! 
+    ! DOT - like operations 
+    !
+    procedure, pass(x) :: dot_mm   => s_base_mvect_dot_mm
+    procedure, pass(x) :: dot_mv   => s_base_mvect_dot_mv
+    generic, public    :: dotsbr   => dot_mm, dot_mv
 
     !
-    ! Dot product and AXPBY
+    ! Element wise multiplications 
     !
-    procedure, pass(x) :: dot_v    => s_base_mlv_dot_v
-    procedure, pass(x) :: dot_a    => s_base_mlv_dot_a
-    generic, public    :: dot      => dot_v, dot_a
-    procedure, pass(y) :: axpby_v  => s_base_mlv_axpby_v
-    procedure, pass(y) :: axpby_a  => s_base_mlv_axpby_a
-    generic, public    :: axpby    => axpby_v, axpby_a
-    !
-    ! MultiVector by vector/multivector multiplication. Need all variants
-    ! to handle multiple requirements from preconditioners
-    !
-    procedure, pass(y) :: mlt_mv   => s_base_mlv_mlt_mv
-    procedure, pass(y) :: mlt_mv_v => s_base_mlv_mlt_mv_v
-    procedure, pass(y) :: mlt_ar1  => s_base_mlv_mlt_ar1
-    procedure, pass(y) :: mlt_ar2  => s_base_mlv_mlt_ar2
-    procedure, pass(z) :: mlt_a_2  => s_base_mlv_mlt_a_2
-    procedure, pass(z) :: mlt_v_2  => s_base_mlv_mlt_v_2
-!!$    procedure, pass(z) :: mlt_va   => s_base_mlv_mlt_va
-!!$    procedure, pass(z) :: mlt_av   => s_base_mlv_mlt_av
-    generic, public    :: mlt      => mlt_mv, mlt_mv_v, mlt_ar1, mlt_ar2, &
-         & mlt_a_2, mlt_v_2 !, mlt_av, mlt_va
+    ! two input with in place output
+    procedure, pass(y) :: mlt_v_f    => s_base_mvect_mlt_v_full
+    procedure, pass(y) :: mlt_v_i    => s_base_mvect_mlt_v_idxs
+    procedure, pass(y) :: mlt_m_f    => s_base_mvect_mlt_m_full
+    procedure, pass(y) :: mlt_m_i    => s_base_mvect_mlt_m_idxs
+    ! two input with separate output
+    procedure, pass(z) :: mlt_vv_f_o  => s_base_mvect_mlt_vv_full_out
+    procedure, pass(z) :: mlt_vv_i_o  => s_base_mvect_mlt_vv_idxs_out
+    procedure, pass(z) :: mlt_vm_f_o  => s_base_mvect_mlt_vm_full_out
+    procedure, pass(z) :: mlt_vm_i_o  => s_base_mvect_mlt_vm_idxs_out
+    procedure, pass(z) :: mlt_mm_f_o  => s_base_mvect_mlt_mm_full_out
+    procedure, pass(z) :: mlt_mm_i_o  => s_base_mvect_mlt_mm_idxs_out
+    ! Element wise multiplication operations with externel vector output
+    procedure, pass(y) :: mlt_vm_e    => s_base_mvect_mlt_vm_ext
+    procedure, pass(y) :: mlt_mm_e    => s_base_mvect_mlt_mm_ext
+    ! All procedures exported as mlt
+    generic, public    :: mlt         => mlt_v_f, mlt_v_i, &
+                                          mlt_m_f, mlt_m_i, &
+                                          mlt_vv_f_o, mlt_vv_i_o, &
+                                          mlt_vm_f_o, mlt_vm_i_o, &
+                                          mlt_mm_f_o, mlt_mm_i_o, &
+                                          mlt_vm_e, mlt_mm_e
+
     !
     ! Scaling and norms
     !
+    procedure, pass(x)  :: nrm2_f => s_base_mvect_nrm2_full
+    procedure, pass(x)  :: nrm2_i => s_base_mvect_nrm2_idxs
+    generic, public     :: nrm2   => nrm2_f, nrm2_i
+
+    ! OLD ones
     procedure, pass(x) :: scal     => s_base_mlv_scal
-    procedure, pass(x) :: nrm2     => s_base_mlv_nrm2
     procedure, pass(x) :: amax     => s_base_mlv_amax
     procedure, pass(x) :: asum     => s_base_mlv_asum
     procedure, pass(x) :: absval1  => s_base_mlv_absval1
@@ -1900,11 +1933,13 @@ module psb_s_base_multivect_mod
     procedure, pass(x) :: gthzv_x  => s_base_mlv_gthzv_x
     procedure, pass(x) :: gthzbuf  => s_base_mlv_gthzbuf
     generic, public    :: gth      => gthab, gthzv, gthzm, gthzv_x, gthzbuf
+    procedure, pass(x) :: gthzbuf_col  => s_base_mlv_gthzbuf_col
     procedure, pass(y) :: sctb     => s_base_mlv_sctb
     procedure, pass(y) :: sctbr2   => s_base_mlv_sctbr2
     procedure, pass(y) :: sctb_x   => s_base_mlv_sctb_x
     procedure, pass(y) :: sctb_buf => s_base_mlv_sctb_buf
     generic, public    :: sct      => sctb, sctbr2, sctb_x, sctb_buf
+    procedure, pass(y) :: sctb_buf_col => s_base_mlv_sctb_buf_col
   end type psb_s_base_multivect_type
 
   interface psb_s_base_multivect
@@ -1917,22 +1952,22 @@ module psb_s_base_multivect_mod
 
   !> Function  constructor:
   !! \brief     Constructor from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
   interface
-    module   function constructor(x) result(this)
-      real(psb_spk_)   :: x(:,:)
+    module function constructor(x) result(this)
+      real(psb_spk_) :: x(:, :)
       type(psb_s_base_multivect_type) :: this
     end function constructor
   end interface
-  
+
   !> Function  constructor:
   !! \brief     Constructor from size
-  !!  \param    n   Size of vector to be built.
+  !! \param    n   Size of vector to be built.
   !!
   interface
-    module function size_const(m,n) result(this)
-      integer(psb_ipk_), intent(in) :: m,n
+    module function size_const(m, n) result(this)
+      integer(psb_ipk_), intent(in) :: m, n
       type(psb_s_base_multivect_type) :: this
     end function size_const
   end interface
@@ -1944,12 +1979,12 @@ module psb_s_base_multivect_mod
   !> Function  bld_x:
   !! \memberof  psb_s_base_multivect_type
   !! \brief     Build method from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
   interface
-    module subroutine s_base_mlv_bld_x(x,this)
-      real(psb_spk_), intent(in) :: this(:,:)
+    module subroutine s_base_mlv_bld_x(x, this)
       class(psb_s_base_multivect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)                      :: this(:, :)
     end subroutine s_base_mlv_bld_x
   end interface
 
@@ -1960,13 +1995,13 @@ module psb_s_base_multivect_mod
   !> Function  bld_n:
   !! \memberof  psb_s_base_multivect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
   interface
-    module subroutine s_base_mlv_bld_n(x,m,n,scratch)
-      integer(psb_ipk_), intent(in) :: m,n
+    module subroutine s_base_mlv_bld_n(x, m, n, scratch)
       class(psb_s_base_multivect_type), intent(inout) :: x
-      logical, intent(in), optional        :: scratch
+      integer(psb_ipk_), intent(in)                   :: m, n
+      logical, intent(in), optional :: scratch
     end subroutine s_base_mlv_bld_n
   end interface
 
@@ -1974,35 +2009,37 @@ module psb_s_base_multivect_mod
   !! \memberof  psb_s_base_multivect_type
   !! \brief     Build method with size (uninitialized data) and
   !!            allocation return code.
-  !!  \param    n    size to be allocated.
-  !!  \param info  return code
+  !! \param    n    size to be allocated.
+  !! \param info  return code
   !!
   interface
-    module subroutine s_base_mlv_all(m,n, x, info)
-      integer(psb_ipk_), intent(in)               :: m,n
+    module subroutine s_base_mlv_all(m, n, x, info)
+      integer(psb_ipk_), intent(in)                 :: m, n
       class(psb_s_base_multivect_type), intent(out) :: x
-      integer(psb_ipk_), intent(out)              :: info
+      integer(psb_ipk_), intent(out)                :: info
     end subroutine s_base_mlv_all
   end interface
 
   !> Function  base_mlv_mold:
   !! \memberof  psb_s_base_multivect_type
   !! \brief     Mold method: return a variable with the same dynamic type
-  !!  \param    y returned variable
-  !!  \param info  return code
+  !! \param    y returned variable
+  !! \param info  return code
   !!
   interface
     module subroutine s_base_mlv_mold(x, y, info)
-      class(psb_s_base_multivect_type), intent(in)   :: x
-      class(psb_s_base_multivect_type), intent(out), allocatable :: y
-      integer(psb_ipk_), intent(out)              :: info
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)                :: x
+      class(psb_s_base_multivect_type), intent(out), allocatable  :: y
+      integer(psb_ipk_), intent(out)                              :: info
     end subroutine s_base_mlv_mold
   end interface
 
   interface
     module subroutine s_base_mlv_reinit(x, info)
-      class(psb_s_base_multivect_type), intent(out)    :: x
-      integer(psb_ipk_), intent(out)              :: info
+      implicit none
+      class(psb_s_base_multivect_type), intent(out) :: x
+      integer(psb_ipk_), intent(out)                :: info
     end subroutine s_base_mlv_reinit
   end interface
 
@@ -2013,33 +2050,32 @@ module psb_s_base_multivect_mod
   !! \memberof  psb_s_base_multivect_type
   !! \brief Insert coefficients.
   !!
-  !!
-  !!         Given  a list of N pairs
-  !!           (IRL(i),VAL(i))
+  !!         Given a list of N pairs
+  !!           (IRL(i), VAL(i))
   !!         record a new coefficient in X such that
   !!            X(IRL(1:N)) = VAL(1:N).
   !!
   !!         - the update operation will perform either
   !!               X(IRL(1:n)) = VAL(1:N)
   !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n))+VAL(1:N)
+  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
   !!           according to the value of DUPLICATE.
   !!
-  !!
-  !!  \param n     number of pairs in input
-  !!  \param irl(:)  the input row indices
-  !!  \param val(:)  the input coefficients
-  !!  \param dupl    how to treat duplicate entries
-  !!  \param info  return code
+  !! \param n     number of pairs in input
+  !! \param irl(:)  the input row indices
+  !! \param val(:)  the input coefficients
+  !! \param dupl    how to treat duplicate entries
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_mlv_ins(n,irl,val,dupl,x,maxr,info)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(in)               :: n, dupl,maxr
-      integer(psb_ipk_), intent(in)               :: irl(:)
-      real(psb_spk_), intent(in)        :: val(:,:)
-      integer(psb_ipk_), intent(out)              :: info
+    module subroutine s_base_mlv_ins(n, irl, val, dupl, x, maxr, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n, dupl, maxr
+      integer(psb_ipk_), intent(in)                   :: irl(:)
+      real(psb_spk_), intent(in)                      :: val(:, :)
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_ins
   end interface
 
@@ -2051,7 +2087,8 @@ module psb_s_base_multivect_mod
   !
   interface
     module subroutine s_base_mlv_zero(x)
-      class(psb_s_base_multivect_type), intent(inout)    :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_zero
   end interface
 
@@ -2064,16 +2101,17 @@ module psb_s_base_multivect_mod
   !! \memberof  psb_s_base_multivect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
   interface
-    module subroutine s_base_mlv_asb(m,n, x, info, scratch)
-      integer(psb_ipk_), intent(in)              :: m,n
+    module subroutine s_base_mlv_asb(m, n, x, info, scratch)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(out)             :: info
-      logical, intent(in), optional        :: scratch
+      integer(psb_ipk_), intent(out)                  :: info
+      logical, intent(in), optional :: scratch
     end subroutine s_base_mlv_asb
   end interface
 
@@ -2082,106 +2120,121 @@ module psb_s_base_multivect_mod
   !! \memberof  psb_s_base_multivect_type
   !! \brief Free vector
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
   interface
     module subroutine s_base_mlv_free(x, info)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(out)              :: info
+      implicit none
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_free
   end interface
-  
+
   interface
-    module   function s_base_mlv_get_ncfs(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+    module function s_base_mlv_get_ncfs(x) result(res)
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_ipk_) :: res
     end function s_base_mlv_get_ncfs
   end interface
 
   interface
     module function s_base_mlv_get_dupl(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_ipk_) :: res
     end function s_base_mlv_get_dupl
   end interface
-  
+
   interface
     module function s_base_mlv_get_state(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_ipk_) :: res
     end function s_base_mlv_get_state
   end interface
 
   interface
     module function s_base_mlv_is_null(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       logical :: res
     end function s_base_mlv_is_null
   end interface
 
   interface
     module function s_base_mlv_is_bld(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       logical :: res
     end function s_base_mlv_is_bld
   end interface
 
   interface
     module function s_base_mlv_is_upd(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       logical :: res
     end function s_base_mlv_is_upd
   end interface
 
   interface
     module function s_base_mlv_is_asb(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       logical :: res
     end function s_base_mlv_is_asb
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_ncfs(n,x)
+    module subroutine s_base_mlv_set_ncfs(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
     end subroutine s_base_mlv_set_ncfs
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_dupl(n,x)
+    module subroutine s_base_mlv_set_dupl(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
     end subroutine s_base_mlv_set_dupl
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_state(n,x)
+    module subroutine s_base_mlv_set_state(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in) :: n
     end subroutine s_base_mlv_set_state
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_null(x)
+    module subroutine s_base_mlv_set_null(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_null
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_bld(x)
+    module subroutine s_base_mlv_set_bld(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_bld
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_upd(x)
+    module subroutine s_base_mlv_set_upd(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_upd
   end interface
 
   interface
-    module subroutine  s_base_mlv_set_asb(x)
+    module subroutine s_base_mlv_set_asb(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_asb
   end interface
@@ -2198,6 +2251,7 @@ module psb_s_base_multivect_mod
   !
   interface
     module subroutine s_base_mlv_sync(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_sync
   end interface
@@ -2210,6 +2264,7 @@ module psb_s_base_multivect_mod
   !
   interface
     module subroutine s_base_mlv_set_host(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_host
   end interface
@@ -2222,6 +2277,7 @@ module psb_s_base_multivect_mod
   !
   interface
     module subroutine s_base_mlv_set_dev(x)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_set_dev
   end interface
@@ -2246,9 +2302,10 @@ module psb_s_base_multivect_mod
   !!
   !
   interface
-    module   function s_base_mlv_is_dev(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
-      logical  :: res
+    module function s_base_mlv_is_dev(x) result(res)
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
+      logical :: res
     end function s_base_mlv_is_dev
   end interface
 
@@ -2260,8 +2317,9 @@ module psb_s_base_multivect_mod
   !
   interface
     module function s_base_mlv_is_host(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
-      logical  :: res
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
+      logical :: res
     end function s_base_mlv_is_host
   end interface
 
@@ -2273,23 +2331,25 @@ module psb_s_base_multivect_mod
   !
   interface
     module function s_base_mlv_is_sync(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
-      logical  :: res
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
+      logical :: res
     end function s_base_mlv_is_sync
   end interface
 
   !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
+  !! \memberof  psb_s_base_vect_type
   !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
+  !! \param    y returned variable
   !!
   interface
     module subroutine s_base_mlv_cpy(x, y)
-      class(psb_s_base_multivect_type), intent(in)   :: x
-      class(psb_s_base_multivect_type), intent(out)  :: y
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
+      class(psb_s_base_multivect_type), intent(out) :: y
     end subroutine s_base_mlv_cpy
   end interface
-  
+
   !
   ! Size info.
   !
@@ -2300,15 +2360,17 @@ module psb_s_base_multivect_mod
   !!
   !
   interface
-    module   function s_base_mlv_get_nrows(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+    module function s_base_mlv_get_nrows(x) result(res)
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_ipk_) :: res
     end function s_base_mlv_get_nrows
   end interface
 
   interface
     module function s_base_mlv_get_ncols(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_ipk_) :: res
     end function s_base_mlv_get_ncols
   end interface
@@ -2321,7 +2383,8 @@ module psb_s_base_multivect_mod
   !
   interface
     module function s_base_mlv_sizeof(x) result(res)
-      class(psb_s_base_multivect_type), intent(in) :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(in)  :: x
       integer(psb_epk_) :: res
     end function s_base_mlv_sizeof
   end interface
@@ -2334,12 +2397,11 @@ module psb_s_base_multivect_mod
   !
   interface
     module function s_base_mlv_get_fmt() result(res)
+      implicit none
       character(len=5) :: res
     end function s_base_mlv_get_fmt
   end interface
   
-  !
-  !
   !
   !> Function  base_mlv_get_vect
   !! \memberof  psb_s_base_multivect_type
@@ -2347,263 +2409,383 @@ module psb_s_base_multivect_mod
   !!
   !
   interface
-    module function  s_base_mlv_get_vect(x) result(res)
+    module function s_base_mlv_get_vect(x) result(res)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
-      real(psb_spk_), allocatable                 :: res(:,:)
+      real(psb_spk_), allocatable :: res(:, :)
     end function s_base_mlv_get_vect
   end interface
 
-  !
-  ! Reset all values
-  !
-  !
-  !> Function  base_mlv_set_scal
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief  Set all entries
-  !! \param val   The value to set
-  !!
+    !
+    ! Reset all values
+    !
+    !
+    !> Function  base_mlv_set_scal
+    !! \memberof  psb_s_base_multivect_type
+    !! \brief  Set all entries
+    !! \param val   The value to set
+    !!
   interface
-    module subroutine s_base_mlv_set_scal(x,val)
+    module subroutine s_base_mlv_set_scal(x, val, rfirst, rlast)
       implicit none
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      real(psb_spk_), intent(in) :: val
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)                      :: val
+      integer(psb_ipk_), optional :: rfirst, rlast
     end subroutine s_base_mlv_set_scal
   end interface
 
-  !
-  !> Function  base_mlv_set_vect
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief  Set all entries
-  !! \param val(:)  The vector to be copied in
-  !!
+    !
+    !> Function  base_mlv_set_vect
+    !! \memberof  psb_s_base_multivect_type
+    !! \brief  Set all entries
+    !! \param val(:)  The vector to be copied in
+    !!
   interface
-    module subroutine s_base_mlv_set_vect(x,val)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      real(psb_spk_), intent(in) :: val(:,:)
+    module subroutine s_base_mlv_set_vect(x, val)
+      implicit none
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)                      :: val(:, :)
     end subroutine s_base_mlv_set_vect
   end interface
-
-  !
-  ! Dot products
-  !
-  !
-  !> Function  base_mlv_dot_v
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief  Dot product by another base_mlv_vector
-  !! \param n    Number of entries to be considered
-  !! \param y    The other (base_mlv_vect) to be multiplied by
-  !!
+    
   interface
-    module   function s_base_mlv_dot_v(n,x,y) result(res)
-      class(psb_s_base_multivect_type), intent(inout) :: x, y
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_), allocatable   :: res(:)
-    end function s_base_mlv_dot_v
-  end interface
-
-  !
-  ! Base workhorse is good old BLAS1
-  !
-  !
-  !> Function  base_mlv_dot_a
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief  Dot product by a normal array
-  !! \param n    Number of entries to be considered
-  !! \param y(:) The array to be multiplied by
-  !!
-  interface
-    module function s_base_mlv_dot_a(n,x,y) result(res)
+    module subroutine s_base_mlv_set_colm(x, cidx, val, rfirst, rlast)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
-      real(psb_spk_), intent(in)    :: y(:,:)
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_), allocatable     :: res(:)
-    end function s_base_mlv_dot_a
+      integer(psb_ipk_), intent(in)                   :: cidx
+      real(psb_spk_), intent(in)                      :: val
+      integer(psb_ipk_), optional :: rfirst, rlast
+    end subroutine s_base_mlv_set_colm
   end interface
 
-  !
-  ! AXPBY is invoked via Y, hence the structure below.
-  !
-  !
-  !
-  !> Function  base_mlv_axpby_v
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief AXPBY  by a (base_mlv_vect) y=alpha*x+beta*y
-  !! \param m    Number of entries to be considered
-  !! \param alpha scalar alpha
-  !! \param x     The class(base_mlv_vect) to be added
-  !! \param beta scalar alpha
-  !! \param info   return code
-  !!
+    !
+    ! New implementations of "axpy-like" operation
+    !
   interface
-    module subroutine s_base_mlv_axpby_v(m,alpha, x, beta, y, info, n)
-      integer(psb_ipk_), intent(in)               :: m
+    module subroutine s_base_mvect_extract_col(m, alpha, x, idx_x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)      :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_extract_col
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpby_v_idxs(m, alpha, x, beta, y, idx_y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_y
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpby_v_idxs
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpby_v_full(m, alpha, x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpby_v_full
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpby_m_idxs(m, alpha, x, idx_x, beta, y, idx_y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpby_m_idxs
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpby_m_full(m, alpha, x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpby_m_full
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpby_m_full_out(m, alpha, x, beta, y, z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpby_m_full_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpbycz_vv(m, alpha, x, beta, y, gamma, z, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_z
+      real(psb_spk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_s_base_vect_type), intent(inout)      :: x, y
+      class(psb_s_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpbycz_vv
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpbycz_mv(m, alpha, x, beta, y, idx_y, gamma, z, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_y, idx_z
+      real(psb_spk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpbycz_mv
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpbycz_mm_idxs(m, alpha, x, idx_x, beta, y, idx_y, z, gamma, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z
+      real(psb_spk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpbycz_mm_idxs
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpbycz_mm_full(m, alpha, x, beta, y, z, gamma, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpbycz_mm_full
+  end interface
+
+  interface
+    module subroutine s_base_mvect_axpbycz_mm_out(m, alpha, x, idx_x, beta, y, idx_y, gamma, z, idx_z, w, idx_w, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z, idx_w
+      real(psb_spk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z, w
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_axpbycz_mm_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_colspan1D(m, x, coeff, y, info, upd_flag)
+      implicit none
+      integer(psb_ipk_), intent(in)                    :: m
       class(psb_s_base_multivect_type), intent(inout)  :: x
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      real(psb_spk_), intent (in)       :: alpha, beta
-      integer(psb_ipk_), intent(out)              :: info
-      integer(psb_ipk_), intent(in), optional     :: n
-    end subroutine s_base_mlv_axpby_v
-  end interface
-
-  !
-  ! AXPBY is invoked via Y, hence the structure below.
-  !
-  !
-  !> Function  base_mlv_axpby_a
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief AXPBY  by a normal array y=alpha*x+beta*y
-  !! \param m    Number of entries to be considered
-  !! \param alpha scalar alpha
-  !! \param x(:) The array to be added
-  !! \param beta scalar alpha
-  !! \param info   return code
-  !!
-  interface
-    module subroutine s_base_mlv_axpby_a(m,alpha, x, beta, y, info,n)
-      integer(psb_ipk_), intent(in)               :: m
-      real(psb_spk_), intent(in)        :: x(:,:)
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      real(psb_spk_), intent (in)       :: alpha, beta
-      integer(psb_ipk_), intent(out)              :: info
-      integer(psb_ipk_), intent(in), optional     :: n
-    end subroutine s_base_mlv_axpby_a
-  end interface
-
-  !
-  !  Multiple variants of two operations:
-  !  Simple multiplication  Y(:.:) = X(:,:)*Y(:,:)
-  !  blas-like:   Z(:) = alpha*X(:)*Y(:)+beta*Z(:)
-  !
-  !  Variants expanded according to the dynamic type
-  !  of the involved entities
-  !
-  !
-  !> Function  base_mlv_mlt_mv
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief Multivector entry-by-entry multiply  by a base_mlv_multivect  y=x*y
-  !! \param x   The class(base_mlv_vect) to be multiplied by
-  !! \param info   return code
-  !!
-  interface
-    module subroutine s_base_mlv_mlt_mv(x, y, info)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_mlv_mlt_mv
+      real(psb_spk_), intent(in)                       :: coeff(:)
+      class(psb_s_base_vect_type), intent(inout)       :: y 
+      integer(psb_ipk_), intent(out)                   :: info
+      logical, intent(in)                              :: upd_flag
+    end subroutine s_base_mvect_colspan1D
   end interface
 
   interface
-    module subroutine s_base_mlv_mlt_mv_v(x, y, info)
-      class(psb_s_base_vect_type), intent(inout)  :: x
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_mlv_mlt_mv_v
+    module subroutine s_base_mvect_colspan2D(m, x, coeff, y, info, upd_flag)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      real(psb_spk_), intent(in)                      :: coeff(:, :)
+      integer(psb_ipk_), intent(out)                  :: info
+      logical, intent(in)                             :: upd_flag
+    end subroutine s_base_mvect_colspan2D
   end interface
 
-  !
-  !> Function  base_mlv_mlt_ar1
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief MultiVector entry-by-entry multiply  by a rank 1 array y=x*y
-  !! \param x(:) The array to be multiplied by
-  !! \param info   return code
-  !!
   interface
-    module subroutine s_base_mlv_mlt_ar1(x, y, info)
-      real(psb_spk_), intent(in)        :: x(:)
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_mlv_mlt_ar1
+    module subroutine s_base_mvect_dot_mm(m, x, y, res, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      real(psb_spk_), intent(out)                     :: res(:, :)
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_dot_mm
   end interface
 
-  !
-  !> Function  base_mlv_mlt_ar2
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief MultiVector entry-by-entry multiply  by a rank 2 array y=x*y
-  !! \param x(:,:) The array to be multiplied by
-  !! \param info   return code
-  !!
   interface
-    module subroutine s_base_mlv_mlt_ar2(x, y, info)
-      real(psb_spk_), intent(in)        :: x(:,:)
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_mlv_mlt_ar2
+    module subroutine s_base_mvect_dot_mv(m, x, y, res, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      class(psb_s_base_vect_type), intent(inout)      :: y
+      real(psb_spk_), intent(out)                     :: res(:)
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine s_base_mvect_dot_mv
   end interface
 
-  !
-  !> Function  base_mlv_mlt_a_2
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief AXPBY-like Vector entry-by-entry multiply  by normal arrays
-  !!        z=beta*z+alpha*x*y
-  !! \param alpha
-  !! \param beta
-  !! \param x(:) The array to be multiplied b
-  !! \param y(:) The array to be multiplied by
-  !! \param info   return code
-  !!
   interface
-    module subroutine s_base_mlv_mlt_a_2(alpha,x,y,beta,z,info)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      real(psb_spk_), intent(in)        :: y(:,:)
-      real(psb_spk_), intent(in)        :: x(:,:)
-      class(psb_s_base_multivect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)              :: info
-    end subroutine s_base_mlv_mlt_a_2
+    module subroutine s_base_mvect_mlt_v_full(m, alpha, x, y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_v_full
   end interface
 
-  !
-  !> Function  base_mlv_mlt_v_2
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief AXPBY-like Vector entry-by-entry multiply  by class(base_mlv_vect)
-  !!        z=beta*z+alpha*x*y
-  !! \param alpha
-  !! \param beta
-  !! \param x  The class(base_mlv_vect) to be multiplied b
-  !! \param y  The class(base_mlv_vect) to be multiplied by
-  !! \param info   return code
-  !!
   interface
-    module subroutine s_base_mlv_mlt_v_2(alpha,x,y,beta,z,info,conjgx,conjgy)
-      real(psb_spk_), intent(in)        :: alpha,beta
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      class(psb_s_base_multivect_type), intent(inout)  :: y
-      class(psb_s_base_multivect_type), intent(inout)  :: z
-      integer(psb_ipk_), intent(out)              :: info
-      character(len=1), intent(in), optional     :: conjgx, conjgy
-    end subroutine s_base_mlv_mlt_v_2
+    module subroutine s_base_mvect_mlt_v_idxs(m, alpha, x, y, idx_y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(in)                   :: idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_v_idxs
   end interface
-!!$
-!!$  subroutine s_base_mlv_mlt_av(alpha,x,y,beta,z,info)
-!!$    implicit none
-!!$    real(psb_spk_), intent(in)        :: alpha,beta
-!!$    real(psb_spk_), intent(in)        :: x(:)
-!!$    class(psb_s_base_multivect_type), intent(inout)  :: y
-!!$    class(psb_s_base_multivect_type), intent(inout)  :: z
-!!$    integer(psb_ipk_), intent(out)              :: info
-!!$    integer(psb_ipk_) :: i, n
-!!$
-!!$    info = 0
-!!$
-!!$    call z%mlt(alpha,x,y%v,beta,info)
-!!$
-!!$  end subroutine s_base_mlv_mlt_av
-!!$
-!!$  subroutine s_base_mlv_mlt_va(alpha,x,y,beta,z,info)
-!!$    implicit none
-!!$    real(psb_spk_), intent(in)        :: alpha,beta
-!!$    real(psb_spk_), intent(in)        :: y(:)
-!!$    class(psb_s_base_multivect_type), intent(inout)  :: x
-!!$    class(psb_s_base_multivect_type), intent(inout)  :: z
-!!$    integer(psb_ipk_), intent(out)              :: info
-!!$    integer(psb_ipk_) :: i, n
-!!$
-!!$    info = 0
-!!$
-!!$    call z%mlt(alpha,y,x,beta,info)
-!!$
-!!$  end subroutine s_base_mlv_mlt_va
-!!$
-!!$
+
+  interface
+    module subroutine s_base_mvect_mlt_m_full(m, alpha, x, y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_m_full
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_m_idxs(m, alpha, x, idx_x, y, idx_y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_m_idxs
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_vv_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x, y
+      class(psb_s_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_vv_full_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_vv_idxs_out(m, alpha, x, y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x, y
+      class(psb_s_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(in)                   :: idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_vv_idxs_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_vm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_vm_full_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_vm_idxs_out(m, alpha, x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x
+      class(psb_s_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(in)                   :: idx_y, idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_vm_idxs_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_mm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_mm_full_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_mm_idxs_out(m, alpha, x, idx_x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y, idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_mm_idxs_out
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_vm_ext(m, alpha, x, y, idx_y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_vect_type), intent(inout)      :: x, z
+      class(psb_s_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(in)                   :: idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_vm_ext
+  end interface
+
+  interface
+    module subroutine s_base_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      real(psb_spk_), intent(in)                      :: alpha, beta
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y
+      class(psb_s_base_vect_type), intent(inout)      :: z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine s_base_mvect_mlt_mm_ext
+  end interface
+
+  interface
+    module function s_base_mvect_nrm2_full(m, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      real(psb_spk_), allocatable :: res(:)
+    end function s_base_mvect_nrm2_full
+  end interface
+    
+  interface
+    module function s_base_mvect_nrm2_idxs(m, x, idx) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                   :: idx
+      real(psb_spk_)  :: res
+    end function s_base_mvect_nrm2_idxs
+  end interface
+
   !
   ! Simple scaling
   !
@@ -2614,24 +2796,10 @@ module psb_s_base_multivect_mod
   !!
   interface
     module subroutine s_base_mlv_scal(alpha, x)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
-      real(psb_spk_), intent (in)       :: alpha
-    end subroutine s_base_mlv_scal
-  end interface
-
-  !
-  ! Norms 1, 2 and infinity
-  !
-  !> Function  base_mlv_nrm2
-  !! \memberof  psb_s_base_multivect_type
-  !! \brief 2-norm |x(1:n)|_2
-  !! \param n  how many entries to consider
-  interface
-    module   function s_base_mlv_nrm2(n,x) result(res)
+      implicit none
+      real(psb_spk_), intent(in)                      :: alpha
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_), allocatable    :: res(:)
-    end function
+    end subroutine s_base_mlv_scal
   end interface
 
   !
@@ -2640,10 +2808,11 @@ module psb_s_base_multivect_mod
   !! \brief infinity-norm |x(1:n)|_\infty
   !! \param n  how many entries to consider
   interface
-    module function s_base_mlv_amax(n,x) result(res)
+    module function s_base_mlv_amax(n, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_), allocatable    :: res(:)
+      real(psb_spk_), allocatable :: res(:)
     end function s_base_mlv_amax
   end interface
 
@@ -2653,12 +2822,14 @@ module psb_s_base_multivect_mod
   !! \brief 1-norm |x(1:n)|_1
   !! \param n  how many entries to consider
   interface
-    module function s_base_mlv_asum(n,x) result(res)
+    module function s_base_mlv_asum(n, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)           :: n
-      real(psb_spk_), allocatable    :: res(:)
+      real(psb_spk_), allocatable :: res(:)
     end function s_base_mlv_asum
   end interface
+
   !
   ! Overwrite with absolute value
   !
@@ -2669,58 +2840,65 @@ module psb_s_base_multivect_mod
   !!
   interface
     module subroutine s_base_mlv_absval1(x)
-      class(psb_s_base_multivect_type), intent(inout)  :: x
+      implicit none
+      class(psb_s_base_multivect_type), intent(inout) :: x
     end subroutine s_base_mlv_absval1
   end interface
 
   interface
-    module subroutine s_base_mlv_absval2(x,y)
-      class(psb_s_base_multivect_type), intent(inout) :: x
-      class(psb_s_base_multivect_type), intent(inout) :: y
+    module subroutine s_base_mlv_absval2(x, y)
+      implicit none
+      class(psb_s_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_) :: info
     end subroutine s_base_mlv_absval2
-  end interface
-
-
-  interface
-    module   function s_base_mlv_use_buffer() result(res)
-      logical :: res
-    end function s_base_mlv_use_buffer
   end interface
   
   interface
-    module subroutine s_base_mlv_new_buffer(n,x,info)
+    module function s_base_mlv_use_buffer() result(res)
+      implicit none
+      logical :: res
+    end function s_base_mlv_use_buffer
+  end interface
+
+  interface
+    module subroutine s_base_mlv_new_buffer(n, x, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)              :: n
-      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_new_buffer
   end interface
 
   interface
-    module subroutine s_base_mlv_new_comid(n,x,info)
+    module subroutine s_base_mlv_new_comid(n, x, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)              :: n
-      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_new_comid
   end interface
 
   interface
-    module subroutine s_base_mlv_maybe_free_buffer(x,info)
+    module subroutine s_base_mlv_maybe_free_buffer(x, info)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_maybe_free_buffer
   end interface
 
   interface
-    module subroutine s_base_mlv_free_buffer(x,info)
+    module subroutine s_base_mlv_free_buffer(x, info)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_free_buffer
   end interface
 
   interface
-    module subroutine s_base_mlv_free_comid(x,info)
+    module subroutine s_base_mlv_free_comid(x, info)
+      implicit none
       class(psb_s_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), intent(out)                  :: info
     end subroutine s_base_mlv_free_comid
   end interface
 
@@ -2737,13 +2915,15 @@ module psb_s_base_multivect_mod
   !! \param alpha
   !! \param beta
   interface
-    module subroutine s_base_mlv_gthab(n,idx,alpha,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) :: alpha, beta, y(:)
-      class(psb_s_base_multivect_type) :: x
+    module subroutine s_base_mlv_gthab(n, idx, alpha, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      real(psb_spk_)                    :: alpha, beta, y(:)
+      class(psb_s_base_multivect_type)  :: x
     end subroutine s_base_mlv_gthab
   end interface
+  
   !
   ! shortcut alpha=1 beta=0
   !
@@ -2754,12 +2934,13 @@ module psb_s_base_multivect_mod
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   interface
-    module subroutine s_base_mlv_gthzv_x(i,n,idx,x,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i
-      class(psb_i_base_vect_type) :: idx
-      real(psb_spk_) ::  y(:)
-      class(psb_s_base_multivect_type) :: x
+    module subroutine s_base_mlv_gthzv_x(i, n, idx, x, y)
+      implicit none
+      integer(psb_ipk_)                 :: i
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_s_base_multivect_type)  :: x
+      real(psb_spk_)                    :: y(:)
     end subroutine s_base_mlv_gthzv_x
   end interface
 
@@ -2773,13 +2954,15 @@ module psb_s_base_multivect_mod
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   interface
-    module subroutine s_base_mlv_gthzv(n,idx,x,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) ::  y(:)
-      class(psb_s_base_multivect_type) :: x
+    module subroutine s_base_mlv_gthzv(n, idx, x, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      class(psb_s_base_multivect_type)  :: x
+      real(psb_spk_)                    :: y(:)
     end subroutine s_base_mlv_gthzv
   end interface
+  
   !
   ! shortcut alpha=1 beta=0
   !
@@ -2790,11 +2973,12 @@ module psb_s_base_multivect_mod
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   interface
-    module subroutine s_base_mlv_gthzm(n,idx,x,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) ::  y(:,:)
-      class(psb_s_base_multivect_type) :: x
+    module subroutine s_base_mlv_gthzm(n, idx, x, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      class(psb_s_base_multivect_type)  :: x
+      real(psb_spk_)                    :: y(:, :)
     end subroutine s_base_mlv_gthzm
   end interface
 
@@ -2802,63 +2986,101 @@ module psb_s_base_multivect_mod
   ! New comm internals impl.
   !
   interface
-    module subroutine s_base_mlv_gthzbuf(i,ixb,n,idx,x)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i, ixb
-      class(psb_i_base_vect_type) :: idx
-      class(psb_s_base_multivect_type) :: x
+    module subroutine s_base_mlv_gthzbuf(i, ixb, n, idx, x)
+      implicit none
+      integer(psb_ipk_)                 :: i, ixb
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_s_base_multivect_type)  :: x
     end subroutine s_base_mlv_gthzbuf
   end interface
 
   !
+  !> Function  base_mlv_gthzbuf_col
+  !! \memberof  psb_s_base_multivect_type
+  !! \brief gather one column into the communication buffer
+  !!    combuf(ixb:ixb+n-1) = X(IDX(i:i+n-1), col)
+  !
+  interface
+    module subroutine s_base_mlv_gthzbuf_col(i, ixb, n, idx, col, x)
+      implicit none
+      integer(psb_ipk_)                 :: i, ixb, col
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_s_base_multivect_type)  :: x
+    end subroutine s_base_mlv_gthzbuf_col
+  end interface
+
+  !
   ! Scatter:
-  ! Y(IDX(:),:) = beta*Y(IDX(:),:) + X(:)
+  ! Y(IDX(:), :) = beta*Y(IDX(:), :) + X(:)
   !
   !
   !> Function  base_mlv_sctb
   !! \memberof  psb_s_base_multivect_type
   !! \brief scatter into a class(base_mlv_vect)
-  !!    Y(IDX(:)) = beta * Y(IDX(:)) +  X(:)
+  !!    Y(IDX(:)) = beta * Y(IDX(:)) + X(:)
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   !! \param beta
   !! \param x(:)
   interface
-    module subroutine s_base_mlv_sctb(n,idx,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) :: beta, x(:)
-      class(psb_s_base_multivect_type) :: y
+    module subroutine s_base_mlv_sctb(n, idx, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      real(psb_spk_)                    :: x(:), beta
+      class(psb_s_base_multivect_type)  :: y
     end subroutine s_base_mlv_sctb
   end interface
 
   interface
-    module subroutine s_base_mlv_sctbr2(n,idx,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: idx(:)
-      real(psb_spk_) :: beta, x(:,:)
-      class(psb_s_base_multivect_type) :: y
+    module subroutine s_base_mlv_sctbr2(n, idx, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      real(psb_spk_)                    :: x(:, :), beta
+      class(psb_s_base_multivect_type)  :: y
     end subroutine s_base_mlv_sctbr2
   end interface
 
   interface
-    module subroutine s_base_mlv_sctb_x(i,n,idx,x,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i
-      class(psb_i_base_vect_type) :: idx
-      real( psb_spk_) :: beta, x(:)
-      class(psb_s_base_multivect_type) :: y
+    module subroutine s_base_mlv_sctb_x(i, n, idx, x, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      real(psb_spk_)                    :: x(:), beta
+      class(psb_s_base_multivect_type)  :: y
     end subroutine s_base_mlv_sctb_x
   end interface
 
   interface
-    module subroutine s_base_mlv_sctb_buf(i,iyb,n,idx,beta,y)
-      integer(psb_mpk_) :: n
-      integer(psb_ipk_) :: i, iyb
-      class(psb_i_base_vect_type) :: idx
-      real(psb_spk_) :: beta
-      class(psb_s_base_multivect_type) :: y
+    module subroutine s_base_mlv_sctb_buf(i, iyb, n, idx, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i, iyb
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      real(psb_spk_)                    :: beta
+      class(psb_s_base_multivect_type)  :: y
     end subroutine s_base_mlv_sctb_buf
+  end interface
+
+  !
+  !> Function  base_mlv_sctb_buf_col
+  !! \memberof  psb_s_base_multivect_type
+  !! \brief scatter the communication buffer into one column
+  !!    Y(IDX(i:i+n-1), col) = beta * Y(IDX(i:i+n-1), col) + combuf(iyb:iyb+n-1)
+  !
+  interface
+    module subroutine s_base_mlv_sctb_buf_col(i, iyb, n, idx, col, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i, iyb, col
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      real(psb_spk_)                    :: beta
+      class(psb_s_base_multivect_type)  :: y
+    end subroutine s_base_mlv_sctb_buf_col
   end interface
 
   !
@@ -2871,5 +3093,4 @@ module psb_s_base_multivect_mod
     module subroutine s_base_mlv_device_wait()
     end subroutine s_base_mlv_device_wait
   end interface
-
 end module psb_s_base_multivect_mod

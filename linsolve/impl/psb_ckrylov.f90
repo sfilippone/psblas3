@@ -79,182 +79,221 @@
 !                                           where r is the (preconditioned, recursive
 !                                           estimate of) residual 
 ! 
-Subroutine psb_ckrylov_vect(method,a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,irst,istop,cond,s1,s2,wrk)
+subroutine psb_ckrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
+                        & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
+                        & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
 
   use psb_base_mod
-  use psb_prec_mod,only : psb_cprec_type
+  use psb_prec_mod, only : psb_cprec_type
   use psb_linsolve_mod, psb_protect_name => psb_ckrylov_vect
 
   character(len=*)                     :: method
-  Type(psb_cspmat_type), Intent(in)    :: a
-  Type(psb_desc_type), Intent(in)      :: desc_a
+  type(psb_cspmat_type), intent(in)    :: a
+  type(psb_desc_type), intent(in)      :: desc_a
   class(psb_cprec_type), intent(inout) :: prec 
-  type(psb_c_vect_type), Intent(inout) :: b
-  type(psb_c_vect_type), Intent(inout) :: x
-  Real(psb_spk_), Intent(in)           :: eps
-  integer(psb_ipk_), intent(out)                 :: info
-  integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, irst,istop
-  integer(psb_ipk_), Optional, Intent(out)       :: iter
-  Real(psb_spk_), Optional, Intent(out) :: err,cond
-  type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+  type(psb_c_vect_type), intent(inout) :: b
+  type(psb_c_vect_type), intent(inout) :: x
+  real(psb_spk_), intent(in)           :: eps
+  integer(psb_ipk_), intent(out)       :: info
+  integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, irst, istop, steps
+  integer(psb_ipk_), optional, intent(out)  :: iter
+  real(psb_spk_), optional, intent(out)     :: err, cond
+  character, optional, intent(in)           :: base_type
+  complex(psb_spk_), optional, intent(in)      :: eigext(2)
+  character(len=3), optional, intent(in)    :: Gram_solver
+  integer(psb_ipk_), optional, intent(in)   :: FGS_sweeps
+  integer(psb_ipk_), optional, intent(in)   :: alg_version
+  type(psb_c_vect_type), intent(inout), optional         :: s1, s2
   ! Optional persistent workspace, currently used by FCG only (see psb_cfcg).
   ! TODO: extend WRK to all the Krylov methods (CG, BICG, CGS, BICGSTAB,
   ! BICGSTAB(L), RGMRES, GCR, MINRES, ...), not only FCG, so that any method
   ! used e.g. as a coarse-level solver can reuse its vectors across calls.
   type(psb_c_vect_type), intent(inout), optional, target :: wrk(:)
 
-
   abstract interface
-    subroutine psb_ckryl_vect(a,prec,b,x,eps,&
-         & desc_a,info,itmax,iter,err,itrace,istop,s1,s2)
+    subroutine psb_ckryl_vect(a, prec, b, x, eps, desc_a, info, &
+                          & itmax, iter, err, itrace, istop, s1, s2)
       import :: psb_ipk_, psb_spk_, psb_desc_type, &
            & psb_cspmat_type, psb_cprec_type, psb_c_vect_type
       type(psb_cspmat_type), intent(in)    :: a
       type(psb_desc_type), intent(in)      :: desc_a
-      type(psb_c_vect_type), Intent(inout) :: b
-      type(psb_c_vect_type), Intent(inout) :: x
+      type(psb_c_vect_type), intent(inout) :: b
+      type(psb_c_vect_type), intent(inout) :: x
       real(psb_spk_), intent(in)           :: eps
       class(psb_cprec_type), intent(inout) :: prec
-      integer(psb_ipk_), intent(out)                 :: info
-      integer(psb_ipk_), optional, intent(in)        :: itmax, itrace,istop
-      integer(psb_ipk_), optional, intent(out)       :: iter
-      real(psb_spk_), optional, intent(out) :: err
-      type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+      integer(psb_ipk_), intent(out)           :: info
+      integer(psb_ipk_), optional, intent(in)  :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_spk_), optional, intent(out)    :: err
+      type(psb_c_vect_type), intent(inout), optional  :: s1, s2
     end subroutine psb_ckryl_vect
-    Subroutine psb_ckryl_rest_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err, itrace,irst,istop,s1,s2)
+
+    subroutine psb_ckryl_rest_vect(a, prec, b, x, eps, desc_a, info, &
+                                & itmax, iter, err, itrace, irst, istop, s1, s2)
       import :: psb_ipk_, psb_spk_, psb_desc_type, &
            & psb_cspmat_type, psb_cprec_type, psb_c_vect_type
-      Type(psb_cspmat_type), Intent(in)    :: a
-      Type(psb_desc_type), Intent(in)      :: desc_a
+      type(psb_cspmat_type), intent(in)    :: a
+      type(psb_desc_type), intent(in)      :: desc_a
       class(psb_cprec_type), intent(inout) :: prec
-      type(psb_c_vect_type), Intent(inout) :: b
-      type(psb_c_vect_type), Intent(inout) :: x
-      Real(psb_spk_), Intent(in)           :: eps
-      integer(psb_ipk_), intent(out)                 :: info
-      integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, irst,istop
-      integer(psb_ipk_), Optional, Intent(out)       :: iter
-      Real(psb_spk_), Optional, Intent(out) :: err
-      type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+      type(psb_c_vect_type), intent(inout) :: b
+      type(psb_c_vect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)           :: eps
+      integer(psb_ipk_), intent(out)            :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, irst, istop
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err
+      type(psb_c_vect_type), intent(inout), optional  :: s1, s2
     end subroutine psb_ckryl_rest_vect
-    Subroutine psb_ckryl_cond_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err, itrace,istop,cond,s1,s2)
+
+    subroutine psb_ckryl_cond_vect(a, prec, b, x, eps, desc_a, info, &
+         & itmax, iter, err, itrace, istop, cond, s1, s2)
       import :: psb_ipk_, psb_spk_, psb_desc_type, &
            & psb_cspmat_type, psb_cprec_type, psb_c_vect_type
-      Type(psb_cspmat_type), Intent(in)    :: a
-      Type(psb_desc_type), Intent(in)      :: desc_a
+      type(psb_cspmat_type), intent(in)    :: a
+      type(psb_desc_type), intent(in)      :: desc_a
       class(psb_cprec_type), intent(inout) :: prec
-      type(psb_c_vect_type), Intent(inout) :: b
-      type(psb_c_vect_type), Intent(inout) :: x
-      Real(psb_spk_), Intent(in)           :: eps
-      integer(psb_ipk_), intent(out)                 :: info
-      integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace,istop
-      integer(psb_ipk_), Optional, Intent(out)       :: iter
-      Real(psb_spk_), Optional, Intent(out) :: err, cond
-      type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+      type(psb_c_vect_type), intent(inout) :: b
+      type(psb_c_vect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)           :: eps
+      integer(psb_ipk_), intent(out)            :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err, cond
+      type(psb_c_vect_type), intent(inout), optional  :: s1, s2
     end subroutine psb_ckryl_cond_vect
-    Subroutine psb_ckryl_cond_wrk_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err, itrace,istop,cond,s1,s2,wrk)
+    
+    subroutine psb_ckryl_cond_wrk_vect(a, prec, b, x, eps, desc_a, info, &
+         & itmax, iter, err, itrace, istop, cond, s1, s2, wrk)
       import :: psb_ipk_, psb_spk_, psb_desc_type, &
            & psb_cspmat_type, psb_cprec_type, psb_c_vect_type
-      Type(psb_cspmat_type), Intent(in)    :: a
-      Type(psb_desc_type), Intent(in)      :: desc_a
+      type(psb_cspmat_type), intent(in)    :: a
+      type(psb_desc_type), intent(in)      :: desc_a
       class(psb_cprec_type), intent(inout) :: prec
-      type(psb_c_vect_type), Intent(inout) :: b
-      type(psb_c_vect_type), Intent(inout) :: x
-      Real(psb_spk_), Intent(in)           :: eps
-      integer(psb_ipk_), intent(out)                 :: info
-      integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace,istop
-      integer(psb_ipk_), Optional, Intent(out)       :: iter
-      Real(psb_spk_), Optional, Intent(out) :: err, cond
-      type(psb_c_vect_type), intent(inout), optional   :: s1, s2
-      type(psb_c_vect_type), intent(inout), optional, target :: wrk(:)
+      type(psb_c_vect_type), intent(inout) :: b
+      type(psb_c_vect_type), intent(inout) :: x
+      real(psb_spk_), intent(in)           :: eps
+      integer(psb_ipk_), intent(out)            :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err, cond
+      type(psb_c_vect_type), intent(inout), optional          :: s1, s2
+      type(psb_c_vect_type), intent(inout), optional, target  :: wrk(:)
     end subroutine psb_ckryl_cond_wrk_vect
+
+    subroutine psb_ckryl_step_vect(a, prec, b, x, s, eps, desc_a, info, &
+                                & itmax, iter, err, itrace, istop, &
+                                & base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
+      import :: psb_ipk_, psb_spk_, psb_desc_type, &
+           & psb_cspmat_type, psb_cprec_type, psb_c_vect_type
+      type(psb_cspmat_type), intent(in)    :: a
+      class(psb_cprec_type), intent(inout) :: prec
+      type(psb_c_vect_type), intent(inout) :: b
+      type(psb_c_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)        :: s
+      real(psb_spk_), intent(in)           :: eps
+      type(psb_desc_type), intent(in)      :: desc_a
+      integer(psb_ipk_), intent(out)            :: info
+      integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out)  :: iter
+      real(psb_spk_), optional, intent(out)     :: err
+      character, optional, intent(in)           :: base_type
+      complex(psb_spk_), optional, intent(in)      :: eigext(2)
+      character(len=3), optional, intent(in)    :: Gram_solver
+      integer(psb_ipk_), optional, intent(in)   :: FGS_sweeps
+      integer(psb_ipk_), optional, intent(in)   :: alg_version
+    end subroutine psb_ckryl_step_vect
   end interface
 
-  procedure(psb_ckryl_vect) :: psb_cbicg_vect, psb_ccgstab_vect,&
-       & psb_ccgs_vect
-  procedure(psb_ckryl_rest_vect) :: psb_crgmres_vect, psb_cminres_vect, &
-       & psb_ccgstabl_vect, psb_cgcr_vect
-  procedure(psb_ckryl_cond_vect) :: psb_ccg_vect
-  procedure(psb_ckryl_cond_wrk_vect) :: psb_cfcg_vect
+  procedure(psb_ckryl_vect)           :: psb_cbicg_vect, psb_ccgstab_vect, psb_ccgs_vect
+  procedure(psb_ckryl_rest_vect)      :: psb_crgmres_vect, psb_cminres_vect, &
+                                          & psb_ccgstabl_vect, psb_cgcr_vect
+  procedure(psb_ckryl_cond_vect)      :: psb_ccg_vect
+  procedure(psb_ckryl_cond_wrk_vect)  :: psb_cfcg_vect
+  procedure(psb_ckryl_step_vect)      :: psb_cscg_vect
 
-  logical           :: do_alloc_wrk
+  logical             :: do_alloc_wrk
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_) :: me,np,err_act, itrace_
-  character(len=20)             :: name
+  integer(psb_ipk_)   :: me, np, err_act, itrace_, steps_, alg_version_
+  character(len=20)   :: name
 
   info = psb_success_
   name = 'psb_krylov'
   call psb_erractionsave(err_act)
 
-  ctxt=desc_a%get_context()
+  ctxt = desc_a%get_context()
 
   call psb_info(ctxt, me, np)
 
   ! Default return for COND
-  if (present(cond)) cond = szero
+  if(present(cond)) cond = szero
 
-  if (present(itrace)) then
-    itrace_ = itrace
-  else
-    itrace_ = -1
-  end if
+  itrace_ = -1
+  if(present(itrace)) itrace_ = itrace
 
-  do_alloc_wrk = .not.prec%is_allocated_wrk()
-  if (do_alloc_wrk) call prec%allocate_wrk(info,vmold=x%v,desc=desc_a)
+  do_alloc_wrk = .not. prec%is_allocated_wrk()
+  if(do_alloc_wrk) call prec%allocate_wrk(info, vmold=x%v, desc=desc_a)
 
   select case(psb_toupper(method))
-  case('CG') 
-    call  psb_ccg_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,cond=cond,s1=s1,s2=s2)
-  case('FCG') 
-    call  psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,cond=cond,s1=s1,s2=s2,wrk=wrk)
-  case('GCR') 
-    call  psb_cgcr_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,irst=irst,istop=istop,s1=s1,s2=s2)
-  case('CGS') 
-    call  psb_ccgs_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,s1=s1,s2=s2)
-  case('BICG') 
-    call  psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,s1=s1,s2=s2)
-  case('BICGSTAB') 
-    call  psb_ccgstab_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,s1=s1,s2=s2)
-  case('RGMRES','GMRES')
-    call  psb_crgmres_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,irst=irst,istop=istop,s1=s1,s2=s2)
-  case('MINRES','PMINRES')
-    call  psb_cminres_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,irst=irst,istop=istop,s1=s1,s2=s2)
-  case('BICGSTABL')
-    call  psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,irst=irst,istop=istop,s1=s1,s2=s2)
-  case default
-    if (me == 0) write(psb_err_unit,*) trim(name),&
-         & ': Warning: Unknown method  ',method,&
-         & ', defaulting to BiCGSTAB'
-    call  psb_ccgstab_vect(a,prec,b,x,eps,desc_a,info,&
-         &itmax,iter,err,itrace=itrace_,istop=istop,s1=s1,s2=s2)
+    case('CG') 
+      call psb_ccg_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, cond = cond, s1 = s1, s2 = s2)
+    case('FCG') 
+      call psb_cfcg_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, cond = cond, s1 = s1, s2 = s2, wrk = wrk)
+    case('GCR') 
+      call psb_cgcr_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
+    case('CGS') 
+      call psb_ccgs_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, s1 = s1, s2 = s2)
+    case('BICG') 
+      call psb_cbicg_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, s1 = s1, s2 = s2)
+    case('BICGSTAB') 
+      call psb_ccgstab_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, s1 = s1, s2 = s2)
+    case('RGMRES', 'GMRES')
+      call psb_crgmres_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
+    case('MINRES', 'PMINRES')
+      call psb_cminres_vect(a, prec, b, x, eps, desc_a, info, &
+		      & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
+    case('BICGSTABL')
+      call psb_ccgstabl_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
+    case('SSTEPCG')
+      ! steps (default = 5)
+      steps_ = 5
+      if(present(steps)) steps_ = steps
+
+      ! Algorithm version (default = 2)
+      alg_version_ = 2
+      if(present(alg_version)) alg_version_ = alg_version
+      
+      call psb_cscg_vect(a, prec, b, x, steps_, eps, desc_a, info, &
+          & itmax = itmax, iter = iter, err = err, itrace = itrace_, istop = istop, &
+          & base_type = base_type, eigext = eigext, Gram_solver = Gram_solver, &
+          & FGS_sweeps = FGS_sweeps, alg_version = alg_version_)
+      
+    case default
+      if(me == psb_root_) write(psb_err_unit, *) trim(name) , &
+          & ': Warning: Unknown method  ', method, ', defaulting to BiCGSTAB'
+      
+      call psb_ccgstab_vect(a, prec, b, x, eps, desc_a, info, &
+          & itmax, iter, err, itrace = itrace_, istop = istop, s1 = s1, s2 = s2)
   end select
 
-  if ((info==psb_success_).and.do_alloc_wrk) call prec%free_wrk(info)
+  if((info == psb_success_) .and. do_alloc_wrk) call prec%free_wrk(info)
   
   if(info /= psb_success_) then
     info = psb_err_from_subroutine_
-    call psb_errpush(info,name,a_err=trim(method))
+    call psb_errpush(info, name, a_err = trim(method))
     goto 9999
   end if
 
   call psb_erractionrestore(err_act)
   return
 
-9999 call psb_error_handler(ctxt,err_act)
-
+9999 call psb_error_handler(ctxt, err_act)
   return
-
 end subroutine psb_ckrylov_vect
-
