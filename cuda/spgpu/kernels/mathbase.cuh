@@ -15,13 +15,13 @@ __device__ __host__ static float float_fma(float a, float b, float c) { return P
 __device__ __host__ static float float_add(float a, float b) { return PREC_FADD (a, b); }
 __device__ __host__ static float float_mul(float a, float b) { return PREC_FMUL (a, b); }
 __device__ __host__ static float float_abs(float a) { return fabsf(a); }
-__device__ __host__ static __forceinline__ float Sdot3_fma(float a, float b, float c){ return PREC_FADD(c, PREC_FMUL(a, b)); }
+__device__ __host__ static __forceinline__ float Sdot_fma(float a, float b, float c){ return PREC_FADD(c, PREC_FMUL(a, b)); }
 
 __device__ __host__ static cuFloatComplex cuFloatComplex_fma(cuFloatComplex a, cuFloatComplex b, cuFloatComplex c) { return cuCfmaf(a, b, c); } 
 __device__ __host__ static cuFloatComplex cuFloatComplex_add(cuFloatComplex a, cuFloatComplex b) { return cuCaddf(a, b); }
 __device__ __host__ static cuFloatComplex cuFloatComplex_mul(cuFloatComplex a, cuFloatComplex b) { return cuCmulf(a, b); }
 __device__ __host__ static cuFloatComplex cuFloatComplex_abs(cuFloatComplex a) { return make_cuFloatComplex(cuCabsf(a),0); }
-__device__ __host__ static __forceinline__ cuFloatComplex Cdot3_fma(cuFloatComplex a, cuFloatComplex b, cuFloatComplex c){ return cuCfmaf(cuConjf(a), b, c); }
+__device__ __host__ static __forceinline__ cuFloatComplex Cdot_fma(cuFloatComplex a, cuFloatComplex b, cuFloatComplex c){ return cuCfmaf(cuConjf(a), b, c); }
 
 //__device__ static float cuFloatComplex_abs(cuFloatComplex a) { return cuCabsf(a); }
 
@@ -41,13 +41,13 @@ __device__ __host__ static double double_fma(double a, double b, double c) { ret
 __device__ __host__ static double double_add(double a, double b) { return PREC_DADD (a, b); }
 __device__ __host__ static double double_mul(double a, double b) { return PREC_DMUL (a, b); }
 __device__ __host__ static double double_abs(double a) { return fabs (a); }
-__device__ __host__ static __forceinline__ double Ddot3_fma(double a, double b, double c){ return PREC_DADD(c, PREC_DMUL(a, b)); }
+__device__ __host__ static __forceinline__ double Ddot_fma(double a, double b, double c){ return PREC_DADD(c, PREC_DMUL(a, b)); }
 
 __device__ __host__ static cuDoubleComplex cuDoubleComplex_fma(cuDoubleComplex a, cuDoubleComplex b, cuDoubleComplex c) { return cuCfma(a, b, c); }
 __device__ __host__ static cuDoubleComplex cuDoubleComplex_add(cuDoubleComplex a, cuDoubleComplex b) { return cuCadd(a, b); }
 __device__ __host__ static cuDoubleComplex cuDoubleComplex_mul(cuDoubleComplex a, cuDoubleComplex b) { return cuCmul(a, b); }
 __device__ __host__ static cuDoubleComplex cuDoubleComplex_abs(cuDoubleComplex a) { return make_cuDoubleComplex(cuCabs(a),0); }
-__device__ __host__ static __forceinline__ cuDoubleComplex Zdot3_fma(cuDoubleComplex a, cuDoubleComplex b, cuDoubleComplex c){ return cuCfma(cuConj(a), b, c); }
+__device__ __host__ static __forceinline__ cuDoubleComplex Zdot_fma(cuDoubleComplex a, cuDoubleComplex b, cuDoubleComplex c){ return cuCfma(cuConj(a), b, c); }
 //__device__ static double cuDoubleComplex_abs(cuDoubleComplex a) { return cuCabs(a); }
 
 __device__ static double readValue_double(int2 fetch) { return __hiloint2double (fetch.y, fetch.x); }

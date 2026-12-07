@@ -70,7 +70,7 @@ __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL)(int n, VALUE_TYPE* x, VALUE_TYP
 
 	while (x < lastX)
     {
-		res = CONCAT(VALUE_TYPE, _add)(res, CONCAT(VALUE_TYPE, _mul)(x[0], y[0]));
+		res = CONCAT(TYPE_SYMBOL, dot_fma)(x[0], y[0], res);
 		
 		x += blockOffset;
 		y += blockOffset;
@@ -253,15 +253,15 @@ __global__ void GEN_SPGPU_KERN_NAME3(TYPE_SYMBOL)(int n, const VALUE_TYPE* __res
 	if (y3 != NULL) {
 		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
 			VALUE_TYPE xi = x[i];
-			a1 = CONCAT(TYPE_SYMBOL, dot3_fma)(y1[i], xi, a1);
-			a2 = CONCAT(TYPE_SYMBOL, dot3_fma)(y2[i], xi, a2);
-			a3 = CONCAT(TYPE_SYMBOL, dot3_fma)(y3[i], xi, a3);
+			a1 = CONCAT(TYPE_SYMBOL, dot_fma)(y1[i], xi, a1);
+			a2 = CONCAT(TYPE_SYMBOL, dot_fma)(y2[i], xi, a2);
+			a3 = CONCAT(TYPE_SYMBOL, dot_fma)(y3[i], xi, a3);
 		}
 	} else {
 		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
 			VALUE_TYPE xi = x[i];
-			a1 = CONCAT(TYPE_SYMBOL, dot3_fma)(y1[i], xi, a1);
-			a2 = CONCAT(TYPE_SYMBOL, dot3_fma)(y2[i], xi, a2);
+			a1 = CONCAT(TYPE_SYMBOL, dot_fma)(y1[i], xi, a1);
+			a2 = CONCAT(TYPE_SYMBOL, dot_fma)(y2[i], xi, a2);
 		}
 	}
 	s1[tid] = a1;
