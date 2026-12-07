@@ -44,4 +44,6 @@ module psb_tools_mod
   use psb_d_tools_mod
   use psb_c_tools_mod
   use psb_z_tools_mod
+  use psb_cd_nest_tools_mod
+  use psb_d_nest_tools_mod
 end module psb_tools_mod

@@ -25,12 +25,6 @@ pdegen3dc: pdegen3dc.o
 	/bin/mv pdegen3dc $(EXEDIR)
 
 
-.f90.o:
-	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
-.c.o:
-	$(MPCC) $(CCOPT) $(CINCLUDES) $(CDEFINES) -c $<
-
-
 clean:
 	/bin/rm -f  pdegen3dc.o  $(EXEDIR)/pdegen3dc
 verycleanlib:

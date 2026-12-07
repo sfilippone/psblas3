@@ -15,6 +15,13 @@ set(LIBDIR "${INSTALLDIR}/lib")
 # Find the psblas package
 find_package(psblas REQUIRED PATHS ${INSTALLDIR})
 
+# Optional directory of external libraries needed at link time
+# (e.g. -DEXTLIBDIR=<path>); empty by default
+set(EXTLIBDIR "" CACHE PATH "Optional directory of external libraries needed at link time")
+if(EXTLIBDIR)
+  link_directories(${EXTLIBDIR})
+endif()
+
 # Include directories for the Fortran compiler
 include_directories(${INCDIR} ${MODDIR})
 
@@ -30,6 +37,7 @@ set(SOURCES_S_PDE3D psb_s_pde3d.F90)
 set(SOURCES_D_PDE2D psb_d_pde2d.F90)
 set(SOURCES_S_PDE2D psb_s_pde2d.F90)
 
+
 # Create executables
 add_executable(psb_d_pde3d ${SOURCES_D_PDE3D})
 target_link_libraries(psb_d_pde3d psblas::util psblas::linsolve psblas::prec psblas::base)
@@ -44,7 +52,7 @@ add_executable(psb_s_pde2d ${SOURCES_S_PDE2D})
 target_link_libraries(psb_s_pde2d psblas::util psblas::linsolve psblas::prec psblas::base)
 
 # Set output directory for executables
-foreach(target psb_d_pde3d psb_s_pde3d psb_d_pde2d psb_s_pde2d)
+foreach(target psb_d_pde3d psb_s_pde3d psb_d_pde2d psb_s_pde2d psb_dist1_pde2d psb_dist2_pde2d psb_dist3_pde2d)
     set_target_properties(${target} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY ${EXEDIR}
     )

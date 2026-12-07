@@ -29,9 +29,6 @@ zhb2mm: $(ZH2MOBJS)
 zmm2hb: $(ZM2HOBJS)
 	$(MPFC) -o zmm2hb   $(ZM2HOBJS) $(PSBLAS_LIB) $(LDLIBS)
 
-.f90.o:
-	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
-
 clean: 
 	/bin/rm -f $(MMHBOBJS) dhb2mm zhb2mm dmm2hb zmm2hb
 

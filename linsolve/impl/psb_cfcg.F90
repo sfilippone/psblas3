@@ -104,7 +104,7 @@
 ! 
 !
 subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,istop,cond,wrk)
+     & itmax,iter,err,itrace,istop,cond,s1,s2,wrk)
   use psb_base_mod
   use psb_prec_mod
   use psb_c_linsolve_conv_mod
@@ -120,6 +120,7 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(in)        :: itmax, itrace, istop
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   real(psb_spk_), Optional, Intent(out) :: err,cond
+  type(psb_c_vect_type), intent(inout), optional   :: s1, s2
   !
   ! Optional persistent workspace: if WRK has at least 5 entries already
   ! assembled on DESC_A, they are used for V, W, D, Q, R instead of
@@ -247,7 +248,7 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
     d => lwrk(3)
     q => lwrk(4)
     r => lwrk(5)
-    !Assemble w, v, d, q, r, u 
+    !Assemble w, v, d, q, r, u
     call psb_geasb(w, desc_a,info,&
          & scratch=.true.,mold=x%v)
     call psb_geasb(v, desc_a,info,&
@@ -269,7 +270,7 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
   fused_dots = (size(desc_a%ovrlap_elem,1) == 0)
 
   call psb_init_conv(methdname,istop_,itrace_,itmax_,&
-       & a,x,b,eps,desc_a,stopdat,info)
+       & a,x,b,eps,desc_a,stopdat,info,s1=s1,s2=s2)
   itx = 0 
 
   restart: do 
@@ -288,7 +289,7 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
     end if
     
 
-    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) then
+    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) then
       if (debug.and.(me==0)) write(0,*) name,' Exit on  convergence from restart'
       exit restart
     end if
@@ -308,8 +309,8 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
     if (fused_dots) then
       call v%dot3v(nr_loc, r, w, vres(1:2))
     else
-      vres(1) = psb_gedot(r, v, desc_a, info, global = .false.) 
-      vres(2) = psb_gedot(w, v, desc_a, info, global = .false.) 
+      vres(1) = psb_gedot(r, v, desc_a, info, global = .false.)
+      vres(2) = psb_gedot(w, v, desc_a, info, global = .false.)
     end if
 
 
@@ -348,7 +349,7 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
 
       itx = itx + 1
 
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info)) then
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) then
         if (debug.and.(me==0)) write(0,*) name,' Exit on  convergence from iteration'
         exit restart
       end if
@@ -365,9 +366,9 @@ subroutine psb_cfcg_vect(a,prec,b,x,eps,desc_a,info,&
       if (fused_dots) then
         call v%dot3v(nr_loc, r, w, vres(1:3), q)
       else
-        vres(1) = psb_gedot(r, v, desc_a, info, global = .false.) 
-        vres(2) = psb_gedot(w, v, desc_a, info, global = .false.) 
-        vres(3) = psb_gedot(q, v, desc_a, info, global = .false.) 
+        vres(1) = psb_gedot(r, v, desc_a, info, global = .false.)
+        vres(2) = psb_gedot(w, v, desc_a, info, global = .false.)
+        vres(3) = psb_gedot(q, v, desc_a, info, global = .false.)
       end if
 
       call psb_sum(ctxt, vres(1:3))

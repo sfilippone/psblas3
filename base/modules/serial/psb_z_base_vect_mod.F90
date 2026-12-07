@@ -41,9 +41,8 @@
 !  runtime switching as per the STATE design pattern, similar to the
 !  sparse matrix types.
 !
-!
-module psb_z_base_vect_mod
 
+module psb_z_base_vect_mod
   use psb_const_mod
   use psb_error_mod
   use psb_realloc_mod
@@ -60,11 +59,12 @@ module psb_z_base_vect_mod
   !!  runtime switching as per the STATE design pattern, similar to the
   !!  sparse matrix types.
   !!
+
   type psb_z_base_vect_type
     !> Values.
-    complex(psb_dpk_), allocatable :: v(:)
-    complex(psb_dpk_), allocatable :: combuf(:)
-    integer(psb_mpk_), allocatable :: comid(:,:)
+    complex(psb_dpk_), allocatable     :: v(:)
+    complex(psb_dpk_), allocatable     :: combuf(:)
+    integer(psb_mpk_), allocatable  :: comid(:, :)
     !> vector bldstate:
     !!    null:   pristine;
     !!    build:  it's being filled with entries;
@@ -73,10 +73,11 @@ module psb_z_base_vect_mod
     !!            in already existing entries.
     !!    The transitions among the states are detailed in
     !!            psb_T_vect_mod.
-    integer(psb_ipk_), private :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private :: ncfs     = 0
-    integer(psb_ipk_), allocatable :: iv(:)
+    integer(psb_ipk_), private      :: bldstate = psb_vect_null_
+    integer(psb_ipk_), private      :: dupl     = psb_dupl_null_
+    integer(psb_ipk_), private      :: ncfs     = 0
+    integer(psb_ipk_), allocatable  :: iv(:)
+
   contains
     !
     !  Constructors/allocators
@@ -87,6 +88,7 @@ module psb_z_base_vect_mod
     generic, public    :: bld      => bld_x, bld_mn, bld_en
     procedure, pass(x) :: all      => z_base_all
     procedure, pass(x) :: mold     => z_base_mold
+    
     !
     ! Insert/set. Assembly and free.
     ! Assembly does almost nothing here, but is important
@@ -116,6 +118,7 @@ module psb_z_base_vect_mod
     procedure, pass(x) :: is_upd    => z_base_is_upd
     procedure, pass(x) :: is_asb    => z_base_is_asb
     procedure, pass(x) :: base_cpy  => z_base_cpy
+    
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -148,6 +151,7 @@ module psb_z_base_vect_mod
     procedure, pass(x) :: get_nrows => z_base_get_nrows
     procedure, pass(x) :: sizeof    => z_base_sizeof
     procedure, nopass  :: get_fmt   => z_base_get_fmt
+    
     !
     ! Set/get data from/to an external array; also
     ! overload assignment.
@@ -158,6 +162,7 @@ module psb_z_base_vect_mod
     generic, public    :: set      => set_vect, set_scal
     procedure, pass(x) :: get_entry=> z_base_get_entry
     procedure, pass(x) :: set_entry=> z_base_set_entry
+
     !
     ! Gather/scatter. These are needed for MPI interfacing.
     ! May have to be reworked.
@@ -171,19 +176,18 @@ module psb_z_base_vect_mod
     procedure, pass(y) :: sctb_x   => z_base_sctb_x
     procedure, pass(y) :: sctb_buf => z_base_sctb_buf
     generic, public    :: sct      => sctb, sctb_x, sctb_buf
+
     !
     ! Halo exchange directly on a device buffer (CUDA-aware MPI)
     !
-    procedure, pass(x) :: dev_comm      => z_base_dev_comm
-    procedure, pass(x) :: comm_buf_ptr  => z_base_comm_buf_ptr
-    procedure, pass(x) :: comm_buf_copy => z_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => z_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => z_base_dev_comm_end
+    procedure, pass(x) :: dev_comm         => z_base_dev_comm
+    procedure, pass(x) :: comm_buf_ptr     => z_base_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy    => z_base_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin   => z_base_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end     => z_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => z_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => z_base_check_addr
-
-
 
     !
     ! Dot product and AXPBY
@@ -215,10 +219,11 @@ module psb_z_base_vect_mod
     !
     ! Vector-Vector operations
     !
-    procedure, pass(x) :: div_v         => z_base_div_v
-    procedure, pass(x) :: div_v_check   => z_base_div_v_check
-    procedure, pass(z) :: div_v2         => z_base_div_v2
-    procedure, pass(z) :: div_v2_check   => z_base_div_v2_check
+    procedure, pass(y) :: div_v         => z_base_div_v
+    !!$ procedure, pass(y) :: div_a         => z_base_div_a
+    procedure, pass(y) :: div_v_check   => z_base_div_v_check
+    procedure, pass(z) :: div_v2        => z_base_div_v2
+    procedure, pass(z) :: div_v2_check  => z_base_div_v2_check
     procedure, pass(z) :: div_a2        => z_base_div_a2
     procedure, pass(z) :: div_a2_check  => z_base_div_a2_check
     generic, public    :: div           => div_v, div_v2, div_v_check, &
@@ -228,6 +233,7 @@ module psb_z_base_vect_mod
     procedure, pass(y) :: inv_a2   => z_base_inv_a2
     procedure, pass(y) :: inv_a2_check => z_base_inv_a2_check
     generic, public    :: inv      => inv_v, inv_v_check, inv_a2, inv_a2_check
+    
     !
     ! Scaling and norms
     !
@@ -244,24 +250,23 @@ module psb_z_base_vect_mod
     !
     procedure, pass(z) :: acmp_a2   => z_base_acmp_a2
     procedure, pass(z) :: acmp_v2   => z_base_acmp_v2
-    generic, public    :: acmp      => acmp_a2,acmp_v2
+    generic, public    :: acmp      => acmp_a2, acmp_v2
+
     !
     ! Add constant value to all entry of a vector
     !
     procedure, pass(z) :: addconst_a2   => z_base_addconst_a2
     procedure, pass(z) :: addconst_v2   => z_base_addconst_v2
-    generic, public    :: addconst      => addconst_a2,addconst_v2
-
+    generic, public    :: addconst      => addconst_a2, addconst_v2
 
   end type psb_z_base_vect_type
 
   public  :: psb_z_base_vect
   private :: constructor, size_const
+
   interface psb_z_base_vect
     module procedure constructor, size_const
   end interface psb_z_base_vect
-
-contains
 
   !
   ! Constructors.
@@ -269,30 +274,30 @@ contains
 
   !> Function  constructor:
   !! \brief     Constructor from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
-  function constructor(x) result(this)
-    complex(psb_dpk_)   :: x(:)
-    type(psb_z_base_vect_type) :: this
-    integer(psb_ipk_) :: info
+  interface
+    module function constructor(x) result(this)
+      complex(psb_dpk_)   :: x(:)
+      type(psb_z_base_vect_type)  :: this
+      integer(psb_ipk_) :: info
 
-    this%v = x
-    call this%asb(size(x,kind=psb_ipk_),info)
-  end function constructor
+    end function constructor
+  end interface
 
 
   !> Function  constructor:
   !! \brief     Constructor from size
-  !!  \param    n   Size of vector to be built.
+  !! \param    n   Size of vector to be built.
   !!
-  function size_const(n) result(this)
-    integer(psb_ipk_), intent(in) :: n
-    type(psb_z_base_vect_type) :: this
-    integer(psb_ipk_) :: info
-
-    call this%asb(n,info)
-
-  end function size_const
+  interface
+    module function size_const(n) result(this)
+      integer(psb_ipk_), intent(in) :: n
+      type(psb_z_base_vect_type) :: this
+      integer(psb_ipk_) :: info
+      
+    end function size_const
+  end interface
 
   !
   ! Build from a sample
@@ -301,38 +306,15 @@ contains
   !> Function  bld_x:
   !! \memberof  psb_z_base_vect_type
   !! \brief     Build method from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
-  subroutine z_base_bld_x(x,this,scratch)
-    use psb_realloc_mod
-    implicit none
-    complex(psb_dpk_), intent(in) :: this(:)
-    class(psb_z_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-    integer(psb_ipk_) :: i
-    
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    call psb_realloc(size(this),x%v,info)
-    if (info /= 0) then
-      call psb_errpush(psb_err_alloc_dealloc_,'base_vect_bld')
-      return
-    end if
-#if defined (PSB_OPENMP)
-    !$omp parallel do private(i)
-    do i = 1, size(this)
-      x%v(i) = this(i)
-    end do
-#else
-    x%v(:)  = this(:)
-#endif
-  end subroutine z_base_bld_x
+  interface
+    module subroutine z_base_bld_x(x, this, scratch)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      complex(psb_dpk_), intent(in)                  :: this(:)
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_bld_x
+  end interface
 
   !
   ! Create with size, but no initialization
@@ -341,119 +323,66 @@ contains
   !> Function  bld_mn:
   !! \memberof  psb_z_base_vect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
-  subroutine z_base_bld_mn(x,n,scratch)
-    use psb_realloc_mod
-    implicit none
-    integer(psb_mpk_), intent(in) :: n
-    class(psb_z_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    call psb_realloc(n,x%v,info)
-    call x%asb(n,info,scratch=scratch_)
-
-  end subroutine z_base_bld_mn
+  interface
+    module subroutine z_base_bld_mn(x, n, scratch)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_mpk_), intent(in)               :: n
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_bld_mn
+  end interface
 
   !> Function  bld_en:
   !! \memberof  psb_z_base_vect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
-  subroutine z_base_bld_en(x,n,scratch)
-    use psb_realloc_mod
-    implicit none
-    integer(psb_epk_), intent(in) :: n
-    class(psb_z_base_vect_type), intent(inout) :: x
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    call psb_realloc(n,x%v,info)
-    call x%asb(n,info,scratch=scratch_)
-
-  end subroutine z_base_bld_en
+  interface
+    module subroutine z_base_bld_en(x, n, scratch)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_epk_), intent(in)               :: n
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_bld_en
+  end interface
 
   !> Function  base_all:
   !! \memberof  psb_z_base_vect_type
   !! \brief     Build method with size (uninitialized data) and
   !!            allocation return code.
-  !!  \param    n    size to be allocated.
-  !!  \param info  return code
+  !! \param    n    size to be allocated.
+  !! \param info  return code
   !!
-  subroutine z_base_all(n, x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: n
-    class(psb_z_base_vect_type), intent(out)    :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    call psb_realloc(n,x%v,info)
-    if (try_newins) then
-      call psb_realloc(n,x%iv,info)
-      call x%set_ncfs(0)
-    end if
-
-  end subroutine z_base_all
+  interface
+    module subroutine z_base_all(n, x, info)
+      integer(psb_ipk_), intent(in)             :: n
+      class(psb_z_base_vect_type), intent(out)  :: x
+      integer(psb_ipk_), intent(out)            :: info
+    end subroutine z_base_all
+  end interface
 
   !> Function  base_mold:
   !! \memberof  psb_z_base_vect_type
   !! \brief     Mold method: return a variable with the same dynamic type
-  !!  \param    y returned variable
-  !!  \param info  return code
+  !! \param    y returned variable
+  !! \param info  return code
   !!
-  subroutine z_base_mold(x, y, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(in)   :: x
-    class(psb_z_base_vect_type), intent(out), allocatable :: y
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_mold(x, y, info)
+      class(psb_z_base_vect_type), intent(in)               :: x
+      class(psb_z_base_vect_type), intent(out), allocatable :: y
+      integer(psb_ipk_), intent(out)                        :: info
+    end subroutine z_base_mold
+  end interface
 
-    allocate(psb_z_base_vect_type :: y, stat=info)
-
-  end subroutine z_base_mold
-
-  subroutine z_base_reinit(x, info,clear)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)    :: x
-    integer(psb_ipk_), intent(out)              :: info
-    logical, intent(in), optional               :: clear
-    logical :: clear_
-
-    info =  0
-    if (present(clear)) then
-      clear_ = clear
-    else
-      clear_ = .true.
-    end if
-
-    if (allocated(x%v)) then 
-      if (x%is_dev()) call x%sync()
-      if (clear_) x%v(:) = zzero
-      call x%set_host()
-      call x%set_upd()
-    end if
-
-  end subroutine z_base_reinit
-
+  interface
+    module subroutine z_base_reinit(x, info, clear)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in), optional :: clear
+    end subroutine z_base_reinit
+  end interface
+  
   !
   ! Insert a bunch of values at specified positions.
   !
@@ -461,173 +390,42 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief Insert coefficients.
   !!
-  !!
-  !!         Given  a list of N pairs
-  !!           (IRL(i),VAL(i))
+  !!         Given a list of N pairs
+  !!           (IRL(i), VAL(i))
   !!         record a new coefficient in X such that
   !!            X(IRL(1:N)) = VAL(1:N).
   !!
   !!         - the update operation will perform either
   !!               X(IRL(1:n)) = VAL(1:N)
   !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n))+VAL(1:N)
+  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
   !!           according to the value of DUPLICATE.
   !!
-  !!
-  !!  \param n     number of pairs in input
-  !!  \param irl(:)  the input row indices
-  !!  \param val(:)  the input coefficients
-  !!  \param dupl    how to treat duplicate entries
-  !!  \param info  return code
+  !! \param n     number of pairs in input
+  !! \param irl(:)  the input row indices
+  !! \param val(:)  the input coefficients
+  !! \param dupl    how to treat duplicate entries
+  !! \param info  return code
   !!
   !
-  subroutine z_base_ins_a(n,irl,val,dupl,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl, maxr
-    integer(psb_ipk_), intent(in)               :: irl(:)
-    complex(psb_dpk_), intent(in)        :: val(:)
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_ins_a(n, irl, val, dupl, x, maxr, info)
+      integer(psb_ipk_), intent(in)               :: n, dupl, maxr
+      integer(psb_ipk_), intent(in)               :: irl(:)
+      complex(psb_dpk_), intent(in)                  :: val(:)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_ins_a
+  end interface
 
-    integer(psb_ipk_) :: i, isz, dupl_, ncfs_, k
-
-    info = 0
-    if (psb_errstatus_fatal()) return
-
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs_ = x%get_ncfs()
-        isz = ncfs_ + n
-        call psb_ensure_size(isz,x%v,info)
-        call psb_ensure_size(isz,x%iv,info)
-        k   = ncfs_
-        do i = 1, n
-          !loop over all val's rows
-          ! row actual block row
-          if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-            k  = k + 1 
-            ! this row belongs to me
-            ! copy i-th row of block val in x
-            x%v(k)  = val(i)
-            x%iv(k) = irl(i)
-          end if
-        enddo
-        call x%set_ncfs(k)      
-
-      else if (x%is_upd()) then
-
-        dupl_ = x%get_dupl()
-        if (.not.allocated(x%v)) then
-          info = psb_err_invalid_vect_state_
-        else if (n > min(size(irl),size(val))) then
-          info = psb_err_invalid_input_
-        else
-          isz = size(x%v)
-          select case(dupl_)
-          case(psb_dupl_ovwrt_)
-            do i = 1, n
-              !loop over all val's rows
-              ! row actual block row
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i)) = val(i)
-              end if
-            enddo
-
-          case(psb_dupl_add_)
-
-            do i = 1, n
-              !loop over all val's rows
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i)) = x%v(irl(i)) +  val(i)
-              end if
-            enddo
-
-          case default
-            info = 321
-            ! !$      call psb_errpush(info,name)
-            ! !$      goto 9999
-          end select
-        end if
-      else
-        info = psb_err_invalid_vect_state_
-      end if
-    else
-      if (.not.allocated(x%v)) then
-        info = psb_err_invalid_vect_state_
-      else if (n > min(size(irl),size(val))) then
-        info = psb_err_invalid_input_
-
-      else
-        isz = size(x%v)
-        select case(dupl)
-        case(psb_dupl_ovwrt_)
-          do i = 1, n
-            !loop over all val's rows
-            ! row actual block row
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i)) = val(i)
-            end if
-          enddo
-
-        case(psb_dupl_add_)
-
-          do i = 1, n
-            !loop over all val's rows
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i)) = x%v(irl(i)) +  val(i)
-            end if
-          enddo
-
-        case default
-          info = 321
-          ! !$      call psb_errpush(info,name)
-          ! !$      goto 9999
-        end select
-      end if
-    end if
-    call x%set_host()
-    if (info /= 0) then
-      call psb_errpush(info,'base_vect_ins')
-      return
-    end if
-
-  end subroutine z_base_ins_a
-
-  subroutine z_base_ins_v(n,irl,val,dupl,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl, maxr
-    class(psb_i_base_vect_type), intent(inout)  :: irl
-    class(psb_z_base_vect_type), intent(inout)  :: val
-    integer(psb_ipk_), intent(out)              :: info
-
-    integer(psb_ipk_) :: isz
-
-    info = 0
-    if (psb_errstatus_fatal()) return
-
-    if (irl%is_dev()) call irl%sync()
-    if (val%is_dev()) call val%sync()
-    if (x%is_dev())   call x%sync()
-    call x%ins(n,irl%v,val%v,dupl,maxr,info)
-
-    if (info /= 0) then
-      call psb_errpush(info,'base_vect_ins')
-      return
-    end if
-
-  end subroutine z_base_ins_v
-
+  interface
+    module subroutine z_base_ins_v(n, irl, val, dupl, x, maxr, info)
+      integer(psb_ipk_), intent(in)               :: n, dupl, maxr
+      class(psb_i_base_vect_type), intent(inout)  :: irl
+      class(psb_z_base_vect_type), intent(inout)  :: val, x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_ins_v
+  end interface
 
   !
   !> Function  base_zero
@@ -635,18 +433,11 @@ contains
   !! \brief Zero out contents
   !!
   !
-  subroutine z_base_zero(x)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)    :: x
-
-    if (allocated(x%v)) then
-      !$omp workshare
-      x%v(:)=zzero
-      !$omp end workshare
-    end if
-    call x%set_host()
-  end subroutine z_base_zero
+  interface
+    module subroutine z_base_zero(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_zero
+  end interface
 
 
   !
@@ -658,79 +449,18 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
-
-  subroutine z_base_asb_m(n, x, info, scratch)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_mpk_), intent(in)              :: n
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    complex(psb_dpk_), allocatable ::  vv(:)
-
-    info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs = x%get_ncfs()
-        xvsz = psb_size(x%v)
-        call psb_realloc(n,vv,info)
-        vv(:) = zzero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,ncfs
-            vv(x%iv(i)) = vv(x%iv(i)) + x%v(i)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,ncfs
-            vv(x%iv(i)) = x%v(i)
-          end do
-        case(psb_dupl_err_)
-          do i=1,ncfs
-            if (vv(x%iv(i)).ne. zzero) then
-              call psb_errpush(psb_err_duplicate_coo,'vect-asb')
-              return
-            else
-              vv(x%iv(i)) = x%v(i)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in vect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if (x%get_nrows() < n) &
-             & call psb_realloc(n,x%v,info)
-        if (info /= 0) &
-             & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if (x%get_nrows() < n) &
-           & call psb_realloc(n,x%v,info)
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-    end if
-    call x%set_host()
-    call x%set_asb()
-    call x%sync()
-  end subroutine z_base_asb_m
+  interface
+    module subroutine z_base_asb_m(n, x, info, scratch)
+      integer(psb_mpk_), intent(in)              :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)             :: info
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_asb_m
+  end interface
 
   !
   ! Assembly.
@@ -741,261 +471,175 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
-
-  subroutine z_base_asb_e(n, x, info, scratch)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
+  interface
+    module subroutine z_base_asb_e(n, x, info, scratch)
     integer(psb_epk_), intent(in)              :: n
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    complex(psb_dpk_), allocatable ::  vv(:)
-
-    info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb unhandled')    
-      if (x%is_bld()) then
-        call psb_realloc(n,vv,info)
-        vv(:) =  zzero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,x%get_ncfs()
-            vv(x%iv(i)) = vv(x%iv(i)) + x%v(i)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,x%get_ncfs()
-            vv(x%iv(i)) = x%v(i)
-          end do
-        case(psb_dupl_err_)
-          do i=1,x%get_ncfs()
-            if (vv(x%iv(i)).ne. zzero) then
-              call psb_errpush(psb_err_duplicate_coo,'vect_asb')
-              return
-            else
-              vv(x%iv(i)) = x%v(i)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in vect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if (x%get_nrows() < n) &
-             & call psb_realloc(n,x%v,info)
-        if (info /= 0) &
-             & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if (x%get_nrows() < n) &
-           & call psb_realloc(n,x%v,info)
-      if (info /= 0) &
-           & call psb_errpush(psb_err_alloc_dealloc_,'vect_asb')
-    end if
-    call x%set_host()
-    call x%set_asb()
-    call x%sync()
-  end subroutine z_base_asb_e
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)             :: info
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_asb_e
+  end interface
 
   !
   !> Function  base_free:
   !! \memberof  psb_z_base_vect_type
   !! \brief Free vector
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
-  subroutine z_base_free(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    info = 0
-    if (allocated(x%v)) deallocate(x%v, stat=info)
-    if ((info == 0).and.allocated(x%combuf)) call x%free_buffer(info)
-    if ((info == 0).and.allocated(x%comid)) call x%free_comid(info)
-    if ((info == 0).and.allocated(x%iv)) deallocate(x%iv, stat=info)    
-    if (info /= 0) call &
-         & psb_errpush(psb_err_alloc_dealloc_,'vect_free')
-    call x%set_null()
-  end subroutine z_base_free
+  interface
+    module subroutine z_base_free(x, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_free
+  end interface
 
   !
   !> Function  base_free_buffer:
   !! \memberof  psb_z_base_vect_type
   !! \brief Free aux buffer
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
-  subroutine z_base_free_buffer(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    if (allocated(x%combuf)) &
-         &  deallocate(x%combuf,stat=info)
-  end subroutine z_base_free_buffer
+  interface
+    module subroutine z_base_free_buffer(x, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine z_base_free_buffer
+  end interface
 
   !
   !> Function  base_maybe_free_buffer:
   !! \memberof  psb_z_base_vect_type
   !! \brief Conditionally Free aux buffer.
-  !!        In some derived classes, e.g. GPU,
+  !!        In some derived classes, e.g. GPU, 
   !!        does not really frees to avoid  runtime
   !!        costs
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
-  subroutine z_base_maybe_free_buffer(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    info = 0
-    if (psb_get_maybe_free_buffer())&
-         &  call x%free_buffer(info)
-
-  end subroutine z_base_maybe_free_buffer
+  interface
+    module subroutine z_base_maybe_free_buffer(x, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine z_base_maybe_free_buffer
+  end interface
 
   !
   !> Function  base_free_comid:
   !! \memberof  psb_z_base_vect_type
   !! \brief Free aux MPI communication id buffer
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
-  subroutine z_base_free_comid(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    if (allocated(x%comid)) &
-         &  deallocate(x%comid,stat=info)
-  end subroutine z_base_free_comid
+  interface
+    module subroutine z_base_free_comid(x, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine z_base_free_comid
+  end interface
   
-  function z_base_get_ncfs(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%ncfs
-  end function z_base_get_ncfs
+  interface
+    module function z_base_get_ncfs(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function z_base_get_ncfs
+  end interface
 
-  function z_base_get_dupl(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function z_base_get_dupl
+  interface
+    module function z_base_get_dupl(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function z_base_get_dupl
+  end interface
 
-  function z_base_get_state(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%bldstate 
-  end function z_base_get_state
+  interface
+    module function z_base_get_state(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function z_base_get_state
+  end interface
 
-  function z_base_is_null(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_null_)
-  end function z_base_is_null
+  interface
+    module function z_base_is_null(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_null
+  end interface
 
-  function z_base_is_bld(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_bld_)
-  end function z_base_is_bld
+  interface
+    module function z_base_is_bld(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_bld
+  end interface
 
-  function z_base_is_upd(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_upd_)
-  end function z_base_is_upd
+  interface
+    module function z_base_is_upd(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_upd
+  end interface
 
-  function z_base_is_asb(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_asb_)
-  end function z_base_is_asb
+  interface
+    module function z_base_is_asb(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_asb
+  end interface
 
-  subroutine  z_base_set_ncfs(n,x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%ncfs = n
-  end subroutine z_base_set_ncfs
+  interface
+    module subroutine z_base_set_ncfs(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_ncfs
+  end interface
 
-  subroutine  z_base_set_dupl(n,x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%dupl = n
-  end subroutine z_base_set_dupl
+  interface
+    module subroutine z_base_set_dupl(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_dupl
+  end interface
 
-  subroutine  z_base_set_state(n,x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%bldstate = n
-  end subroutine z_base_set_state
+  interface
+    module subroutine z_base_set_state(n, x)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_state
+  end interface
 
-  subroutine  z_base_set_null(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
+  interface
+    module subroutine z_base_set_null(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_null
+  end interface
 
-    x%bldstate = psb_vect_null_
-  end subroutine z_base_set_null
+  interface
+    module subroutine z_base_set_bld(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_bld
+  end interface
 
-  subroutine  z_base_set_bld(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
+  interface
+    module subroutine z_base_set_upd(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_upd
+  end interface
 
-    x%bldstate = psb_vect_bld_
-  end subroutine z_base_set_bld
-
-  subroutine  z_base_set_upd(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_upd_
-  end subroutine z_base_set_upd
-
-  subroutine  z_base_set_asb(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_asb_
-  end subroutine z_base_set_asb
+  interface
+    module subroutine z_base_set_asb(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_asb
+  end interface
 
   !
   ! The base version of SYNC & friends does nothing, it's just
@@ -1007,11 +651,11 @@ contains
   !! \brief Sync: base version is a no-op.
   !!
   !
-  subroutine z_base_sync(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-  end subroutine z_base_sync
+  interface
+    module subroutine z_base_sync(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_sync
+  end interface
 
   !
   !> Function  base_set_host:
@@ -1019,11 +663,11 @@ contains
   !! \brief Set_host: base version is a no-op.
   !!
   !
-  subroutine z_base_set_host(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-  end subroutine z_base_set_host
+  interface
+    module subroutine z_base_set_host(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_host
+  end interface
 
   !
   !> Function  base_set_dev:
@@ -1031,11 +675,11 @@ contains
   !! \brief Set_dev: base version is a no-op.
   !!
   !
-  subroutine z_base_set_dev(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-  end subroutine z_base_set_dev
+  interface
+    module subroutine z_base_set_dev(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_dev
+  end interface
 
   !
   !> Function  base_set_sync:
@@ -1043,11 +687,11 @@ contains
   !! \brief Set_sync: base version is a no-op.
   !!
   !
-  subroutine z_base_set_sync(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-  end subroutine z_base_set_sync
+  interface
+    module subroutine z_base_set_sync(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_set_sync
+  end interface
 
   !
   !> Function  base_is_dev:
@@ -1055,13 +699,12 @@ contains
   !! \brief Is  vector on external device    .
   !!
   !
-  function z_base_is_dev(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical  :: res
-
-    res = .false.
-  end function z_base_is_dev
+  interface
+    module function z_base_is_dev(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_dev
+  end interface
 
   !
   !> Function  base_is_host
@@ -1069,13 +712,12 @@ contains
   !! \brief Is  vector on standard memory    .
   !!
   !
-  function z_base_is_host(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical  :: res
-
-    res = .true.
-  end function z_base_is_host
+  interface
+    module function z_base_is_host(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_host
+  end interface
 
   !
   !> Function  base_is_sync
@@ -1083,32 +725,24 @@ contains
   !! \brief Is  vector on sync               .
   !!
   !
-  function z_base_is_sync(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical  :: res
-
-    res = .true.
-  end function z_base_is_sync
+  interface
+    module function z_base_is_sync(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_is_sync
+  end interface
 
   !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
+  !! \memberof  psb_z_base_vect_type
   !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
+  !! \param    y returned variable
   !!
-  subroutine z_base_cpy(x, y)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(in)   :: x
-    class(psb_z_base_vect_type), intent(out)  :: y
-
-    if (allocated(x%v)) call y%bld(x%v)
-    call y%set_state(x%get_state())
-    call y%set_dupl(x%get_dupl())
-    call y%set_ncfs(x%get_ncfs())
-    if (allocated(x%iv)) y%iv = x%iv
-  end subroutine z_base_cpy
+  interface
+    module subroutine z_base_cpy(x, y)
+      class(psb_z_base_vect_type), intent(in)   :: x
+      class(psb_z_base_vect_type), intent(out)  :: y
+    end subroutine z_base_cpy
+  end interface
 
   !
   ! Size info.
@@ -1119,15 +753,12 @@ contains
   !! \brief  Number of entries
   !!
   !
-  function z_base_get_nrows(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-
-    res = 0
-    if (allocated(x%v)) res = size(x%v)
-
-  end function z_base_get_nrows
+  interface
+    module function z_base_get_nrows(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function z_base_get_nrows
+  end interface
 
   !
   !> Function  base_get_sizeof
@@ -1135,15 +766,12 @@ contains
   !! \brief  Size in bytes
   !!
   !
-  function z_base_sizeof(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    integer(psb_epk_) :: res
-
-    ! Force 8-byte integers.
-    res = (1_psb_epk_ * (2*psb_sizeof_dp)) * x%get_nrows()
-
-  end function z_base_sizeof
+  interface
+    module function z_base_sizeof(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      integer(psb_epk_) :: res
+    end function z_base_sizeof
+  end interface
 
   !
   !> Function  base_get_fmt
@@ -1151,12 +779,11 @@ contains
   !! \brief  Format
   !!
   !
-  function z_base_get_fmt() result(res)
-    implicit none
-    character(len=5) :: res
-    res = 'BASE'
-  end function z_base_get_fmt
-
+  interface
+    module function z_base_get_fmt() result(res)
+      character(len=5) :: res
+    end function z_base_get_fmt
+  end interface
 
   !
   !
@@ -1166,33 +793,13 @@ contains
   !! \brief  Extract a copy of the contents
   !!
   !
-  function  z_base_get_vect(x,n) result(res)
-    class(psb_z_base_vect_type), intent(inout) :: x
-    complex(psb_dpk_), allocatable                 :: res(:)
-    integer(psb_ipk_) :: info
-    integer(psb_ipk_), optional :: n
-    ! Local variables
-    integer(psb_ipk_) :: isz, i
-
-    if (.not.allocated(x%v)) return
-    if (.not.x%is_host()) call x%sync()
-    isz = x%get_nrows()
-    if (present(n)) isz = max(0,min(isz,n))
-    allocate(res(isz),stat=info)
-    if (info /= 0) then
-      call psb_errpush(psb_err_alloc_dealloc_,'base_get_vect')
-      return
-    end if
-    if (.false.) then 
-      res(1:isz) = x%v(1:isz)
-    else
-      !$omp parallel do private(i)
-      do i=1, isz
-        res(i) = x%v(i)
-      end do
-    end if
-    
-  end function z_base_get_vect
+  interface
+    module function z_base_get_vect(x, n) result(res)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), optional :: n
+      complex(psb_dpk_), allocatable :: res(:)
+    end function z_base_get_vect
+  end interface
 
   !
   ! Reset all values
@@ -1203,32 +810,13 @@ contains
   !! \brief  Set all entries
   !! \param val   The value to set
   !!
-  subroutine z_base_set_scal(x,val,first,last)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent(in) :: val
-    integer(psb_ipk_), optional :: first, last
-
-    integer(psb_ipk_) :: first_, last_, i
-
-    first_=1
-    last_=size(x%v)
-    if (present(first)) first_ = max(1,first)
-    if (present(last))  last_  = min(last,last_)
-
-    if (x%is_dev()) call x%sync()
-#if defined(PSB_OPENMP)
-    !$omp parallel do private(i)
-    do i = first_, last_        
-      x%v(i) = val
-    end do
-#else
-    x%v(first_:last_) = val
-#endif
-    call x%set_host()
-
-  end subroutine z_base_set_scal
-
+  interface
+    module subroutine z_base_set_scal(x, val, first, last)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      complex(psb_dpk_), intent(in)                  :: val
+      integer(psb_ipk_), optional :: first, last
+    end subroutine z_base_set_scal
+  end interface
 
   !
   !> Function  base_set_vect
@@ -1236,43 +824,19 @@ contains
   !! \brief  Set all entries
   !! \param val(:)  The vector to be copied in
   !!
-  subroutine z_base_set_vect(x,val,first,last)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent(in) :: val(:)
-    integer(psb_ipk_), optional :: first, last
+  interface
+    module subroutine z_base_set_vect(x, val, first, last)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      complex(psb_dpk_), intent(in)                  :: val(:)
+      integer(psb_ipk_), optional :: first, last
+    end subroutine z_base_set_vect
+  end interface
 
-    integer(psb_ipk_) :: first_, last_, i,  info
-
-    if (.not.allocated(x%v)) then
-      call psb_realloc(size(val),x%v,info)
-    end if
-    
-    first_                     = 1
-    if (present(first)) first_ = max(1,first)
-    last_                      = min(psb_size(x%v),first_+size(val)-1)
-    if (present(last))  last_  = min(last,last_)
-
-    if (x%is_dev()) call x%sync()
-
-#if defined(PSB_OPENMP)
-      !$omp parallel do private(i)
-      do i  = first_, last_
-        x%v(i) = val(i-first_+1)
-      end do
-#else
-      x%v(first_:last_) = val(1:last_-first_+1)
-#endif
-    call x%set_host()
-
-  end subroutine z_base_set_vect
-
-  subroutine z_base_check_addr(x)
-    class(psb_z_base_vect_type), intent(inout) :: x
-
-    write(0,*) 'Check addr: base version, do nothing'
-
-  end subroutine z_base_check_addr
+  interface
+    module subroutine z_base_check_addr(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_check_addr
+  end interface
 
 
   !
@@ -1284,34 +848,21 @@ contains
   !! \brief  Get one entry from the vector
   !!
   !
-  function z_base_get_entry(x, index) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)             :: index
-    complex(psb_dpk_)                           :: res
-
-    res = 0
-    if (allocated(x%v)) then
-      if (x%is_dev()) call x%sync()
-      res = x%v(index)
-    end if
-
-  end function z_base_get_entry
-
-  subroutine z_base_set_entry(x, index, val)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)             :: index
-    complex(psb_dpk_)                           :: val
-
-
-    if (allocated(x%v)) then
-      if (x%is_dev()) call x%sync()
-      x%v(index) =val
-      call x%set_host()
-    end if
-
-  end subroutine z_base_set_entry
+  interface
+    module function z_base_get_entry(x, index) result(res)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: index
+      complex(psb_dpk_)  :: res
+    end function z_base_get_entry
+  end interface
+  
+  interface
+    module subroutine z_base_set_entry(x, index, val)
+      class(psb_z_base_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)             :: index
+      complex(psb_dpk_)                           :: val
+    end subroutine z_base_set_entry
+  end interface
 
   !
   ! Overwrite with absolute value
@@ -1321,39 +872,17 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief  Set all entries to their respective absolute values.
   !!
-  subroutine z_base_absval1(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
+  interface
+    module subroutine z_base_absval1(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_absval1
+  end interface
 
-    integer(psb_ipk_) :: i
-    
-    if (allocated(x%v)) then
-      if (x%is_dev()) call x%sync()
-#if defined(PSB_OPENMP)
-      !$omp parallel do private(i)
-      do i=1, size(x%v)
-        x%v(i) =  abs(x%v(i))
-      end do
-#else
-      x%v =  abs(x%v)
-#endif
-      call x%set_host()
-    end if
-
-  end subroutine z_base_absval1
-
-  subroutine z_base_absval2(x,y)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    class(psb_z_base_vect_type), intent(inout) :: y
-    integer(psb_ipk_) :: info
-    if (.not.x%is_host()) call x%sync()
-    if (allocated(x%v)) then
-      call y%axpby(ione*min(x%get_nrows(),y%get_nrows()),zone,x,zzero,info)
-      call y%absval()
-    end if
-
-  end subroutine z_base_absval2
+  interface
+    module subroutine z_base_absval2(x, y)
+      class(psb_z_base_vect_type), intent(inout) :: x, y
+    end subroutine z_base_absval2
+  end interface
 
   !
   ! Dot products
@@ -1365,54 +894,27 @@ contains
   !! \param n    Number of entries to be considered
   !! \param y    The other (base_vect) to be multiplied by
   !!
-  function z_base_dot_v(n,x,y) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x, y
-    integer(psb_ipk_), intent(in)           :: n
-    complex(psb_dpk_)                :: res
-    complex(psb_dpk_), external      :: zdotc
-
-    res = zzero
-    !
-    ! Note: this is the base implementation.
-    !  When we get here, we are sure that X is of
-    !  TYPE psb_z_base_vect.
-    !  If Y is not, throw the burden on it, implicitly
-    !  calling dot_a
-    !
-    select type(yy => y)
-    type is (psb_z_base_vect_type)
-      res = zdotc(n,x%v,1,y%v,1)
-    class default
-      res = y%dot(n,x%v)
-    end select
-
-  end function z_base_dot_v
-
+  interface
+    module function z_base_dot_v(n, x, y) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      complex(psb_dpk_)  :: res
+    end function z_base_dot_v
+  end interface
+  
   !
-  !> Function  base_dot3v
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Local dot products of two or three vectors with X:
-  !!         res(1) = y1.x, res(2) = y2.x, res(3) = y3.x (if Y3 present),
-  !!         where yk.x is yk%dot(n,x), i.e. the same as psb_gedot(yk,x)
-  !!         (conjugated yk in the complex case).
-  !!         Base version: separate dot products. Device versions override
-  !!         it to compute all of them in a single pass.
-  !! \param n    Number of entries to be considered
+  !> Function  base_dot3v: local dot products of two or three vectors with X
+  !! (res(k) = yk.x, conjugated yk in the complex case), see the implementation.
   !!
-  subroutine z_base_dot3v(n,x,y1,y2,res,y3)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x, y1, y2
-    integer(psb_ipk_), intent(in)              :: n
-    complex(psb_dpk_), intent(out)                :: res(:)
-    class(psb_z_base_vect_type), intent(inout), optional :: y3
-
-    res(1) = y1%dot(n,x)
-    res(2) = y2%dot(n,x)
-    if (present(y3)) res(3) = y3%dot(n,x)
-
-  end subroutine z_base_dot3v
-
+  interface
+    module subroutine z_base_dot3v(n, x, y1, y2, res, y3)
+      integer(psb_ipk_), intent(in)              :: n
+      class(psb_z_base_vect_type), intent(inout) :: x, y1, y2
+      complex(psb_dpk_), intent(out)                :: res(:)
+      class(psb_z_base_vect_type), intent(inout), optional  :: y3
+    end subroutine z_base_dot3v
+  end interface
+  
   !
   ! Base workhorse is good old BLAS1
   !
@@ -1423,17 +925,14 @@ contains
   !! \param n    Number of entries to be considered
   !! \param y(:) The array to be multiplied by
   !!
-  function z_base_dot_a(n,x,y) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    complex(psb_dpk_), intent(in)    :: y(:)
-    integer(psb_ipk_), intent(in)           :: n
-    complex(psb_dpk_)                :: res
-    complex(psb_dpk_), external      :: zdotc
-
-    res = zdotc(n,y,1,x%v,1)
-
-  end function z_base_dot_a
+  interface
+    module function z_base_dot_a(n, x, y) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      complex(psb_dpk_), intent(in)                  :: y(:)
+      complex(psb_dpk_) :: res
+    end function z_base_dot_a
+  end interface
 
   !
   ! AXPBY is invoked via Y, hence the structure below.
@@ -1449,24 +948,17 @@ contains
   !! \param beta scalar beta
   !! \param info   return code
   !!
-  subroutine z_base_axpby_v(m,alpha, x, beta, y, info)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent (in)       :: alpha, beta
-    integer(psb_ipk_), intent(out)              :: info
-
-    if (x%is_dev()) call x%sync()
-
-    call y%axpby(m,alpha,x%v,beta,info)
-
-  end subroutine z_base_axpby_v
+  interface
+    module subroutine z_base_axpby_v(m, alpha, x, beta, y, info)
+      integer(psb_ipk_), intent(in)               :: m
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_axpby_v
+  end interface
 
   !
   ! AXPBY is invoked via Z, hence the structure below.
-  !
   !
   !
   !> Function  base_axpby_v2
@@ -1480,21 +972,14 @@ contains
   !! \param z     The class(base_vect) to be returned
   !! \param info   return code
   !!
-  subroutine z_base_axpby_v2(m,alpha, x, beta, y, z, info)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    complex(psb_dpk_), intent (in)       :: alpha, beta
-    integer(psb_ipk_), intent(out)              :: info
-
-    if (x%is_dev()) call x%sync()
-
-    call z%axpby(m,alpha,x%v,beta,y%v,info)
-
-  end subroutine z_base_axpby_v2
+  interface
+    module subroutine z_base_axpby_v2(m, alpha, x, beta, y, z, info)
+      integer(psb_ipk_), intent(in)               :: m
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_axpby_v2
+  end interface
 
   !
   ! AXPBY is invoked via Y, hence the structure below.
@@ -1509,20 +994,15 @@ contains
   !! \param beta scalar beta
   !! \param info   return code
   !!
-  subroutine z_base_axpby_a(m,alpha, x, beta, y, info)
-    use psi_serial_mod
-    implicit none
+  interface
+    module subroutine z_base_axpby_a(m, alpha, x, beta, y, info)
     integer(psb_ipk_), intent(in)               :: m
-    complex(psb_dpk_), intent(in)        :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent (in)       :: alpha, beta
-    integer(psb_ipk_), intent(out)              :: info
-
-    if (y%is_dev()) call y%sync()
-    call psb_geaxpby(m,alpha,x,beta,y%v,info)
-    call y%set_host()
-
-  end subroutine z_base_axpby_a
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      complex(psb_dpk_), intent(in)                  :: x(:)
+      class(psb_z_base_vect_type), intent(inout)  :: y
+      integer(psb_ipk_), intent(out)              :: info
+      end subroutine z_base_axpby_a
+  end interface
 
   !
   ! AXPBY is invoked via Z, hence the structure below.
@@ -1538,21 +1018,15 @@ contains
   !! \param y(:) The array to be added
   !! \param info   return code
   !!
-  subroutine z_base_axpby_a2(m,alpha, x, beta, y, z, info)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)                :: m
-    complex(psb_dpk_), intent(in)                  :: x(:)
-    complex(psb_dpk_), intent(in)                  :: y(:)
-    class(psb_z_base_vect_type), intent(inout) :: z
-    complex(psb_dpk_), intent (in)                 :: alpha, beta
-    integer(psb_ipk_), intent(out)               :: info
-
-    if (z%is_dev()) call z%sync()
-    call psb_geaxpby(m,alpha,x,beta,y,z%v,info)
-    call z%set_host()
-
-  end subroutine z_base_axpby_a2
+  interface
+    module subroutine z_base_axpby_a2(m, alpha, x, beta, y, z, info)
+      integer(psb_ipk_), intent(in)               :: m
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      complex(psb_dpk_), intent(in)                  :: x(:), y(:)
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_axpby_a2
+  end interface
 
   !
   ! UPD_XYZ is invoked via Z, hence the structure below.
@@ -1571,47 +1045,23 @@ contains
   !! \param z     The class(base_vect) to be added
   !! \param info   return code
   !!
-  subroutine z_base_upd_xyz(m,alpha, beta, gamma,delta,x, y, z, info)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    complex(psb_dpk_), intent (in)       :: alpha, beta, gamma, delta
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
+      integer(psb_ipk_), intent(in)               :: m
+      complex(psb_dpk_), intent(in)                  :: alpha, beta, gamma, delta
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_upd_xyz
+  end interface
 
-    if (x%is_dev().and.(alpha/=zzero)) call x%sync()
-    if (y%is_dev().and.(beta/=zzero))   call y%sync()
-    if (z%is_dev().and.(delta/=zzero))  call z%sync()
-    call psi_upd_xyz(m,alpha, beta, gamma,delta,x%v, y%v, z%v, info)
-    call y%set_host()
-    call z%set_host()
-        
-  end subroutine z_base_upd_xyz
-
-  subroutine z_base_xyzw(m,a,b,c,d,e,f,x, y, z, w,info)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    class(psb_z_base_vect_type), intent(inout)  :: w
-    complex(psb_dpk_), intent (in)                :: a,b,c,d,e,f
-    integer(psb_ipk_), intent(out)              :: info
-
-    if (x%is_dev().and.(a/=zzero)) call x%sync()
-    if (y%is_dev().and.(b/=zzero)) call y%sync()
-    if (z%is_dev().and.(d/=zzero)) call z%sync()
-    if (w%is_dev().and.(f/=zzero)) call w%sync()
-    call psi_xyzw(m,a,b,c,d,e,f,x%v, y%v, z%v, w%v, info)
-    call y%set_host()
-    call z%set_host()
-    call w%set_host()
-    
-  end subroutine z_base_xyzw
-
+  interface
+    module subroutine z_base_xyzw(m, a, b, c, d, e, f, x, y, z, w, info)
+      integer(psb_ipk_), intent(in)               :: m
+      complex(psb_dpk_), intent(in)                  :: a, b, c, d, e, f
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z, w
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_xyzw
+  end interface
 
   !
   !  Multiple variants of two operations:
@@ -1628,19 +1078,12 @@ contains
   !! \param x   The class(base_vect) to be multiplied by
   !! \param info   return code
   !!
-  subroutine z_base_mlt_v(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call y%mlt(x%v,info)
-
-  end subroutine z_base_mlt_v
+  interface
+    module subroutine z_base_mlt_v(x, y, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_mlt_v
+  end interface
 
   !
   !> Function  base_mlt_a
@@ -1649,25 +1092,13 @@ contains
   !! \param x(:) The array to be multiplied by
   !! \param info   return code
   !!
-  subroutine z_base_mlt_a(x, y, info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (y%is_dev()) call y%sync()
-    n = min(size(y%v), size(x))
-    !$omp parallel do private(i)    
-    do i=1, n
-      y%v(i) = y%v(i)*x(i)
-    end do
-    call y%set_host()
-
-  end subroutine z_base_mlt_a
-
+  interface
+    module subroutine z_base_mlt_a(x, y, info)
+      complex(psb_dpk_), intent(in)                  :: x(:)
+      class(psb_z_base_vect_type), intent(inout)  :: y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_mlt_a
+  end interface
 
   !
   !> Function  base_mlt_a_2
@@ -1680,160 +1111,53 @@ contains
   !! \param y(:) The array to be multiplied by
   !! \param info   return code
   !!
-  subroutine z_base_mlt_a_2(alpha,x,y,beta,z,info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    complex(psb_dpk_), intent(in)        :: y(:)
-    complex(psb_dpk_), intent(in)        :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (z%is_dev()) call z%sync()
-
-    n = min(size(z%v), size(x), size(y))
-    if (alpha == zzero) then
-      if (beta == zone) then
-        return
-      else
-        !$omp parallel do private(i)     shared(beta)
-        do i=1, n
-          z%v(i) = beta*z%v(i)
-        end do
-      end if
-    else
-      if (alpha == zone) then
-        if (beta == zzero) then
-          !$omp parallel do private(i)    
-          do i=1, n
-            z%v(i) = y(i)*x(i)
-          end do
-        else if (beta == zone) then
-          !$omp parallel do private(i)
-          do i=1, n
-            z%v(i) = z%v(i) + y(i)*x(i)
-          end do
-        else
-          !$omp parallel do private(i)     shared(beta)
-          do i=1, n
-            z%v(i) = beta*z%v(i) + y(i)*x(i)
-          end do
-        end if
-      else if (alpha == -zone) then
-        if (beta == zzero) then
-          !$omp parallel do private(i)
-          do i=1, n
-            z%v(i) = -y(i)*x(i)
-          end do
-        else if (beta == zone) then
-          !$omp parallel do private(i)
-          do i=1, n
-            z%v(i) = z%v(i) - y(i)*x(i)
-          end do
-        else
-          !$omp parallel do private(i)    shared(beta)
-          do i=1, n
-            z%v(i) = beta*z%v(i) - y(i)*x(i)
-          end do
-        end if
-      else
-        if (beta == zzero) then
-          !$omp parallel do private(i)    shared(alpha)
-          do i=1, n
-            z%v(i) = alpha*y(i)*x(i)
-          end do
-        else if (beta == zone) then
-          !$omp parallel do private(i)  shared(alpha)
-          do i=1, n
-            z%v(i) = z%v(i) + alpha*y(i)*x(i)
-          end do
-        else
-          !$omp parallel do private(i)  shared(alpha, beta)
-          do i=1, n
-            z%v(i) = beta*z%v(i) + alpha*y(i)*x(i)
-          end do
-        end if
-      end if
-    end if
-    call z%set_host()
-
-  end subroutine z_base_mlt_a_2
-
+  interface
+    module subroutine z_base_mlt_a_2(alpha, x, y, beta, z, info)
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      complex(psb_dpk_), intent(in)                  :: x(:), y(:)
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_mlt_a_2
+  end interface
+  
   !
   !> Function  base_mlt_v_2
   !! \memberof  psb_z_base_vect_type
   !! \brief AXPBY-like Vector entry-by-entry multiply  by class(base_vect)
-  !!        z=beta*z+alpha*x*y
+  !!        z = beta*z + alpha*x*y
   !! \param alpha
   !! \param beta
   !! \param x  The class(base_vect) to be multiplied b
   !! \param y  The class(base_vect) to be multiplied by
   !! \param info   return code
   !!
-  subroutine z_base_mlt_v_2(alpha,x,y,beta,z,info,conjgx,conjgy)
-    use psi_serial_mod
-    use psb_string_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    character(len=1), intent(in), optional     :: conjgx, conjgy
-    integer(psb_ipk_) :: i, n
-    logical :: conjgx_, conjgy_
+  interface
+    module subroutine z_base_mlt_v_2(alpha, x, y, beta, z, info, conjgx, conjgy)
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z
+      integer(psb_ipk_), intent(out)              :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy
+    end subroutine z_base_mlt_v_2
+  end interface
+  
+  interface
+    module subroutine z_base_mlt_av(alpha, x, y, beta, z, info)
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      complex(psb_dpk_), intent(in)                  :: x(:)
+      class(psb_z_base_vect_type), intent(inout)  :: y, z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_mlt_av
+  end interface
 
-    info = 0
-    if (y%is_dev()) call y%sync()
-    if (x%is_dev()) call x%sync()
-    if (.not.psb_z_is_complex_) then
-      call z%mlt(alpha,x%v,y%v,beta,info)
-    else
-      conjgx_=.false.
-      if (present(conjgx)) conjgx_ = (psb_toupper(conjgx)=='C')
-      conjgy_=.false.
-      if (present(conjgy)) conjgy_ = (psb_toupper(conjgy)=='C')
-      if (conjgx_) x%v=conjg(x%v)
-      if (conjgy_) y%v=conjg(y%v)
-      call z%mlt(alpha,x%v,y%v,beta,info)
-      if (conjgx_) x%v=conjg(x%v)
-      if (conjgy_) y%v=conjg(y%v)
-    end if
-  end subroutine z_base_mlt_v_2
+  interface
+    module subroutine z_base_mlt_va(alpha, x, y, beta, z, info)
+      complex(psb_dpk_), intent(in)                  :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)  :: x, z
+      complex(psb_dpk_), intent(in)                  :: y(:)
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_mlt_va
+  end interface
 
-  subroutine z_base_mlt_av(alpha,x,y,beta,z,info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    complex(psb_dpk_), intent(in)        :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (y%is_dev()) call y%sync()
-    call z%mlt(alpha,x,y%v,beta,info)
-
-  end subroutine z_base_mlt_av
-
-  subroutine z_base_mlt_va(alpha,x,y,beta,z,info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    complex(psb_dpk_), intent(in)        :: y(:)
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call z%mlt(alpha,y,x,beta,info)
-
-  end subroutine z_base_mlt_va
   !
   !> Function  base_div_v
   !! \memberof  psb_z_base_vect_type
@@ -1841,19 +1165,13 @@ contains
   !! \param y The array to be divided by
   !! \param info   return code
   !!
-  subroutine z_base_div_v(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call x%div(x%v,y%v,info)
-
-  end subroutine z_base_div_v
+  interface
+    module subroutine z_base_div_v(x, y, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_div_v
+  end interface
+  
   !
   !> Function  base_div_v2
   !! \memberof  psb_z_base_vect_type
@@ -1861,21 +1179,13 @@ contains
   !! \param y The array to be divided by
   !! \param info   return code
   !!
-  subroutine z_base_div_v2(x, y, z, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (z%is_dev()) call z%sync()
-    call z%div(x%v,y%v,info)
-
-
-  end subroutine z_base_div_v2
+  interface
+    module subroutine z_base_div_v2(x, y, z, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_div_v2
+  end interface
+  
   !
   !> Function  base_div_v_check
   !! \memberof  psb_z_base_vect_type
@@ -1883,20 +1193,14 @@ contains
   !! \param y The array to be divided by
   !! \param info   return code
   !!
-  subroutine z_base_div_v_check(x, y, info, flag)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-    logical, intent(in) :: flag
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call x%div(x%v,y%v,info,flag)
-
-  end subroutine z_base_div_v_check
+  interface
+    module subroutine z_base_div_v_check(x, y, info, flag)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in)                         :: flag
+    end subroutine z_base_div_v_check
+  end interface
+  
   !
   !> Function  base_div_v2_check
   !! \memberof  psb_z_base_vect_type
@@ -1904,21 +1208,14 @@ contains
   !! \param y The array to be divided by
   !! \param info   return code
   !!
-  subroutine z_base_div_v2_check(x, y, z, info, flag)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-    logical, intent(in) :: flag
-
-    info = 0
-    if (z%is_dev()) call z%sync()
-    call z%div(x%v,y%v,info,flag)
-
-  end subroutine z_base_div_v2_check
+  interface
+    module subroutine z_base_div_v2_check(x, y, z, info, flag)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y, z
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in)                         :: flag
+    end subroutine z_base_div_v2_check
+  end interface
+  
   !
   !> Function  base_div_a2
   !! \memberof  psb_z_base_vect_type
@@ -1926,25 +1223,15 @@ contains
   !! \param y(:) The array to be divided by
   !! \param info   return code
   !!
-  subroutine z_base_div_a2(x, y, z, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    complex(psb_dpk_), intent(in) :: x(:)
-    complex(psb_dpk_), intent(in)    :: y(:)
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (z%is_dev()) call z%sync()
-
-    n = min(size(y), size(x))
-    !$omp parallel do private(i)
-    do i=1, n
-      z%v(i) = x(i)/y(i)
-    end do
-
-  end subroutine z_base_div_a2
+  interface
+    module subroutine z_base_div_a2(x, y, z, info)
+      complex(psb_dpk_), intent(in)                  :: x(:)
+      complex(psb_dpk_), intent(in)                  :: y(:)
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_div_a2
+  end interface
+  
   !
   !> Function  base_div_a2_check
   !! \memberof  psb_z_base_vect_type
@@ -1953,35 +1240,15 @@ contains
   !! \param y(:) The array to be dived by
   !! \param info   return code
   !!
-  subroutine z_base_div_a2_check(x, y, z, info, flag)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    complex(psb_dpk_), intent(in) :: x(:)
-    complex(psb_dpk_), intent(in)    :: y(:)
-    integer(psb_ipk_), intent(out)              :: info
-    logical, intent(in)              :: flag
-    integer(psb_ipk_) :: i, n
-
-    if (flag .eqv. .false.) then
-      call z_base_div_a2(x, y, z, info)
-    else
-      info = 0
-      if (z%is_dev()) call z%sync()
-
-      n = min(size(y), size(x))
-      !  $omp parallel do private(i)
-      do i=1, n
-        if (y(i) /= 0) then
-          z%v(i) = x(i)/y(i)
-        else
-          info = 1
-          exit
-        end if
-      end do
-    end if
-
-  end subroutine z_base_div_a2_check
+  interface
+    module subroutine z_base_div_a2_check(x, y, z, info, flag)
+      complex(psb_dpk_), intent(in)                  :: x(:), y(:)
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in)                         :: flag
+    end subroutine z_base_div_a2_check
+  end interface
+  
   !
   !> Function  base_inv_v
   !! \memberof  psb_z_base_vect_type
@@ -1989,20 +1256,13 @@ contains
   !! \param x The vector to be inverted
   !! \param y The vector containing the inverted vector
   !! \param info return code
-  subroutine z_base_inv_v(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (y%is_dev()) call y%sync()
-    call y%inv(x%v,info)
-
-
-  end subroutine z_base_inv_v
+  interface
+    module subroutine z_base_inv_v(x, y, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_inv_v
+  end interface
+  
   !
   !> Function  base_inv_v_check
   !! \memberof  psb_z_base_vect_type
@@ -2011,46 +1271,30 @@ contains
   !! \param y The vector containing the inverted vector
   !! \param info return code
   !! \param flag if true does the check, otherwise call base_inv_v
-  subroutine z_base_inv_v_check(x, y, info, flag)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-    logical, intent(in) :: flag
-
-    info = 0
-    if (y%is_dev()) call y%sync()
-    call y%inv(x%v,info,flag)
-
-  end subroutine z_base_inv_v_check
+  interface
+    module subroutine z_base_inv_v_check(x, y, info, flag)
+      class(psb_z_base_vect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in)                         :: flag
+    end subroutine z_base_inv_v_check
+  end interface
+  
   !
   !> Function  base_inv_a2
   !! \memberof  psb_z_base_vect_type
-  !! \brief Compute the entry-by-entry inverse of x and put it in y,
+  !! \brief Compute the entry-by-entry inverse of x and put it in y, 
   !! \param x(:) The array to be inverted
   !! \param y The vector containing the inverted vector
   !! \param info return code
   !
-  subroutine z_base_inv_a2(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent(in) :: x(:)
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
-
-    info = 0
-    if (y%is_dev()) call y%sync()
-
-    n = size(x)
-    !$omp parallel do private(i)
-    do i=1, n
-      y%v(i) = 1_psb_dpk_/x(i)
-    end do
-
-  end subroutine z_base_inv_a2
+  interface
+    module subroutine z_base_inv_a2(x, y, info)
+      complex(psb_dpk_), intent(in)                  :: x(:)
+      class(psb_z_base_vect_type), intent(inout)  :: y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_inv_a2
+  end interface
+  
   !
   !> Function  base_inv_a2_check
   !! \memberof  psb_z_base_vect_type
@@ -2060,35 +1304,14 @@ contains
   !! \param info return code
   !! \param flag if true does the check, otherwise call base_inv_v
   !
-  subroutine z_base_inv_a2_check(x, y, info, flag)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent(inout) :: x(:)
-    integer(psb_ipk_), intent(out)              :: info
-    logical, intent(in)              :: flag
-    integer(psb_ipk_) :: i, n
-
-    if (flag .eqv. .false.) then
-      call z_base_inv_a2(x, y, info)
-    else
-      info = 0
-      if (y%is_dev()) call y%sync()
-
-      n = size(x)
-      !$omp parallel do private(i)
-      do i=1, n
-        if (x(i) /= 0) then
-          y%v(i) = 1_psb_dpk_/x(i)
-        else
-          info = 1
-          y%v(i) = 0_psb_dpk_
-        end if
-      end do
-    end if
-
-
-  end subroutine z_base_inv_a2_check
+  interface
+    module subroutine z_base_inv_a2_check(x, y, info, flag)
+      complex(psb_dpk_), intent(inout)               :: x(:)
+      class(psb_z_base_vect_type), intent(inout)  :: y
+      integer(psb_ipk_), intent(out)              :: info
+      logical, intent(in)                         :: flag
+    end subroutine z_base_inv_a2_check
+  end interface
 
   !
   !> Function  base_inv_a2_check
@@ -2099,30 +1322,15 @@ contains
   !! \param c The comparison term
   !! \param info return code
   !
-  subroutine z_base_acmp_a2(x,c,z,info)
-    use psi_serial_mod
-    implicit none
-    real(psb_dpk_), intent(in)             :: c
-    complex(psb_dpk_), intent(inout)           :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)           :: info
-    integer(psb_ipk_) :: i, n
-
-    if (z%is_dev()) call z%sync()
-
-    n = size(x)
-    !$omp parallel do private(i)
-    do i = 1, n, 1
-      if ( abs(x(i)).ge.c ) then
-        z%v(i) = 1_psb_dpk_
-      else
-        z%v(i) = 0_psb_dpk_
-      end if
-    end do
-    info = 0
-
-  end subroutine z_base_acmp_a2
-  !
+  interface
+    module subroutine z_base_acmp_a2(x, c, z, info)
+      complex(psb_dpk_), intent(inout)               :: x(:)
+      real(psb_dpk_), intent(in)                  :: c
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_acmp_a2
+  end interface
+  
   !> Function  base_cmp_v2
   !! \memberof  psb_z_base_vect_type
   !! \brief Compare entry-by-entry the vector x with the scalar c
@@ -2131,18 +1339,13 @@ contains
   !! \param c The comparison term
   !! \param info return code
   !
-  subroutine z_base_acmp_v2(x,c,z,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    real(psb_dpk_), intent(in)                  :: c
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)           :: info
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call z%acmp(x%v,c,info)
-  end subroutine z_base_acmp_v2
+  interface
+    module subroutine z_base_acmp_v2(x, c, z, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, z
+      real(psb_dpk_), intent(in)                  :: c
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_acmp_v2
+  end interface
 
   !
   ! Simple scaling
@@ -2152,25 +1355,12 @@ contains
   !! \brief Scale all entries  x = alpha*x
   !! \param alpha   The multiplier
   !!
-  subroutine z_base_scal(alpha, x)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent (in)       :: alpha
-    integer(psb_ipk_) :: i
-
-    if (allocated(x%v)) then
-#if defined(PSB_OPENMP)
-      !$omp parallel do private(i)
-      do i=1,size(x%v)
-        x%v(i) = alpha*x%v(i)
-      end do
-#else
-      x%v = alpha*x%v
-#endif
-    end if
-    call x%set_host()
-  end subroutine z_base_scal
+  interface
+    module subroutine z_base_scal(alpha, x)
+      complex(psb_dpk_), intent(in)                  :: alpha
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_scal
+  end interface
   
   !
   ! Norms 1, 2 and infinity
@@ -2179,41 +1369,26 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief 2-norm |x(1:n)|_2
   !! \param n  how many entries to consider
-  function z_base_nrm2(n,x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_)                :: res
-    real(psb_dpk_), external      :: dznrm2
-
-    if (x%is_dev()) call x%sync()
-    res =  dznrm2(n,x%v,1)
-
-  end function z_base_nrm2
+  interface
+    module function z_base_nrm2(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      real(psb_dpk_)  :: res
+    end function z_base_nrm2
+  end interface
 
   !
   !> Function  base_amax
   !! \memberof  psb_z_base_vect_type
   !! \brief infinity-norm |x(1:n)|_\infty
   !! \param n  how many entries to consider
-  function z_base_amax(n,x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_)                :: res
-    integer(psb_ipk_) :: i
-
-    if (x%is_dev()) call x%sync()
-#if defined(PSB_OPENMP)
-    res = dzero
-    !$omp parallel do private(i) reduction(max: res)
-    do i=1, n
-      res = max(res,abs(x%v(i)))
-    end do
-#else
-    res =  maxval(abs(x%v(1:n)))
-#endif
-  end function z_base_amax
+  interface
+    module function z_base_amax(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      real(psb_dpk_)  :: res
+    end function z_base_amax
+  end interface
 
 
   !
@@ -2221,24 +1396,13 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief 1-norm |x(1:n)|_1
   !! \param n  how many entries to consider
-  function z_base_asum(n,x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_)                :: res
-    integer(psb_ipk_) :: i
-    
-    if (x%is_dev()) call x%sync()
-#if defined(PSB_OPENMP)
-    res=dzero
-    !$omp parallel do private(i) reduction(+: res)
-    do i= 1, size(x%v)
-      res = res + abs(x%v(i))
-    end do
-#else
-    res =  sum(abs(x%v(1:n)))
-#endif
-  end function z_base_asum
+  interface
+    module function z_base_asum(n, x) result(res)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      real(psb_dpk_)  :: res
+    end function z_base_asum
+  end interface
 
 
   !
@@ -2253,19 +1417,15 @@ contains
   !! \param idx(:) indices
   !! \param alpha
   !! \param beta
-  subroutine z_base_gthab(n,idx,alpha,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) :: alpha, beta, y(:)
-    class(psb_z_base_vect_type) :: x
-
-    if (x%is_dev()) call x%sync()
-    call psi_gth(n,idx,alpha,x%v,beta,y)
-
-  end subroutine z_base_gthab
-  !
+  interface
+    module subroutine z_base_gthab(n, idx, alpha, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      complex(psb_dpk_)              :: alpha, beta, y(:)
+      class(psb_z_base_vect_type) :: x
+    end subroutine z_base_gthab
+  end interface
+  
   ! shortcut alpha=1 beta=0
   !
   !> Function  base_gthzv
@@ -2274,77 +1434,59 @@ contains
   !!    Y = X(IDX(:))
   !! \param n  how many entries to consider
   !! \param idx(:) indices
-  subroutine z_base_gthzv_x(i,n,idx,x,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_) :: i
-    integer(psb_mpk_) :: n
-    class(psb_i_base_vect_type) :: idx
-    complex(psb_dpk_) ::  y(:)
-    class(psb_z_base_vect_type) :: x
-
-    if (idx%is_dev()) call idx%sync()
-    call x%gth(n,idx%v(i:),y)
-
-  end subroutine z_base_gthzv_x
+  interface
+    module subroutine z_base_gthzv_x(i, n, idx, x, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      class(psb_z_base_vect_type) :: x
+      complex(psb_dpk_)              :: y(:)
+    end subroutine z_base_gthzv_x
+  end interface
 
   !
   ! New comm internals impl.
   !
-  subroutine z_base_gthzbuf(i,n,idx,x)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_) :: i
-    integer(psb_mpk_) :: n
-    class(psb_i_base_vect_type) :: idx
-    class(psb_z_base_vect_type) :: x
-
-    if (.not.allocated(x%combuf)) then
-      call psb_errpush(psb_err_alloc_dealloc_,'gthzbuf')
-      return
-    end if
-    if (idx%is_dev()) call idx%sync()
-    if (x%is_dev()) call x%sync()
-    call x%gth(n,idx%v(i:),x%combuf(i:))
-
-  end subroutine z_base_gthzbuf
+  interface
+    module subroutine z_base_gthzbuf(i, n, idx, x)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      class(psb_z_base_vect_type) :: x
+    end subroutine z_base_gthzbuf
+  end interface
   !
   !> Function  base_device_wait:
   !! \memberof  psb_z_base_vect_type
   !! \brief device_wait: base version is a no-op.
   !!
   !
-  subroutine z_base_device_wait()
-    implicit none
+  interface
+    module subroutine z_base_device_wait()
+    end subroutine z_base_device_wait
+  end interface
 
-  end subroutine z_base_device_wait
+  interface
+    module function z_base_use_buffer() result(res)
+      logical :: res
+    end function z_base_use_buffer
+  end interface
+  
+  interface
+    module subroutine z_base_new_buffer(n, x, info)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_new_buffer
+  end interface
 
-  function z_base_use_buffer() result(res)
-    logical :: res
-
-    res = .true.
-  end function z_base_use_buffer
-
-  subroutine z_base_new_buffer(n,x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)              :: n
-    integer(psb_ipk_), intent(out)             :: info
-
-    call psb_realloc(n,x%combuf,info)
-  end subroutine z_base_new_buffer
-
-  subroutine z_base_new_comid(n,x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)              :: n
-    integer(psb_ipk_), intent(out)             :: info
-
-    call psb_realloc(n,2_psb_ipk_,x%comid,info)
-  end subroutine z_base_new_comid
-
+  interface
+    module subroutine z_base_new_comid(n, x, info)
+      integer(psb_ipk_), intent(in)               :: n
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_new_comid
+  end interface
 
   !
   ! shortcut alpha=1 beta=0
@@ -2355,18 +1497,14 @@ contains
   !!    Y = X(IDX(:))
   !! \param n  how many entries to consider
   !! \param idx(:) indices
-  subroutine z_base_gthzv(n,idx,x,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) ::  y(:)
-    class(psb_z_base_vect_type) :: x
-
-    if (x%is_dev()) call x%sync()
-    call psi_gth(n,idx,x%v,y)
-
-  end subroutine z_base_gthzv
+  interface
+    module subroutine z_base_gthzv(n, idx, x, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      class(psb_z_base_vect_type) :: x
+      complex(psb_dpk_)              :: y(:)
+    end subroutine z_base_gthzv
+  end interface
 
   !
   ! Scatter:
@@ -2376,143 +1514,88 @@ contains
   !> Function  base_sctb
   !! \memberof  psb_z_base_vect_type
   !! \brief scatter into a class(base_vect)
-  !!    Y(IDX(:)) = beta * Y(IDX(:)) +  X(:)
+  !!    Y(IDX(:)) = beta * Y(IDX(:)) + X(:)
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   !! \param beta
   !! \param x(:)
-  subroutine z_base_sctb(n,idx,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) :: beta, x(:)
-    class(psb_z_base_vect_type) :: y
+  interface
+    module subroutine z_base_sctb(n, idx, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      complex(psb_dpk_)              :: x(:), beta
+      class(psb_z_base_vect_type) :: y
+    end subroutine z_base_sctb
+  end interface
 
-    if (y%is_dev()) call y%sync()
-    call psi_sct(n,idx,x,beta,y%v)
-    call y%set_host()
-
-  end subroutine z_base_sctb
-
-  subroutine z_base_sctb_x(i,n,idx,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    complex(psb_dpk_) :: beta, x(:)
-    class(psb_z_base_vect_type) :: y
-
-    if (idx%is_dev()) call idx%sync()
-    call y%sct(n,idx%v(i:),x,beta)
-    call y%set_host()
-
-  end subroutine z_base_sctb_x
-
-  subroutine z_base_sctb_buf(i,n,idx,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    complex(psb_dpk_) :: beta
-    class(psb_z_base_vect_type) :: y
-
-
-    if (.not.allocated(y%combuf)) then
-      call psb_errpush(psb_err_alloc_dealloc_,'sctb_buf')
-      return
-    end if
-    if (y%is_dev()) call y%sync()
-    if (idx%is_dev()) call idx%sync()
-    call y%sct(n,idx%v(i:),y%combuf(i:),beta)
-    call y%set_host()
-
-  end subroutine z_base_sctb_buf
-
+  interface
+    module subroutine z_base_sctb_x(i, n, idx, x, beta, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      complex(psb_dpk_)              :: x(:), beta
+      class(psb_z_base_vect_type) :: y
+    end subroutine z_base_sctb_x
+  end interface
+  
+  interface
+    module subroutine z_base_sctb_buf(i, n, idx, beta, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      complex(psb_dpk_)              :: beta
+      class(psb_z_base_vect_type) :: y
+    end subroutine z_base_sctb_buf
+  end interface
+  
   !
-  !> Function  base_dev_comm
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Does the halo exchange of this vector pass device buffers to MPI?
-  !!         Base version: no, MPI works on the host buffer COMBUF.
-  !!
-  function z_base_dev_comm(x) result(res)
-    implicit none
-    class(psb_z_base_vect_type), intent(in) :: x
-    logical :: res
-    res = .false.
-  end function z_base_dev_comm
-
+  ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
+  ! (host COMBUF), overridden by the device classes. See the implementation.
   !
-  !> Function  base_comm_buf_ptr
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Address of the communication buffer used by the current
-  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
-  !!         Base version: the host COMBUF.
-  !!
-  function z_base_comm_buf_ptr(x) result(res)
-    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
-    implicit none
-    class(psb_z_base_vect_type), intent(in), target :: x
-    type(c_ptr) :: res
-    res = c_null_ptr
-    if (allocated(x%combuf)) then
-      if (size(x%combuf) > 0) res = c_loc(x%combuf)
-    end if
-  end function z_base_comm_buf_ptr
+  interface
+    module function z_base_dev_comm(x) result(res)
+      class(psb_z_base_vect_type), intent(in) :: x
+      logical :: res
+    end function z_base_dev_comm
+  end interface
 
-  !
-  !> Subroutine  base_comm_buf_copy
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Copy N entries of the communication buffer from position SRC
-  !!         to position DST (exchange of a process with itself).
-  !!
-  subroutine z_base_comm_buf_copy(x,dst,src,n)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: dst, src, n
-    if (n > 0) x%combuf(dst:dst+n-1) = x%combuf(src:src+n-1)
-  end subroutine z_base_comm_buf_copy
+  interface
+    module function z_base_comm_buf_ptr(x) result(res)
+      use iso_c_binding, only : c_ptr
+      class(psb_z_base_vect_type), intent(in), target :: x
+      type(c_ptr) :: res
+    end function z_base_comm_buf_ptr
+  end interface
 
-  !
-  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
-  !!         after new_buffer and after the final scatter). A device class
-  !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
-  !!
-  subroutine z_base_dev_comm_begin(x,n)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-  end subroutine z_base_dev_comm_begin
+  interface
+    module subroutine z_base_comm_buf_copy(x, dst, src, n)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: dst, src, n
+    end subroutine z_base_comm_buf_copy
+  end interface
 
-  subroutine z_base_dev_comm_end(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-  end subroutine z_base_dev_comm_end
+  interface
+    module subroutine z_base_dev_comm_begin(x, n)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: n
+    end subroutine z_base_dev_comm_begin
+  end interface
 
-  !
-  !> Subroutine  base_dev_comm_reserve
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Called at vector assembly with the halo exchange list HIDX of
-  !!         the descriptor: a device class can size its communication
-  !!         buffer here. WMODE/WARM drive the halo warm-up,
-  !!         see psb_geasb. Base version: nothing.
-  !!
-  subroutine z_base_dev_comm_reserve(x,hidx,wmode,warm)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: hidx(:)
-    logical, intent(out) :: wmode, warm
-    wmode = .false.
-    warm  = .false.
-  end subroutine z_base_dev_comm_reserve
+  interface
+    module subroutine z_base_dev_comm_end(x)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+    end subroutine z_base_dev_comm_end
+  end interface
+
+  interface
+    module subroutine z_base_dev_comm_reserve(x, hidx, wmode, warm)
+      class(psb_z_base_vect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)               :: hidx(:)
+      logical, intent(out)                        :: wmode, warm
+    end subroutine z_base_dev_comm_reserve
+  end interface
 
 
-  !
   !> Function  _base_addconst_a2
   !! \memberof  psb_z_base_vect_type
   !! \brief Add the constant b to every entry of the array x
@@ -2521,29 +1604,15 @@ contains
   !! \param b The added term
   !! \param info return code
   !
-  subroutine z_base_addconst_a2(x,b,z,info)
-    use psi_serial_mod
-    implicit none
-    real(psb_dpk_), intent(in)                  :: b
-    complex(psb_dpk_), intent(inout)                :: x(:)
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)                :: info
-    integer(psb_ipk_) :: i, n
-
-    if (z%is_dev()) call z%sync()
-#if defined(PSB_OPENMP)
-    n = size(x)
-    !$omp parallel do private(i)
-    do i = 1, n
-      z%v(i) = x(i) + b
-    end do
-#else
-    z%v = x + b
-#endif
-    info = 0
-    
-  end subroutine z_base_addconst_a2
-  !
+  interface
+    module subroutine z_base_addconst_a2(x, b, z, info)
+      complex(psb_dpk_), intent(inout)               :: x(:)
+      real(psb_dpk_), intent(in)                  :: b
+      class(psb_z_base_vect_type), intent(inout)  :: z
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_addconst_a2
+  end interface
+  
   !> Function  _base_addconst_v2
   !! \memberof  psb_z_base_vect_type
   !! \briefAdd the constant b to every entry of the vector x
@@ -2552,23 +1621,16 @@ contains
   !! \param b The added term
   !! \param info return code
   !
-  subroutine z_base_addconst_v2(x,b,z,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    real(psb_dpk_), intent(in)                  :: b
-    class(psb_z_base_vect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)                :: info
-
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call z%addconst(x%v,b,info)
-  end subroutine z_base_addconst_v2
+  interface
+    module subroutine z_base_addconst_v2(x, b, z, info)
+      class(psb_z_base_vect_type), intent(inout)  :: x, z
+      real(psb_dpk_), intent(in)                  :: b
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine z_base_addconst_v2
+  end interface
 end module psb_z_base_vect_mod
 
-
 module psb_z_base_multivect_mod
-
   use psb_const_mod
   use psb_error_mod
   use psb_realloc_mod
@@ -2589,9 +1651,9 @@ module psb_z_base_multivect_mod
 
   type psb_z_base_multivect_type
     !> Values.
-    complex(psb_dpk_), allocatable :: v(:,:)
-    complex(psb_dpk_), allocatable :: combuf(:)
-    integer(psb_mpk_), allocatable :: comid(:,:)
+    complex(psb_dpk_), allocatable     :: v(:, :)
+    complex(psb_dpk_), allocatable     :: combuf(:)
+    integer(psb_mpk_), allocatable  :: comid(:, :)
     !> vector bldstate:
     !!    null:   pristine;
     !!    build:  it's being filled with entries;
@@ -2600,10 +1662,11 @@ module psb_z_base_multivect_mod
     !!            in already existing entries.
     !!    The transitions among the states are detailed in
     !!            psb_T_vect_mod.
-    integer(psb_ipk_), private :: bldstate = psb_vect_null_
-    integer(psb_ipk_), private :: dupl     = psb_dupl_null_
-    integer(psb_ipk_), private :: ncfs     = 0
-    integer(psb_ipk_), allocatable :: iv(:)
+    integer(psb_ipk_), private      :: bldstate = psb_vect_null_
+    integer(psb_ipk_), private      :: dupl     = psb_dupl_null_
+    integer(psb_ipk_), private      :: ncfs     = 0
+    integer(psb_ipk_), allocatable  :: iv(:)
+
   contains
     !
     !  Constructors/allocators
@@ -2613,8 +1676,9 @@ module psb_z_base_multivect_mod
     generic, public    :: bld      => bld_x, bld_n
     procedure, pass(x) :: all      => z_base_mlv_all
     procedure, pass(x) :: mold     => z_base_mlv_mold
+    
     !
-    ! Insert/set. Assembly and free.
+    ! Insert/set, assembly and free.
     ! Assembly does almost nothing here, but is important
     ! in derived classes.
     !
@@ -2638,6 +1702,7 @@ module psb_z_base_multivect_mod
     procedure, pass(x) :: is_upd    => z_base_mlv_is_upd
     procedure, pass(x) :: is_asb    => z_base_mlv_is_asb
     procedure, pass(x) :: base_cpy  => z_base_mlv_cpy
+    
     !
     ! Sync: centerpiece of handling of external storage.
     ! Any derived class having extra storage upon sync
@@ -2655,10 +1720,12 @@ module psb_z_base_multivect_mod
 
     !
     ! Basic info
+    !
     procedure, pass(x) :: get_nrows => z_base_mlv_get_nrows
     procedure, pass(x) :: get_ncols => z_base_mlv_get_ncols
     procedure, pass(x) :: sizeof    => z_base_mlv_sizeof
     procedure, nopass  :: get_fmt   => z_base_mlv_get_fmt
+    
     !
     ! Set/get data from/to an external array; also
     ! overload assignment.
@@ -2666,36 +1733,82 @@ module psb_z_base_multivect_mod
     procedure, pass(x) :: get_vect => z_base_mlv_get_vect
     procedure, pass(x) :: set_scal => z_base_mlv_set_scal
     procedure, pass(x) :: set_vect => z_base_mlv_set_vect
-    generic, public    :: set      => set_vect, set_scal
+    procedure, pass(x) :: set_colm => z_base_mlv_set_colm
+    generic, public    :: set      => set_vect, set_scal, set_colm
+    
+    !! 
+    !! AXPY - like operations 
+    !! 
+    ! single column export as vector
+    procedure, pass(x) :: extract_col   => z_base_mvect_extract_col
+    ! two term operations - indexed and full versions
+    procedure, pass(y) :: axpby_v_i     => z_base_mvect_axpby_v_idxs
+    procedure, pass(y) :: axpby_v_f     => z_base_mvect_axpby_v_full
+    procedure, pass(y) :: axpby_m_i     => z_base_mvect_axpby_m_idxs
+    procedure, pass(y) :: axpby_m_f     => z_base_mvect_axpby_m_full
+    ! two term operations with separate output mv
+    procedure, pass(z) :: axpby_m_f_o   => z_base_mvect_axpby_m_full_out
+    ! three term operations
+    procedure, pass(z) :: axpbycz_vv    => z_base_mvect_axpbycz_vv
+    procedure, pass(z) :: axpbycz_mv    => z_base_mvect_axpbycz_mv
+    procedure, pass(z) :: axpbycz_mm_i  => z_base_mvect_axpbycz_mm_idxs
+    procedure, pass(z) :: axpbycz_mm_f  => z_base_mvect_axpbycz_mm_full
+    ! three term operations with separate output mv
+    procedure, pass(w) :: axpbycz_mm_o  => z_base_mvect_axpbycz_mm_out
+    ! linear combinations of columns of the multivector (rename?)
+    procedure, pass(x) :: colspan1D     => z_base_mvect_colspan1D
+    procedure, pass(x) :: colspan2D     => z_base_mvect_colspan2D
+    ! all generics exported as axpby
+    generic, public    :: axpby         => extract_col, &
+                                            axpby_v_i, axpby_v_f, &
+                                            axpby_m_i, axpby_m_f, &
+                                            axpby_m_f_o, &
+                                            axpbycz_vv, axpbycz_mv, axpbycz_mm_i, &
+                                            axpbycz_mm_f, axpbycz_mm_o, &
+                                            colspan1D, colspan2D
+
+    ! 
+    ! DOT - like operations 
+    !
+    procedure, pass(x) :: dot_mm   => z_base_mvect_dot_mm
+    procedure, pass(x) :: dot_mv   => z_base_mvect_dot_mv
+    generic, public    :: dotsbr   => dot_mm, dot_mv
 
     !
-    ! Dot product and AXPBY
+    ! Element wise multiplications 
     !
-    procedure, pass(x) :: dot_v    => z_base_mlv_dot_v
-    procedure, pass(x) :: dot_a    => z_base_mlv_dot_a
-    generic, public    :: dot      => dot_v, dot_a
-    procedure, pass(y) :: axpby_v  => z_base_mlv_axpby_v
-    procedure, pass(y) :: axpby_a  => z_base_mlv_axpby_a
-    generic, public    :: axpby    => axpby_v, axpby_a
-    !
-    ! MultiVector by vector/multivector multiplication. Need all variants
-    ! to handle multiple requirements from preconditioners
-    !
-    procedure, pass(y) :: mlt_mv   => z_base_mlv_mlt_mv
-    procedure, pass(y) :: mlt_mv_v => z_base_mlv_mlt_mv_v
-    procedure, pass(y) :: mlt_ar1  => z_base_mlv_mlt_ar1
-    procedure, pass(y) :: mlt_ar2  => z_base_mlv_mlt_ar2
-    procedure, pass(z) :: mlt_a_2  => z_base_mlv_mlt_a_2
-    procedure, pass(z) :: mlt_v_2  => z_base_mlv_mlt_v_2
-!!$    procedure, pass(z) :: mlt_va   => z_base_mlv_mlt_va
-!!$    procedure, pass(z) :: mlt_av   => z_base_mlv_mlt_av
-    generic, public    :: mlt      => mlt_mv, mlt_mv_v, mlt_ar1, mlt_ar2, &
-         & mlt_a_2, mlt_v_2 !, mlt_av, mlt_va
+    ! two input with in place output
+    procedure, pass(y) :: mlt_v_f    => z_base_mvect_mlt_v_full
+    procedure, pass(y) :: mlt_v_i    => z_base_mvect_mlt_v_idxs
+    procedure, pass(y) :: mlt_m_f    => z_base_mvect_mlt_m_full
+    procedure, pass(y) :: mlt_m_i    => z_base_mvect_mlt_m_idxs
+    ! two input with separate output
+    procedure, pass(z) :: mlt_vv_f_o  => z_base_mvect_mlt_vv_full_out
+    procedure, pass(z) :: mlt_vv_i_o  => z_base_mvect_mlt_vv_idxs_out
+    procedure, pass(z) :: mlt_vm_f_o  => z_base_mvect_mlt_vm_full_out
+    procedure, pass(z) :: mlt_vm_i_o  => z_base_mvect_mlt_vm_idxs_out
+    procedure, pass(z) :: mlt_mm_f_o  => z_base_mvect_mlt_mm_full_out
+    procedure, pass(z) :: mlt_mm_i_o  => z_base_mvect_mlt_mm_idxs_out
+    ! Element wise multiplication operations with externel vector output
+    procedure, pass(y) :: mlt_vm_e    => z_base_mvect_mlt_vm_ext
+    procedure, pass(y) :: mlt_mm_e    => z_base_mvect_mlt_mm_ext
+    ! All procedures exported as mlt
+    generic, public    :: mlt         => mlt_v_f, mlt_v_i, &
+                                          mlt_m_f, mlt_m_i, &
+                                          mlt_vv_f_o, mlt_vv_i_o, &
+                                          mlt_vm_f_o, mlt_vm_i_o, &
+                                          mlt_mm_f_o, mlt_mm_i_o, &
+                                          mlt_vm_e, mlt_mm_e
+
     !
     ! Scaling and norms
     !
+    procedure, pass(x)  :: nrm2_f => z_base_mvect_nrm2_full
+    procedure, pass(x)  :: nrm2_i => z_base_mvect_nrm2_idxs
+    generic, public     :: nrm2   => nrm2_f, nrm2_i
+
+    ! OLD ones
     procedure, pass(x) :: scal     => z_base_mlv_scal
-    procedure, pass(x) :: nrm2     => z_base_mlv_nrm2
     procedure, pass(x) :: amax     => z_base_mlv_amax
     procedure, pass(x) :: asum     => z_base_mlv_asum
     procedure, pass(x) :: absval1  => z_base_mlv_absval1
@@ -2724,18 +1837,18 @@ module psb_z_base_multivect_mod
     procedure, pass(x) :: gthzv_x  => z_base_mlv_gthzv_x
     procedure, pass(x) :: gthzbuf  => z_base_mlv_gthzbuf
     generic, public    :: gth      => gthab, gthzv, gthzm, gthzv_x, gthzbuf
+    procedure, pass(x) :: gthzbuf_col  => z_base_mlv_gthzbuf_col
     procedure, pass(y) :: sctb     => z_base_mlv_sctb
     procedure, pass(y) :: sctbr2   => z_base_mlv_sctbr2
     procedure, pass(y) :: sctb_x   => z_base_mlv_sctb_x
     procedure, pass(y) :: sctb_buf => z_base_mlv_sctb_buf
     generic, public    :: sct      => sctb, sctbr2, sctb_x, sctb_buf
+    procedure, pass(y) :: sctb_buf_col => z_base_mlv_sctb_buf_col
   end type psb_z_base_multivect_type
 
   interface psb_z_base_multivect
     module procedure constructor, size_const
   end interface psb_z_base_multivect
-
-contains
 
   !
   ! Constructors.
@@ -2743,31 +1856,25 @@ contains
 
   !> Function  constructor:
   !! \brief     Constructor from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
-  function constructor(x) result(this)
-    complex(psb_dpk_)   :: x(:,:)
-    type(psb_z_base_multivect_type) :: this
-    integer(psb_ipk_) :: info
-
-    this%v = x
-    call this%asb(size(x,dim=1,kind=psb_ipk_),&
-         & size(x,dim=2,kind=psb_ipk_),info)
-  end function constructor
-
+  interface
+    module function constructor(x) result(this)
+      complex(psb_dpk_) :: x(:, :)
+      type(psb_z_base_multivect_type) :: this
+    end function constructor
+  end interface
 
   !> Function  constructor:
   !! \brief     Constructor from size
-  !!  \param    n   Size of vector to be built.
+  !! \param    n   Size of vector to be built.
   !!
-  function size_const(m,n) result(this)
-    integer(psb_ipk_), intent(in) :: m,n
-    type(psb_z_base_multivect_type) :: this
-    integer(psb_ipk_) :: info
-
-    call this%asb(m,n,info)
-
-  end function size_const
+  interface
+    module function size_const(m, n) result(this)
+      integer(psb_ipk_), intent(in) :: m, n
+      type(psb_z_base_multivect_type) :: this
+    end function size_const
+  end interface
 
   !
   ! Build from a sample
@@ -2776,22 +1883,14 @@ contains
   !> Function  bld_x:
   !! \memberof  psb_z_base_multivect_type
   !! \brief     Build method from an array
-  !!  \param   x(:)  input array to be copied
+  !! \param   x(:)  input array to be copied
   !!
-  subroutine z_base_mlv_bld_x(x,this)
-    use psb_realloc_mod
-    complex(psb_dpk_), intent(in) :: this(:,:)
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_) :: info
-
-    call psb_realloc(size(this,1),size(this,2),x%v,info)
-    if (info /= 0) then
-      call psb_errpush(psb_err_alloc_dealloc_,'base_mlv_vect_bld')
-      return
-    end if
-    x%v(:,:)  = this(:,:)
-
-  end subroutine z_base_mlv_bld_x
+  interface
+    module subroutine z_base_mlv_bld_x(x, this)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      complex(psb_dpk_), intent(in)                      :: this(:, :)
+    end subroutine z_base_mlv_bld_x
+  end interface
 
   !
   ! Create with size, but no initialization
@@ -2800,77 +1899,53 @@ contains
   !> Function  bld_n:
   !! \memberof  psb_z_base_multivect_type
   !! \brief     Build method with size (uninitialized data)
-  !!  \param    n    size to be allocated.
+  !! \param    n    size to be allocated.
   !!
-  subroutine z_base_mlv_bld_n(x,m,n,scratch)
-    use psb_realloc_mod
-    integer(psb_ipk_), intent(in) :: m,n
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_) :: info
-    logical, intent(in), optional        :: scratch
-
-    call psb_realloc(m,n,x%v,info)
-    call x%asb(m,n,info,scratch=scratch)
-
-  end subroutine z_base_mlv_bld_n
+  interface
+    module subroutine z_base_mlv_bld_n(x, m, n, scratch)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                   :: m, n
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_mlv_bld_n
+  end interface
 
   !> Function  base_mlv_all:
   !! \memberof  psb_z_base_multivect_type
   !! \brief     Build method with size (uninitialized data) and
   !!            allocation return code.
-  !!  \param    n    size to be allocated.
-  !!  \param info  return code
+  !! \param    n    size to be allocated.
+  !! \param info  return code
   !!
-  subroutine z_base_mlv_all(m,n, x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m,n
-    class(psb_z_base_multivect_type), intent(out) :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    call psb_realloc(m,n,x%v,info)
-    if (try_newins) then
-      call psb_realloc(n,x%iv,info)
-      call x%set_ncfs(0)
-    end if
-
-  end subroutine z_base_mlv_all
+  interface
+    module subroutine z_base_mlv_all(m, n, x, info)
+      integer(psb_ipk_), intent(in)                 :: m, n
+      class(psb_z_base_multivect_type), intent(out) :: x
+      integer(psb_ipk_), intent(out)                :: info
+    end subroutine z_base_mlv_all
+  end interface
 
   !> Function  base_mlv_mold:
   !! \memberof  psb_z_base_multivect_type
   !! \brief     Mold method: return a variable with the same dynamic type
-  !!  \param    y returned variable
-  !!  \param info  return code
+  !! \param    y returned variable
+  !! \param info  return code
   !!
-  subroutine z_base_mlv_mold(x, y, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(in)   :: x
-    class(psb_z_base_multivect_type), intent(out), allocatable :: y
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_mlv_mold(x, y, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)                :: x
+      class(psb_z_base_multivect_type), intent(out), allocatable  :: y
+      integer(psb_ipk_), intent(out)                              :: info
+    end subroutine z_base_mlv_mold
+  end interface
 
-    allocate(psb_z_base_multivect_type :: y, stat=info)
-
-  end subroutine z_base_mlv_mold
-
-  subroutine z_base_mlv_reinit(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(out)    :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    info = 0
-    if (allocated(x%v)) then 
-      call x%sync()
-      x%v(:,:) = zzero
-      call x%set_host()
-      call x%set_upd()
-    end if
-
-  end subroutine z_base_mlv_reinit
+  interface
+    module subroutine z_base_mlv_reinit(x, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(out) :: x
+      integer(psb_ipk_), intent(out)                :: info
+    end subroutine z_base_mlv_reinit
+  end interface
 
   !
   ! Insert a bunch of values at specified positions.
@@ -2879,149 +1954,34 @@ contains
   !! \memberof  psb_z_base_multivect_type
   !! \brief Insert coefficients.
   !!
-  !!
-  !!         Given  a list of N pairs
-  !!           (IRL(i),VAL(i))
+  !!         Given a list of N pairs
+  !!           (IRL(i), VAL(i))
   !!         record a new coefficient in X such that
   !!            X(IRL(1:N)) = VAL(1:N).
   !!
   !!         - the update operation will perform either
   !!               X(IRL(1:n)) = VAL(1:N)
   !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n))+VAL(1:N)
+  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
   !!           according to the value of DUPLICATE.
   !!
-  !!
-  !!  \param n     number of pairs in input
-  !!  \param irl(:)  the input row indices
-  !!  \param val(:)  the input coefficients
-  !!  \param dupl    how to treat duplicate entries
-  !!  \param info  return code
+  !! \param n     number of pairs in input
+  !! \param irl(:)  the input row indices
+  !! \param val(:)  the input coefficients
+  !! \param dupl    how to treat duplicate entries
+  !! \param info  return code
   !!
   !
-  subroutine z_base_mlv_ins(n,irl,val,dupl,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, dupl,maxr
-    integer(psb_ipk_), intent(in)               :: irl(:)
-    complex(psb_dpk_), intent(in)        :: val(:,:)
-    integer(psb_ipk_), intent(out)              :: info
-
-    integer(psb_ipk_) :: i, isz, nc, dupl_, ncfs_, k
-
-    info = 0
-    if (psb_errstatus_fatal()) return
-
-    if (try_newins) then 
-      if (x%is_bld()) then
-        nc = size(x%v,2)
-        ncfs_ = x%get_ncfs()
-        isz = ncfs_ + n
-        call psb_realloc(isz,nc,x%v,info)
-        call psb_ensure_size(isz,x%iv,info)
-        k   = ncfs_
-        do i = 1, n
-          !loop over all val's rows
-          ! row actual block row
-          if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-            k  = k + 1 
-            ! this row belongs to me
-            ! copy i-th row of block val in x
-            x%v(k,:)  = val(i,:)
-            x%iv(k) = irl(i)
-          end if
-        enddo
-        call x%set_ncfs(k)      
-
-      else if (x%is_upd()) then
-
-        dupl_ = x%get_dupl()
-        if (.not.allocated(x%v)) then
-          info = psb_err_invalid_vect_state_
-        else if (n > min(size(irl),size(val))) then
-          info = psb_err_invalid_input_
-        else
-          isz = size(x%v,1)
-          nc = size(x%v,2)
-          select case(dupl_)
-          case(psb_dupl_ovwrt_)
-            do i = 1, n
-              !loop over all val's rows
-              ! row actual block row
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i),:) = val(i,:)
-              end if
-            enddo
-
-          case(psb_dupl_add_)
-
-            do i = 1, n
-              !loop over all val's rows
-              if ((1 <= irl(i)).and.(irl(i) <= maxr)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i),:) = x%v(irl(i),:) +  val(i,:)
-              end if
-            enddo
-
-          case default
-            info = 321
-            ! !$      call psb_errpush(info,name)
-            ! !$      goto 9999
-          end select
-        end if
-      else
-        info = psb_err_invalid_vect_state_
-      end if
-    else
-      if (.not.allocated(x%v)) then
-        info = psb_err_invalid_vect_state_
-      else if (n > min(size(irl),size(val))) then
-        info = psb_err_invalid_input_
-
-      else
-        isz = size(x%v,1)
-        nc = size(x%v,2)
-        select case(dupl)
-        case(psb_dupl_ovwrt_)
-          do i = 1, n
-            !loop over all val's rows
-            ! row actual block row
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i),:) = val(i,:)
-            end if
-          enddo
-
-        case(psb_dupl_add_)
-
-          do i = 1, n
-            !loop over all val's rows
-            if ((1 <= irl(i)).and.(irl(i) <= isz)) then
-              ! this row belongs to me
-              ! copy i-th row of block val in x
-              x%v(irl(i),:) = x%v(irl(i),:) +  val(i,:)
-            end if
-          enddo
-
-        case default
-          info = 321
-          ! !$      call psb_errpush(info,name)
-          ! !$      goto 9999
-        end select
-      end if
-    end if
-    call x%set_host()
-    if (info /= 0) then
-      call psb_errpush(info,'base_mlv_vect_ins')
-      return
-    end if
-
-  end subroutine z_base_mlv_ins
+  interface
+    module subroutine z_base_mlv_ins(n, irl, val, dupl, x, maxr, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n, dupl, maxr
+      integer(psb_ipk_), intent(in)                   :: irl(:)
+      complex(psb_dpk_), intent(in)                      :: val(:, :)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_ins
+  end interface
 
   !
   !> Function  base_mlv_zero
@@ -3029,16 +1989,12 @@ contains
   !! \brief Zero out contents
   !!
   !
-  subroutine z_base_mlv_zero(x)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)    :: x
-
-    if (allocated(x%v)) x%v=zzero
-    call x%set_host()
-
-  end subroutine z_base_mlv_zero
-
+  interface
+    module subroutine z_base_mlv_zero(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_zero
+  end interface
 
   !
   ! Assembly.
@@ -3049,206 +2005,143 @@ contains
   !! \memberof  psb_z_base_multivect_type
   !! \brief Assemble vector: reallocate as necessary.
   !!
-  !!  \param n     final size
-  !!  \param info  return code
+  !! \param n     final size
+  !! \param info  return code
   !!
   !
-
-  subroutine z_base_mlv_asb(m,n, x, info, scratch)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_ipk_), intent(in)              :: m,n
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: i, ncfs, xvsz
-    complex(psb_dpk_), allocatable ::  vv(:,:)
-
-    info = 0
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-    if (try_newins) then 
-      if (x%is_bld()) then
-        ncfs = x%get_ncfs()
-        xvsz = psb_size(x%v)
-        call psb_realloc(m,n,vv,info)
-        vv(:,:) = zzero
-        select case(x%get_dupl())
-        case(psb_dupl_add_)
-          do i=1,ncfs
-            vv(x%iv(i),:) = vv(x%iv(i),:) + x%v(i,:)
-          end do
-        case(psb_dupl_ovwrt_)
-          do i=1,ncfs
-            vv(x%iv(i),:) = x%v(i,:)
-          end do
-        case(psb_dupl_err_)
-          do i=1,ncfs
-            if (any(vv(x%iv(i),:).ne.zzero)) then
-              info = psb_err_duplicate_coo
-              call psb_errpush(info,'mvect-asb')
-              return
-            else
-              vv(x%iv(i),:) = x%v(i,:)
-            end if
-          end do
-        case default
-          write(psb_err_unit,*) 'Error in mvect_asb: unsafe dupl',x%get_dupl()
-          info =-7
-        end select
-        call psb_move_alloc(vv,x%v,info)
-        if (allocated(x%iv)) deallocate(x%iv,stat=info)
-      else if (x%is_upd().or.x%is_asb().or.scratch_) then
-        if ((x%get_nrows() < m).or.(x%get_ncols()<n)) &
-             & call psb_realloc(m,n,x%v,info)
-        if (info /= 0) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_,'mvect_asb')
-        end if
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info,'vect_asb')
-      end if
-    else
-      if ((x%get_nrows() < m).or.(x%get_ncols()<n)) &
-           & call psb_realloc(m,n,x%v,info)
-      if (info /= 0) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_,'mvect_asb')
-        end if
-    end if
-    call x%set_host()
-    call x%set_asb()
-    call x%sync()
-  end subroutine z_base_mlv_asb
-
+  interface
+    module subroutine z_base_mlv_asb(m, n, x, info, scratch)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+      logical, intent(in), optional :: scratch
+    end subroutine z_base_mlv_asb
+  end interface
 
   !
   !> Function  base_mlv_free:
   !! \memberof  psb_z_base_multivect_type
   !! \brief Free vector
   !!
-  !!  \param info  return code
+  !! \param info  return code
   !!
   !
-  subroutine z_base_mlv_free(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_mlv_free(x, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_free
+  end interface
 
-    info = 0
-    if (allocated(x%v)) deallocate(x%v, stat=info)
-    if (info /= 0) call &
-         & psb_errpush(psb_err_alloc_dealloc_,'vect_free')
+  interface
+    module function z_base_mlv_get_ncfs(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_ipk_) :: res
+    end function z_base_mlv_get_ncfs
+  end interface
 
-  end subroutine z_base_mlv_free
+  interface
+    module function z_base_mlv_get_dupl(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_ipk_) :: res
+    end function z_base_mlv_get_dupl
+  end interface
 
-  function z_base_mlv_get_ncfs(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%ncfs
-  end function z_base_mlv_get_ncfs
+  interface
+    module function z_base_mlv_get_state(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_ipk_) :: res
+    end function z_base_mlv_get_state
+  end interface
 
-  function z_base_mlv_get_dupl(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function z_base_mlv_get_dupl
+  interface
+    module function z_base_mlv_is_null(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_null
+  end interface
 
-  function z_base_mlv_get_state(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%bldstate 
-  end function z_base_mlv_get_state
+  interface
+    module function z_base_mlv_is_bld(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_bld
+  end interface
 
-  function z_base_mlv_is_null(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_null_)
-  end function z_base_mlv_is_null
+  interface
+    module function z_base_mlv_is_upd(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_upd
+  end interface
 
-  function z_base_mlv_is_bld(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_bld_)
-  end function z_base_mlv_is_bld
+  interface
+    module function z_base_mlv_is_asb(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_asb
+  end interface
 
-  function z_base_mlv_is_upd(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_upd_)
-  end function z_base_mlv_is_upd
+  interface
+    module subroutine z_base_mlv_set_ncfs(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_ncfs
+  end interface
 
-  function z_base_mlv_is_asb(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%bldstate == psb_vect_asb_)
-  end function z_base_mlv_is_asb
+  interface
+    module subroutine z_base_mlv_set_dupl(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_dupl
+  end interface
 
-  subroutine  z_base_mlv_set_ncfs(n,x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%ncfs = n
-  end subroutine z_base_mlv_set_ncfs
+  interface
+    module subroutine z_base_mlv_set_state(n, x)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_state
+  end interface
 
-  subroutine  z_base_mlv_set_dupl(n,x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%dupl = n
-  end subroutine z_base_mlv_set_dupl
+  interface
+    module subroutine z_base_mlv_set_null(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_null
+  end interface
 
-  subroutine  z_base_mlv_set_state(n,x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    x%bldstate = n
-  end subroutine z_base_mlv_set_state
+  interface
+    module subroutine z_base_mlv_set_bld(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_bld
+  end interface
 
-  subroutine  z_base_mlv_set_null(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
+  interface
+    module subroutine z_base_mlv_set_upd(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_upd
+  end interface
 
-    x%bldstate = psb_vect_null_
-  end subroutine z_base_mlv_set_null
-
-  subroutine  z_base_mlv_set_bld(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_bld_
-  end subroutine z_base_mlv_set_bld
-
-  subroutine  z_base_mlv_set_upd(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_upd_
-  end subroutine z_base_mlv_set_upd
-
-  subroutine  z_base_mlv_set_asb(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-    x%bldstate = psb_vect_asb_
-  end subroutine z_base_mlv_set_asb
-
+  interface
+    module subroutine z_base_mlv_set_asb(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_asb
+  end interface
 
   !
   ! The base version of SYNC & friends does nothing, it's just
@@ -3260,11 +2153,12 @@ contains
   !! \brief Sync: base version is a no-op.
   !!
   !
-  subroutine z_base_mlv_sync(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-  end subroutine z_base_mlv_sync
+  interface
+    module subroutine z_base_mlv_sync(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_sync
+  end interface
 
   !
   !> Function  base_mlv_set_host:
@@ -3272,11 +2166,12 @@ contains
   !! \brief Set_host: base version is a no-op.
   !!
   !
-  subroutine z_base_mlv_set_host(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-  end subroutine z_base_mlv_set_host
+  interface
+    module subroutine z_base_mlv_set_host(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_host
+  end interface
 
   !
   !> Function  base_mlv_set_dev:
@@ -3284,11 +2179,12 @@ contains
   !! \brief Set_dev: base version is a no-op.
   !!
   !
-  subroutine z_base_mlv_set_dev(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-  end subroutine z_base_mlv_set_dev
+  interface
+    module subroutine z_base_mlv_set_dev(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_dev
+  end interface
 
   !
   !> Function  base_mlv_set_sync:
@@ -3296,11 +2192,12 @@ contains
   !! \brief Set_sync: base version is a no-op.
   !!
   !
-  subroutine z_base_mlv_set_sync(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-
-  end subroutine z_base_mlv_set_sync
+  interface
+    module subroutine z_base_mlv_set_sync(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_set_sync
+  end interface
 
   !
   !> Function  base_mlv_is_dev:
@@ -3308,13 +2205,13 @@ contains
   !! \brief Is  vector on external device    .
   !!
   !
-  function z_base_mlv_is_dev(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical  :: res
-
-    res = .false.
-  end function z_base_mlv_is_dev
+  interface
+    module function z_base_mlv_is_dev(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_dev
+  end interface
 
   !
   !> Function  base_mlv_is_host
@@ -3322,13 +2219,13 @@ contains
   !! \brief Is  vector on standard memory    .
   !!
   !
-  function z_base_mlv_is_host(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical  :: res
-
-    res = .true.
-  end function z_base_mlv_is_host
+  interface
+    module function z_base_mlv_is_host(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_host
+  end interface
 
   !
   !> Function  base_mlv_is_sync
@@ -3336,33 +2233,26 @@ contains
   !! \brief Is  vector on sync               .
   !!
   !
-  function z_base_mlv_is_sync(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    logical  :: res
-
-    res = .true.
-  end function z_base_mlv_is_sync
+  interface
+    module function z_base_mlv_is_sync(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      logical :: res
+    end function z_base_mlv_is_sync
+  end interface
 
   !> Function  base_cpy:
-  !! \memberof  psb_d_base_vect_type
+  !! \memberof  psb_z_base_vect_type
   !! \brief     base_cpy: copy base contents
-  !!  \param    y returned variable
+  !! \param    y returned variable
   !!
-  subroutine z_base_mlv_cpy(x, y)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(in)   :: x
-    class(psb_z_base_multivect_type), intent(out)  :: y
-
-    if (allocated(x%v)) call y%bld(x%v)
-    call y%set_state(x%get_state())
-    call y%set_dupl(x%get_dupl())
-    call y%set_ncfs(x%get_ncfs())
-    if (allocated(x%iv)) y%iv = x%iv
-  end subroutine z_base_mlv_cpy
-
+  interface
+    module subroutine z_base_mlv_cpy(x, y)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      class(psb_z_base_multivect_type), intent(out) :: y
+    end subroutine z_base_mlv_cpy
+  end interface
 
   !
   ! Size info.
@@ -3373,25 +2263,21 @@ contains
   !! \brief  Number of entries
   !!
   !
-  function z_base_mlv_get_nrows(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
+  interface
+    module function z_base_mlv_get_nrows(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_ipk_) :: res
+    end function z_base_mlv_get_nrows
+  end interface
 
-    res = 0
-    if (allocated(x%v)) res = size(x%v,1)
-
-  end function z_base_mlv_get_nrows
-
-  function z_base_mlv_get_ncols(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-
-    res = 0
-    if (allocated(x%v)) res = size(x%v,2)
-
-  end function z_base_mlv_get_ncols
+  interface
+    module function z_base_mlv_get_ncols(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_ipk_) :: res
+    end function z_base_mlv_get_ncols
+  end interface
 
   !
   !> Function  base_mlv_get_sizeof
@@ -3399,15 +2285,13 @@ contains
   !! \brief  Size in bytesa
   !!
   !
-  function z_base_mlv_sizeof(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(in) :: x
-    integer(psb_epk_) :: res
-
-    ! Force 8-byte integers.
-    res = (1_psb_epk_ * (2*psb_sizeof_dp)) * x%get_nrows() * x%get_ncols()
-
-  end function z_base_mlv_sizeof
+  interface
+    module function z_base_mlv_sizeof(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(in)  :: x
+      integer(psb_epk_) :: res
+    end function z_base_mlv_sizeof
+  end interface
 
   !
   !> Function  base_mlv_get_fmt
@@ -3415,445 +2299,397 @@ contains
   !! \brief  Format
   !!
   !
-  function z_base_mlv_get_fmt() result(res)
-    implicit none
-    character(len=5) :: res
-    res = 'BASE'
-  end function z_base_mlv_get_fmt
-
-
-  !
-  !
+  interface
+    module function z_base_mlv_get_fmt() result(res)
+      implicit none
+      character(len=5) :: res
+    end function z_base_mlv_get_fmt
+  end interface
+  
   !
   !> Function  base_mlv_get_vect
   !! \memberof  psb_z_base_multivect_type
   !! \brief  Extract a copy of the contents
   !!
   !
-  function  z_base_mlv_get_vect(x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    complex(psb_dpk_), allocatable                 :: res(:,:)
-    integer(psb_ipk_) :: info,m,n
-    m = x%get_nrows()
-    n = x%get_ncols()
-    if (.not.allocated(x%v)) return
-    call x%sync()
-    allocate(res(m,n),stat=info)
-    if (info /= 0) then
-      call psb_errpush(psb_err_alloc_dealloc_,'base_mlv_get_vect')
-      return
-    end if
-    res(1:m,1:n) = x%v(1:m,1:n)
-  end function z_base_mlv_get_vect
+  interface
+    module function z_base_mlv_get_vect(x) result(res)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      complex(psb_dpk_), allocatable :: res(:, :)
+    end function z_base_mlv_get_vect
+  end interface
 
-  !
-  ! Reset all values
-  !
-  !
-  !> Function  base_mlv_set_scal
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief  Set all entries
-  !! \param val   The value to set
-  !!
-  subroutine z_base_mlv_set_scal(x,val)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent(in) :: val
-
-    integer(psb_ipk_) :: info
-    x%v = val
-
-  end subroutine z_base_mlv_set_scal
-
-  !
-  !> Function  base_mlv_set_vect
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief  Set all entries
-  !! \param val(:)  The vector to be copied in
-  !!
-  subroutine z_base_mlv_set_vect(x,val)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent(in) :: val(:,:)
-    integer(psb_ipk_) :: nr, nc
-    integer(psb_ipk_) :: info
-
-    if (allocated(x%v)) then
-      nr = min(size(x%v,1),size(val,1))
-      nc = min(size(x%v,2),size(val,2))
-
-      x%v(1:nr,1:nc) = val(1:nr,1:nc)
-    else
-      x%v = val
-    end if
-
-  end subroutine z_base_mlv_set_vect
-
-  !
-  ! Dot products
-  !
-  !
-  !> Function  base_mlv_dot_v
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief  Dot product by another base_mlv_vector
-  !! \param n    Number of entries to be considered
-  !! \param y    The other (base_mlv_vect) to be multiplied by
-  !!
-  function z_base_mlv_dot_v(n,x,y) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x, y
-    integer(psb_ipk_), intent(in)           :: n
-    complex(psb_dpk_), allocatable   :: res(:)
-    complex(psb_dpk_), external      :: zdotc
-    integer(psb_ipk_) :: j,nc
-
-    if (x%is_dev()) call x%sync()
-    res = zzero
     !
-    ! Note: this is the base implementation.
-    !  When we get here, we are sure that X is of
-    !  TYPE psb_z_base_mlv_vect (or its class does not care).
-    !  If Y is not, throw the burden on it, implicitly
-    !  calling dot_a
+    ! Reset all values
     !
-    select type(yy => y)
-    type is (psb_z_base_multivect_type)
-      if (y%is_dev()) call y%sync()
-      nc = min(psb_size(x%v,2_psb_ipk_),psb_size(y%v,2_psb_ipk_))
-      allocate(res(nc))
-      do j=1,nc
-        res(j) = zdotc(n,x%v(:,j),1,y%v(:,j),1)
-      end do
-      class default
-      res = y%dot(n,x%v)
-    end select
+    !
+    !> Function  base_mlv_set_scal
+    !! \memberof  psb_z_base_multivect_type
+    !! \brief  Set all entries
+    !! \param val   The value to set
+    !!
+  interface
+    module subroutine z_base_mlv_set_scal(x, val, rfirst, rlast)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      complex(psb_dpk_), intent(in)                      :: val
+      integer(psb_ipk_), optional :: rfirst, rlast
+    end subroutine z_base_mlv_set_scal
+  end interface
 
-  end function z_base_mlv_dot_v
+    !
+    !> Function  base_mlv_set_vect
+    !! \memberof  psb_z_base_multivect_type
+    !! \brief  Set all entries
+    !! \param val(:)  The vector to be copied in
+    !!
+  interface
+    module subroutine z_base_mlv_set_vect(x, val)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      complex(psb_dpk_), intent(in)                      :: val(:, :)
+    end subroutine z_base_mlv_set_vect
+  end interface
+    
+  interface
+    module subroutine z_base_mlv_set_colm(x, cidx, val, rfirst, rlast)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                   :: cidx
+      complex(psb_dpk_), intent(in)                      :: val
+      integer(psb_ipk_), optional :: rfirst, rlast
+    end subroutine z_base_mlv_set_colm
+  end interface
 
-  !
-  ! Base workhorse is good old BLAS1
-  !
-  !
-  !> Function  base_mlv_dot_a
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief  Dot product by a normal array
-  !! \param n    Number of entries to be considered
-  !! \param y(:) The array to be multiplied by
-  !!
-  function z_base_mlv_dot_a(n,x,y) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    complex(psb_dpk_), intent(in)    :: y(:,:)
-    integer(psb_ipk_), intent(in)           :: n
-    complex(psb_dpk_), allocatable     :: res(:)
-    complex(psb_dpk_), external      :: zdotc
-    integer(psb_ipk_) :: j,nc
+    !
+    ! New implementations of "axpy-like" operation
+    !
+  interface
+    module subroutine z_base_mvect_extract_col(m, alpha, x, idx_x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      class(psb_z_base_vect_type), intent(inout)      :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_extract_col
+  end interface
 
-    if (x%is_dev()) call x%sync()
-    nc = min(psb_size(x%v,2_psb_ipk_),size(y,2_psb_ipk_))
-    allocate(res(nc))
-    do j=1,nc
-      res(j) = zdotc(n,x%v(:,j),1,y(:,j),1)
-    end do
+  interface
+    module subroutine z_base_mvect_axpby_v_idxs(m, alpha, x, beta, y, idx_y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_y
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpby_v_idxs
+  end interface
 
-  end function z_base_mlv_dot_a
+  interface
+    module subroutine z_base_mvect_axpby_v_full(m, alpha, x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpby_v_full
+  end interface
 
-  !
-  ! AXPBY is invoked via Y, hence the structure below.
-  !
-  !
-  !
-  !> Function  base_mlv_axpby_v
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief AXPBY  by a (base_mlv_vect) y=alpha*x+beta*y
-  !! \param m    Number of entries to be considered
-  !! \param alpha scalar alpha
-  !! \param x     The class(base_mlv_vect) to be added
-  !! \param beta scalar alpha
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_axpby_v(m,alpha, x, beta, y, info, n)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent (in)       :: alpha, beta
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_), intent(in), optional     :: n
-    integer(psb_ipk_)  :: nc
+  interface
+    module subroutine z_base_mvect_axpby_m_idxs(m, alpha, x, idx_x, beta, y, idx_y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpby_m_idxs
+  end interface
 
-    if (present(n)) then
-      nc = n
-    else
-      nc = min(psb_size(x%v,2_psb_ipk_),psb_size(y%v,2_psb_ipk_))
-    end if
-    select type(xx => x)
-    type is (psb_z_base_multivect_type)
-      call psb_geaxpby(m,nc,alpha,x%v,beta,y%v,info)
-      class default
-      call y%axpby(m,alpha,x%v,beta,info,n=n)
-    end select
+  interface
+    module subroutine z_base_mvect_axpby_m_full(m, alpha, x, beta, y, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpby_m_full
+  end interface
 
-  end subroutine z_base_mlv_axpby_v
+  interface
+    module subroutine z_base_mvect_axpby_m_full_out(m, alpha, x, beta, y, z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpby_m_full_out
+  end interface
 
-  !
-  ! AXPBY is invoked via Y, hence the structure below.
-  !
-  !
-  !> Function  base_mlv_axpby_a
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief AXPBY  by a normal array y=alpha*x+beta*y
-  !! \param m    Number of entries to be considered
-  !! \param alpha scalar alpha
-  !! \param x(:) The array to be added
-  !! \param beta scalar alpha
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_axpby_a(m,alpha, x, beta, y, info,n)
-    use psi_serial_mod
-    implicit none
-    integer(psb_ipk_), intent(in)               :: m
-    complex(psb_dpk_), intent(in)        :: x(:,:)
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    complex(psb_dpk_), intent (in)       :: alpha, beta
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_), intent(in), optional     :: n
-    integer(psb_ipk_)  :: nc
-    if (present(n)) then
-      nc = n
-    else
-      nc = min(size(x,2),psb_size(y%v,2_psb_ipk_))
-    end if
+  interface
+    module subroutine z_base_mvect_axpbycz_vv(m, alpha, x, beta, y, gamma, z, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_z
+      complex(psb_dpk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_z_base_vect_type), intent(inout)      :: x, y
+      class(psb_z_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpbycz_vv
+  end interface
 
-    call psb_geaxpby(m,nc,alpha,x,beta,y%v,info)
+  interface
+    module subroutine z_base_mvect_axpbycz_mv(m, alpha, x, beta, y, idx_y, gamma, z, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_y, idx_z
+      complex(psb_dpk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpbycz_mv
+  end interface
 
-  end subroutine z_base_mlv_axpby_a
+  interface
+    module subroutine z_base_mvect_axpbycz_mm_idxs(m, alpha, x, idx_x, beta, y, idx_y, z, gamma, idx_z, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z
+      complex(psb_dpk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpbycz_mm_idxs
+  end interface
 
+  interface
+    module subroutine z_base_mvect_axpbycz_mm_full(m, alpha, x, beta, y, z, gamma, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpbycz_mm_full
+  end interface
 
-  !
-  !  Multiple variants of two operations:
-  !  Simple multiplication  Y(:.:) = X(:,:)*Y(:,:)
-  !  blas-like:   Z(:) = alpha*X(:)*Y(:)+beta*Z(:)
-  !
-  !  Variants expanded according to the dynamic type
-  !  of the involved entities
-  !
-  !
-  !> Function  base_mlv_mlt_mv
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief Multivector entry-by-entry multiply  by a base_mlv_multivect  y=x*y
-  !! \param x   The class(base_mlv_vect) to be multiplied by
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_mlt_mv(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_mvect_axpbycz_mm_out(m, alpha, x, idx_x, beta, y, idx_y, gamma, z, idx_z, w, idx_w, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y, idx_z, idx_w
+      complex(psb_dpk_), intent(in)                      :: alpha, beta, gamma
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z, w
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_axpbycz_mm_out
+  end interface
 
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call y%mlt(x%v,info)
+  interface
+    module subroutine z_base_mvect_colspan1D(m, x, coeff, y, info, upd_flag)
+      implicit none
+      integer(psb_ipk_), intent(in)                    :: m
+      class(psb_z_base_multivect_type), intent(inout)  :: x
+      complex(psb_dpk_), intent(in)                       :: coeff(:)
+      class(psb_z_base_vect_type), intent(inout)       :: y 
+      integer(psb_ipk_), intent(out)                   :: info
+      logical, intent(in)                              :: upd_flag
+    end subroutine z_base_mvect_colspan1D
+  end interface
 
-  end subroutine z_base_mlv_mlt_mv
+  interface
+    module subroutine z_base_mvect_colspan2D(m, x, coeff, y, info, upd_flag)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      complex(psb_dpk_), intent(in)                      :: coeff(:, :)
+      integer(psb_ipk_), intent(out)                  :: info
+      logical, intent(in)                             :: upd_flag
+    end subroutine z_base_mvect_colspan2D
+  end interface
 
-  subroutine z_base_mlv_mlt_mv_v(x, y, info)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
+  interface
+    module subroutine z_base_mvect_dot_mm(m, x, y, res, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      complex(psb_dpk_), intent(out)                     :: res(:, :)
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_dot_mm
+  end interface
 
-    info = 0
-    if (x%is_dev()) call x%sync()
-    call y%mlt(x%v,info)
+  interface
+    module subroutine z_base_mvect_dot_mv(m, x, y, res, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      class(psb_z_base_vect_type), intent(inout)      :: y
+      complex(psb_dpk_), intent(out)                     :: res(:)
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mvect_dot_mv
+  end interface
 
-  end subroutine z_base_mlv_mlt_mv_v
+  interface
+    module subroutine z_base_mvect_mlt_v_full(m, alpha, x, y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_v_full
+  end interface
 
-  !
-  !> Function  base_mlv_mlt_ar1
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief MultiVector entry-by-entry multiply  by a rank 1 array y=x*y
-  !! \param x(:) The array to be multiplied by
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_mlt_ar1(x, y, info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: x(:)
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, n
+  interface
+    module subroutine z_base_mvect_mlt_v_idxs(m, alpha, x, y, idx_y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(in)                   :: idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_v_idxs
+  end interface
 
-    info = 0
-    n = min(psb_size(y%v,1_psb_ipk_), size(x))
-    do i=1, n
-      y%v(i,:) = y%v(i,:)*x(i)
-    end do
+  interface
+    module subroutine z_base_mvect_mlt_m_full(m, alpha, x, y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_m_full
+  end interface
 
-  end subroutine z_base_mlv_mlt_ar1
+  interface
+    module subroutine z_base_mvect_mlt_m_idxs(m, alpha, x, idx_x, y, idx_y, beta, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_m_idxs
+  end interface
 
-  !
-  !> Function  base_mlv_mlt_ar2
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief MultiVector entry-by-entry multiply  by a rank 2 array y=x*y
-  !! \param x(:,:) The array to be multiplied by
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_mlt_ar2(x, y, info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: x(:,:)
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, nr,nc
+  interface
+    module subroutine z_base_mvect_mlt_vv_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x, y
+      class(psb_z_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_vv_full_out
+  end interface
 
-    info = 0
-    nr   = min(psb_size(y%v,1_psb_ipk_), size(x,1))
-    nc   = min(psb_size(y%v,2_psb_ipk_), size(x,2))
-    y%v(1:nr,1:nc) = y%v(1:nr,1:nc)*x(1:nr,1:nc)
+  interface
+    module subroutine z_base_mvect_mlt_vv_idxs_out(m, alpha, x, y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x, y
+      class(psb_z_base_multivect_type), intent(inout) :: z
+      integer(psb_ipk_), intent(in)                   :: idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_vv_idxs_out
+  end interface
 
-  end subroutine z_base_mlv_mlt_ar2
+  interface
+    module subroutine z_base_mvect_mlt_vm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_vm_full_out
+  end interface
 
+  interface
+    module subroutine z_base_mvect_mlt_vm_idxs_out(m, alpha, x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x
+      class(psb_z_base_multivect_type), intent(inout) :: y, z
+      integer(psb_ipk_), intent(in)                   :: idx_y, idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_vm_idxs_out
+  end interface
 
-  !
-  !> Function  base_mlv_mlt_a_2
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief AXPBY-like Vector entry-by-entry multiply  by normal arrays
-  !!        z=beta*z+alpha*x*y
-  !! \param alpha
-  !! \param beta
-  !! \param x(:) The array to be multiplied b
-  !! \param y(:) The array to be multiplied by
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_mlt_a_2(alpha,x,y,beta,z,info)
-    use psi_serial_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    complex(psb_dpk_), intent(in)        :: y(:,:)
-    complex(psb_dpk_), intent(in)        :: x(:,:)
-    class(psb_z_base_multivect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    integer(psb_ipk_) :: i, nr, nc
+  interface
+    module subroutine z_base_mvect_mlt_mm_full_out(m, alpha, x, y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_mm_full_out
+  end interface
 
-    info = 0
-    nr = min(psb_size(z%v,1_psb_ipk_), size(x,1), size(y,1))
-    nc = min(psb_size(z%v,2_psb_ipk_), size(x,2), size(y,2))
-    if (alpha == zzero) then
-      if (beta == zone) then
-        return
-      else
-        z%v(1:nr,1:nc) = beta*z%v(1:nr,1:nc)
-      end if
-    else
-      if (alpha == zone) then
-        if (beta == zzero) then
-          z%v(1:nr,1:nc) = y(1:nr,1:nc)*x(1:nr,1:nc)
-        else if (beta == zone) then
-          z%v(1:nr,1:nc) = z%v(1:nr,1:nc) + y(1:nr,1:nc)*x(1:nr,1:nc)
-        else
-          z%v(1:nr,1:nc) = beta*z%v(1:nr,1:nc) + y(1:nr,1:nc)*x(1:nr,1:nc)
-        end if
-      else if (alpha == -zone) then
-        if (beta == zzero) then
-          z%v(1:nr,1:nc) = -y(1:nr,1:nc)*x(1:nr,1:nc)
-        else if (beta == zone) then
-          z%v(1:nr,1:nc) = z%v(1:nr,1:nc) - y(1:nr,1:nc)*x(1:nr,1:nc)
-        else
-          z%v(1:nr,1:nc) = beta*z%v(1:nr,1:nc) - y(1:nr,1:nc)*x(1:nr,1:nc)
-        end if
-      else
-        if (beta == zzero) then
-          z%v(1:nr,1:nc) = alpha*y(1:nr,1:nc)*x(1:nr,1:nc)
-        else if (beta == zone) then
-          z%v(1:nr,1:nc) = z%v(1:nr,1:nc) + alpha*y(1:nr,1:nc)*x(1:nr,1:nc)
-        else
-          z%v(1:nr,1:nc) = beta*z%v(1:nr,1:nc) + alpha*y(1:nr,1:nc)*x(1:nr,1:nc)
-        end if
-      end if
-    end if
-  end subroutine z_base_mlv_mlt_a_2
+  interface
+    module subroutine z_base_mvect_mlt_mm_idxs_out(m, alpha, x, idx_x, y, idx_y, beta, z, idx_z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y, z
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y, idx_z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_mm_idxs_out
+  end interface
 
-  !
-  !> Function  base_mlv_mlt_v_2
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief AXPBY-like Vector entry-by-entry multiply  by class(base_mlv_vect)
-  !!        z=beta*z+alpha*x*y
-  !! \param alpha
-  !! \param beta
-  !! \param x  The class(base_mlv_vect) to be multiplied b
-  !! \param y  The class(base_mlv_vect) to be multiplied by
-  !! \param info   return code
-  !!
-  subroutine z_base_mlv_mlt_v_2(alpha,x,y,beta,z,info,conjgx,conjgy)
-    use psi_serial_mod
-    use psb_string_mod
-    implicit none
-    complex(psb_dpk_), intent(in)        :: alpha,beta
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    class(psb_z_base_multivect_type), intent(inout)  :: y
-    class(psb_z_base_multivect_type), intent(inout)  :: z
-    integer(psb_ipk_), intent(out)              :: info
-    character(len=1), intent(in), optional     :: conjgx, conjgy
-    integer(psb_ipk_) :: i, n
-    logical :: conjgx_, conjgy_
+  interface
+    module subroutine z_base_mvect_mlt_vm_ext(m, alpha, x, y, idx_y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_vect_type), intent(inout)      :: x, z
+      class(psb_z_base_multivect_type), intent(inout) :: y
+      integer(psb_ipk_), intent(in)                   :: idx_y
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_vm_ext
+  end interface
 
-    info = 0
-    if (x%is_dev()) call x%sync()
-    if (y%is_dev()) call y%sync()
-    if (z%is_dev()) call z%sync()
-    if (.not.psb_z_is_complex_) then
-      call z%mlt(alpha,x%v,y%v,beta,info)
-    else
-      conjgx_=.false.
-      if (present(conjgx)) conjgx_ = (psb_toupper(conjgx)=='C')
-      conjgy_=.false.
-      if (present(conjgy)) conjgy_ = (psb_toupper(conjgy)=='C')
-      if (conjgx_) x%v=conjg(x%v)
-      if (conjgy_) y%v=conjg(y%v)
-      call z%mlt(alpha,x%v,y%v,beta,info)
-      if (conjgx_) x%v=conjg(x%v)
-      if (conjgy_) y%v=conjg(y%v)
-    end if
-  end subroutine z_base_mlv_mlt_v_2
-!!$
-!!$  subroutine z_base_mlv_mlt_av(alpha,x,y,beta,z,info)
-!!$    use psi_serial_mod
-!!$    implicit none
-!!$    complex(psb_dpk_), intent(in)        :: alpha,beta
-!!$    complex(psb_dpk_), intent(in)        :: x(:)
-!!$    class(psb_z_base_multivect_type), intent(inout)  :: y
-!!$    class(psb_z_base_multivect_type), intent(inout)  :: z
-!!$    integer(psb_ipk_), intent(out)              :: info
-!!$    integer(psb_ipk_) :: i, n
-!!$
-!!$    info = 0
-!!$
-!!$    call z%mlt(alpha,x,y%v,beta,info)
-!!$
-!!$  end subroutine z_base_mlv_mlt_av
-!!$
-!!$  subroutine z_base_mlv_mlt_va(alpha,x,y,beta,z,info)
-!!$    use psi_serial_mod
-!!$    implicit none
-!!$    complex(psb_dpk_), intent(in)        :: alpha,beta
-!!$    complex(psb_dpk_), intent(in)        :: y(:)
-!!$    class(psb_z_base_multivect_type), intent(inout)  :: x
-!!$    class(psb_z_base_multivect_type), intent(inout)  :: z
-!!$    integer(psb_ipk_), intent(out)              :: info
-!!$    integer(psb_ipk_) :: i, n
-!!$
-!!$    info = 0
-!!$
-!!$    call z%mlt(alpha,y,x,beta,info)
-!!$
-!!$  end subroutine z_base_mlv_mlt_va
-!!$
-!!$
+  interface
+    module subroutine z_base_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      complex(psb_dpk_), intent(in)                      :: alpha, beta
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(in)                   :: idx_x, idx_y
+      class(psb_z_base_vect_type), intent(inout)      :: z
+      integer(psb_ipk_), intent(out)                  :: info
+      character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    end subroutine z_base_mvect_mlt_mm_ext
+  end interface
+
+  interface
+    module function z_base_mvect_nrm2_full(m, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      real(psb_dpk_), allocatable :: res(:)
+    end function z_base_mvect_nrm2_full
+  end interface
+    
+  interface
+    module function z_base_mvect_nrm2_idxs(m, x, idx) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: m
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                   :: idx
+      real(psb_dpk_)  :: res
+    end function z_base_mvect_nrm2_idxs
+  end interface
+
   !
   ! Simple scaling
   !
@@ -3862,82 +2698,42 @@ contains
   !! \brief Scale all entries  x = alpha*x
   !! \param alpha   The multiplier
   !!
-  subroutine z_base_mlv_scal(alpha, x)
-    use psi_serial_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
-    complex(psb_dpk_), intent (in)       :: alpha
-
-    if (x%is_dev()) call x%sync()
-    if (allocated(x%v)) x%v = alpha*x%v
-
-  end subroutine z_base_mlv_scal
-
-  !
-  ! Norms 1, 2 and infinity
-  !
-  !> Function  base_mlv_nrm2
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief 2-norm |x(1:n)|_2
-  !! \param n  how many entries to consider
-  function z_base_mlv_nrm2(n,x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_), allocatable    :: res(:)
-    real(psb_dpk_), external      :: dznrm2
-    integer(psb_ipk_) :: j, nc
-
-    if (x%is_dev()) call x%sync()
-    nc = psb_size(x%v,2_psb_ipk_)
-    allocate(res(nc))
-    do j=1,nc
-      res(j) =  dznrm2(n,x%v(:,j),1)
-    end do
-
-  end function z_base_mlv_nrm2
+  interface
+    module subroutine z_base_mlv_scal(alpha, x)
+      implicit none
+      complex(psb_dpk_), intent(in)                      :: alpha
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_scal
+  end interface
 
   !
   !> Function  base_mlv_amax
   !! \memberof  psb_z_base_multivect_type
   !! \brief infinity-norm |x(1:n)|_\infty
   !! \param n  how many entries to consider
-  function z_base_mlv_amax(n,x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_), allocatable    :: res(:)
-    integer(psb_ipk_) :: j, nc
-
-    if (x%is_dev()) call x%sync()
-    nc = psb_size(x%v,2_psb_ipk_)
-    allocate(res(nc))
-    do j=1,nc
-      res(j) =  maxval(abs(x%v(1:n,j)))
-    end do
-
-  end function z_base_mlv_amax
+  interface
+    module function z_base_mlv_amax(n, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      real(psb_dpk_), allocatable :: res(:)
+    end function z_base_mlv_amax
+  end interface
 
   !
   !> Function  base_mlv_asum
   !! \memberof  psb_z_base_multivect_type
   !! \brief 1-norm |x(1:n)|_1
   !! \param n  how many entries to consider
-  function z_base_mlv_asum(n,x) result(res)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)           :: n
-    real(psb_dpk_), allocatable    :: res(:)
-    integer(psb_ipk_) :: j, nc
+  interface
+    module function z_base_mlv_asum(n, x) result(res)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      real(psb_dpk_), allocatable :: res(:)
+    end function z_base_mlv_asum
+  end interface
 
-    if (x%is_dev()) call x%sync()
-    nc = psb_size(x%v,2_psb_ipk_)
-    allocate(res(nc))
-    do j=1,nc
-      res(j) =  sum(abs(x%v(1:n,j)))
-    end do
-
-  end function z_base_mlv_asum
   !
   ! Overwrite with absolute value
   !
@@ -3946,96 +2742,69 @@ contains
   !! \memberof  psb_z_base_vect_type
   !! \brief  Set all entries to their respective absolute values.
   !!
-  subroutine z_base_mlv_absval1(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout)  :: x
+  interface
+    module subroutine z_base_mlv_absval1(x)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+    end subroutine z_base_mlv_absval1
+  end interface
 
-    if (allocated(x%v)) then
-      if (x%is_dev()) call x%sync()
-      x%v =  abs(x%v)
-      call x%set_host()
-    end if
+  interface
+    module subroutine z_base_mlv_absval2(x, y)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_) :: info
+    end subroutine z_base_mlv_absval2
+  end interface
+  
+  interface
+    module function z_base_mlv_use_buffer() result(res)
+      implicit none
+      logical :: res
+    end function z_base_mlv_use_buffer
+  end interface
 
-  end subroutine z_base_mlv_absval1
+  interface
+    module subroutine z_base_mlv_new_buffer(n, x, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_new_buffer
+  end interface
 
-  subroutine z_base_mlv_absval2(x,y)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    class(psb_z_base_multivect_type), intent(inout) :: y
-    integer(psb_ipk_) :: info
+  interface
+    module subroutine z_base_mlv_new_comid(n, x, info)
+      implicit none
+      integer(psb_ipk_), intent(in)                   :: n
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_new_comid
+  end interface
 
-    if (x%is_dev()) call x%sync()
-    if (allocated(x%v)) then
-      call y%axpby(min(x%get_nrows(),y%get_nrows()),zone,x,zzero,info)
-      call y%absval()
-    end if
+  interface
+    module subroutine z_base_mlv_maybe_free_buffer(x, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_maybe_free_buffer
+  end interface
 
-  end subroutine z_base_mlv_absval2
+  interface
+    module subroutine z_base_mlv_free_buffer(x, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_free_buffer
+  end interface
 
-
-  function z_base_mlv_use_buffer() result(res)
-    implicit none
-    logical :: res
-
-    res = .true.
-  end function z_base_mlv_use_buffer
-
-  subroutine z_base_mlv_new_buffer(n,x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)              :: n
-    integer(psb_ipk_), intent(out)             :: info
-
-    integer(psb_ipk_)               :: nc
-    nc = x%get_ncols()
-    call psb_realloc(n*nc,x%combuf,info)
-  end subroutine z_base_mlv_new_buffer
-
-  subroutine z_base_mlv_new_comid(n,x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)              :: n
-    integer(psb_ipk_), intent(out)             :: info
-
-    call psb_realloc(n,2_psb_ipk_,x%comid,info)
-  end subroutine z_base_mlv_new_comid
-
-
-  subroutine z_base_mlv_maybe_free_buffer(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-
-    info = 0
-    if (psb_get_maybe_free_buffer())&
-         &  call x%free_buffer(info)
-
-  end subroutine z_base_mlv_maybe_free_buffer
-
-  subroutine z_base_mlv_free_buffer(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    if (allocated(x%combuf)) &
-         &  deallocate(x%combuf,stat=info)
-  end subroutine z_base_mlv_free_buffer
-
-  subroutine z_base_mlv_free_comid(x,info)
-    use psb_realloc_mod
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    if (allocated(x%comid)) &
-         &  deallocate(x%comid,stat=info)
-  end subroutine z_base_mlv_free_comid
-
+  interface
+    module subroutine z_base_mlv_free_comid(x, info)
+      implicit none
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)                  :: info
+    end subroutine z_base_mlv_free_comid
+  end interface
 
   !
   ! Gather: Y = beta * Y + alpha * X(IDX(:))
@@ -4049,23 +2818,16 @@ contains
   !! \param idx(:) indices
   !! \param alpha
   !! \param beta
-  subroutine z_base_mlv_gthab(n,idx,alpha,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) :: alpha, beta, y(:)
-    class(psb_z_base_multivect_type) :: x
-    integer(psb_mpk_) :: nc
-
-    if (x%is_dev()) call x%sync()
-    if (.not.allocated(x%v)) then
-      return
-    end if
-    nc = psb_size(x%v,2_psb_ipk_)
-    call psi_gth(n,nc,idx,alpha,x%v,beta,y)
-
-  end subroutine z_base_mlv_gthab
+  interface
+    module subroutine z_base_mlv_gthab(n, idx, alpha, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      complex(psb_dpk_)                    :: alpha, beta, y(:)
+      class(psb_z_base_multivect_type)  :: x
+    end subroutine z_base_mlv_gthab
+  end interface
+  
   !
   ! shortcut alpha=1 beta=0
   !
@@ -4075,19 +2837,16 @@ contains
   !!    Y = X(IDX(:))
   !! \param n  how many entries to consider
   !! \param idx(:) indices
-  subroutine z_base_mlv_gthzv_x(i,n,idx,x,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    complex(psb_dpk_) ::  y(:)
-    class(psb_z_base_multivect_type) :: x
-
-    if (x%is_dev()) call x%sync()
-    call x%gth(n,idx%v(i:),y)
-
-  end subroutine z_base_mlv_gthzv_x
+  interface
+    module subroutine z_base_mlv_gthzv_x(i, n, idx, x, y)
+      implicit none
+      integer(psb_ipk_)                 :: i
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_z_base_multivect_type)  :: x
+      complex(psb_dpk_)                    :: y(:)
+    end subroutine z_base_mlv_gthzv_x
+  end interface
 
   !
   ! shortcut alpha=1 beta=0
@@ -4098,24 +2857,16 @@ contains
   !!    Y = X(IDX(:))
   !! \param n  how many entries to consider
   !! \param idx(:) indices
-  subroutine z_base_mlv_gthzv(n,idx,x,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) ::  y(:)
-    class(psb_z_base_multivect_type) :: x
-    integer(psb_mpk_) :: nc
-
-    if (x%is_dev()) call x%sync()
-    if (.not.allocated(x%v)) then
-      return
-    end if
-    nc = psb_size(x%v,2_psb_ipk_)
-
-    call psi_gth(n,nc,idx,x%v,y)
-
-  end subroutine z_base_mlv_gthzv
+  interface
+    module subroutine z_base_mlv_gthzv(n, idx, x, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      class(psb_z_base_multivect_type)  :: x
+      complex(psb_dpk_)                    :: y(:)
+    end subroutine z_base_mlv_gthzv
+  end interface
+  
   !
   ! shortcut alpha=1 beta=0
   !
@@ -4125,127 +2876,116 @@ contains
   !!    Y = X(IDX(:))
   !! \param n  how many entries to consider
   !! \param idx(:) indices
-  subroutine z_base_mlv_gthzm(n,idx,x,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) ::  y(:,:)
-    class(psb_z_base_multivect_type) :: x
-    integer(psb_mpk_) :: nc
-
-    if (x%is_dev()) call x%sync()
-    if (.not.allocated(x%v)) then
-      return
-    end if
-    nc = psb_size(x%v,2_psb_ipk_)
-
-    call psi_gth(n,nc,idx,x%v,y)
-
-  end subroutine z_base_mlv_gthzm
+  interface
+    module subroutine z_base_mlv_gthzm(n, idx, x, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      class(psb_z_base_multivect_type)  :: x
+      complex(psb_dpk_)                    :: y(:, :)
+    end subroutine z_base_mlv_gthzm
+  end interface
 
   !
   ! New comm internals impl.
   !
-  subroutine z_base_mlv_gthzbuf(i,ixb,n,idx,x)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i, ixb
-    class(psb_i_base_vect_type) :: idx
-    class(psb_z_base_multivect_type) :: x
-    integer(psb_ipk_) :: nc
+  interface
+    module subroutine z_base_mlv_gthzbuf(i, ixb, n, idx, x)
+      implicit none
+      integer(psb_ipk_)                 :: i, ixb
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_z_base_multivect_type)  :: x
+    end subroutine z_base_mlv_gthzbuf
+  end interface
 
-    if (.not.allocated(x%combuf)) then
-      call psb_errpush(psb_err_alloc_dealloc_,'gthzbuf')
-      return
-    end if
-    if (idx%is_dev()) call idx%sync()
-    if (x%is_dev()) call x%sync()
-    nc = x%get_ncols()
-    call x%gth(n,idx%v(i:),x%combuf(ixb:))
-
-  end subroutine z_base_mlv_gthzbuf
+  !
+  !> Function  base_mlv_gthzbuf_col
+  !! \memberof  psb_z_base_multivect_type
+  !! \brief gather one column into the communication buffer
+  !!    combuf(ixb:ixb+n-1) = X(IDX(i:i+n-1), col)
+  !
+  interface
+    module subroutine z_base_mlv_gthzbuf_col(i, ixb, n, idx, col, x)
+      implicit none
+      integer(psb_ipk_)                 :: i, ixb, col
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      class(psb_z_base_multivect_type)  :: x
+    end subroutine z_base_mlv_gthzbuf_col
+  end interface
 
   !
   ! Scatter:
-  ! Y(IDX(:),:) = beta*Y(IDX(:),:) + X(:)
+  ! Y(IDX(:), :) = beta*Y(IDX(:), :) + X(:)
   !
   !
   !> Function  base_mlv_sctb
   !! \memberof  psb_z_base_multivect_type
   !! \brief scatter into a class(base_mlv_vect)
-  !!    Y(IDX(:)) = beta * Y(IDX(:)) +  X(:)
+  !!    Y(IDX(:)) = beta * Y(IDX(:)) + X(:)
   !! \param n  how many entries to consider
   !! \param idx(:) indices
   !! \param beta
   !! \param x(:)
-  subroutine z_base_mlv_sctb(n,idx,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) :: beta, x(:)
-    class(psb_z_base_multivect_type) :: y
-    integer(psb_mpk_) :: nc
+  interface
+    module subroutine z_base_mlv_sctb(n, idx, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      complex(psb_dpk_)                    :: x(:), beta
+      class(psb_z_base_multivect_type)  :: y
+    end subroutine z_base_mlv_sctb
+  end interface
 
-    if (y%is_dev()) call y%sync()
-    nc = psb_size(y%v,2_psb_ipk_)
-    call psi_sct(n,nc,idx,x,beta,y%v)
-    call y%set_host()
+  interface
+    module subroutine z_base_mlv_sctbr2(n, idx, x, beta, y)
+      implicit none
+      integer(psb_mpk_)                 :: n
+      integer(psb_ipk_)                 :: idx(:)
+      complex(psb_dpk_)                    :: x(:, :), beta
+      class(psb_z_base_multivect_type)  :: y
+    end subroutine z_base_mlv_sctbr2
+  end interface
 
-  end subroutine z_base_mlv_sctb
+  interface
+    module subroutine z_base_mlv_sctb_x(i, n, idx, x, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      complex(psb_dpk_)                    :: x(:), beta
+      class(psb_z_base_multivect_type)  :: y
+    end subroutine z_base_mlv_sctb_x
+  end interface
 
-  subroutine z_base_mlv_sctbr2(n,idx,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    complex(psb_dpk_) :: beta, x(:,:)
-    class(psb_z_base_multivect_type) :: y
-    integer(psb_mpk_) :: nc
+  interface
+    module subroutine z_base_mlv_sctb_buf(i, iyb, n, idx, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i, iyb
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      complex(psb_dpk_)                    :: beta
+      class(psb_z_base_multivect_type)  :: y
+    end subroutine z_base_mlv_sctb_buf
+  end interface
 
-    if (y%is_dev()) call y%sync()
-    nc = y%get_ncols()
-    call psi_sct(n,nc,idx,x,beta,y%v)
-    call y%set_host()
-
-  end subroutine z_base_mlv_sctbr2
-
-  subroutine z_base_mlv_sctb_x(i,n,idx,x,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    complex( psb_dpk_) :: beta, x(:)
-    class(psb_z_base_multivect_type) :: y
-
-    call y%sct(n,idx%v(i:),x,beta)
-
-  end subroutine z_base_mlv_sctb_x
-
-  subroutine z_base_mlv_sctb_buf(i,iyb,n,idx,beta,y)
-    use psi_serial_mod
-    implicit none
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i, iyb
-    class(psb_i_base_vect_type) :: idx
-    complex(psb_dpk_) :: beta
-    class(psb_z_base_multivect_type) :: y
-    integer(psb_ipk_) :: nc
-
-    if (.not.allocated(y%combuf)) then
-      call psb_errpush(psb_err_alloc_dealloc_,'sctb_buf')
-      return
-    end if
-    if (y%is_dev()) call y%sync()
-    if (idx%is_dev()) call idx%sync()
-    nc = y%get_ncols()
-    call y%sct(n,idx%v(i:),y%combuf(iyb:),beta)
-    call y%set_host()
-
-  end subroutine z_base_mlv_sctb_buf
+  !
+  !> Function  base_mlv_sctb_buf_col
+  !! \memberof  psb_z_base_multivect_type
+  !! \brief scatter the communication buffer into one column
+  !!    Y(IDX(i:i+n-1), col) = beta * Y(IDX(i:i+n-1), col) + combuf(iyb:iyb+n-1)
+  !
+  interface
+    module subroutine z_base_mlv_sctb_buf_col(i, iyb, n, idx, col, beta, y)
+      implicit none
+      integer(psb_ipk_)                 :: i, iyb, col
+      integer(psb_mpk_)                 :: n
+      class(psb_i_base_vect_type)       :: idx
+      complex(psb_dpk_)                    :: beta
+      class(psb_z_base_multivect_type)  :: y
+    end subroutine z_base_mlv_sctb_buf_col
+  end interface
 
   !
   !> Function  base_device_wait:
@@ -4253,9 +2993,8 @@ contains
   !! \brief device_wait: base version is a no-op.
   !!
   !
-  subroutine z_base_mlv_device_wait()
-    implicit none
-
-  end subroutine z_base_mlv_device_wait
-
+  interface
+    module subroutine z_base_mlv_device_wait()
+    end subroutine z_base_mlv_device_wait
+  end interface
 end module psb_z_base_multivect_mod

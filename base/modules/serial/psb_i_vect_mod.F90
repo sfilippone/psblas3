@@ -28,8 +28,6 @@
 !    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 !    POSSIBILITY OF SUCH DAMAGE.
 !
-!
-!
 ! package: psb_i_vect_mod
 !
 ! This module contains the definition of the psb_i_vect type which
@@ -38,17 +36,16 @@
 ! inner component.
 !
 module psb_i_vect_mod
-
   use psb_realloc_mod
   use psb_i_base_vect_mod
 
   type psb_i_vect_type
-    class(psb_i_base_vect_type), allocatable :: v
-    integer(psb_ipk_) :: nrmv = 0
-    integer(psb_ipk_) :: remote_build=psb_matbld_noremote_
-    integer(psb_ipk_) :: dupl = psb_dupl_add_
+      class(psb_i_base_vect_type), allocatable :: v
+      integer(psb_ipk_) :: nrmv = 0
+      integer(psb_ipk_) :: remote_build = psb_matbld_noremote_
+      integer(psb_ipk_) :: dupl = psb_dupl_add_
     integer(psb_ipk_), allocatable :: rmtv(:)
-    integer(psb_lpk_), allocatable :: rmidx(:)
+      integer(psb_lpk_), allocatable :: rmidx(:)
   contains
     procedure, pass(x) :: get_nrows => i_vect_get_nrows
     procedure, pass(x) :: sizeof   => i_vect_sizeof
@@ -105,9 +102,6 @@ module psb_i_vect_mod
     procedure, pass(x) :: set_dev  => i_vect_set_dev
     procedure, pass(x) :: set_sync => i_vect_set_sync
     procedure, pass(x) :: check_addr => i_vect_check_addr
-
-
-
   end type psb_i_vect_type
 
   public  :: psb_i_vect
@@ -117,707 +111,432 @@ module psb_i_vect_mod
   end interface psb_i_vect
 
   private :: i_vect_get_nrows, i_vect_sizeof, i_vect_get_fmt, &
-       & i_vect_all, i_vect_reall, i_vect_zero,  i_vect_asb, &
-       & i_vect_gthab, i_vect_gthzv, i_vect_sctb, &
-       & i_vect_free, i_vect_ins_a, i_vect_ins_v, i_vect_bld_x, &
-       & i_vect_bld_mn, i_vect_bld_en, i_vect_get_vect, &
-       & i_vect_cnv, i_vect_set_scal, &
-       & i_vect_set_vect, i_vect_clone, i_vect_sync, i_vect_is_host, &
-       & i_vect_is_dev, i_vect_is_sync, i_vect_set_host, &
-       & i_vect_set_dev, i_vect_set_sync, &
-       & i_vect_set_remote_build, i_is_remote_build, &
-       & i_vect_set_dupl, i_get_dupl, i_vect_set_nrmv, i_get_nrmv
-
-
-  class(psb_i_base_vect_type), allocatable, target,&
+            & i_vect_all, i_vect_reall, i_vect_zero, i_vect_asb, &
+            & i_vect_gthab, i_vect_gthzv, i_vect_sctb, &
+            & i_vect_free, i_vect_ins_a, i_vect_ins_v, i_vect_bld_x, &
+            & i_vect_bld_mn, i_vect_bld_en, i_vect_get_vect, &
+            & i_vect_cnv, i_vect_set_scal, &
+            & i_vect_set_vect, i_vect_clone, i_vect_sync, i_vect_is_host, &
+            & i_vect_is_dev, i_vect_is_sync, i_vect_set_host, &
+            & i_vect_set_dev, i_vect_set_sync, &
+            & i_vect_set_remote_build, i_is_remote_build, &
+            & i_vect_set_dupl, i_get_dupl, i_vect_set_nrmv, i_get_nrmv
+  class(psb_i_base_vect_type), allocatable, target, &
        & save, private :: psb_i_base_vect_default
 
+  interface 
+    module function i_vect_get_dupl(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_vect_get_dupl
+  end interface
+
+  interface 
+    module subroutine i_vect_set_dupl(x, val)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine i_vect_set_dupl
+  end interface
+
+  interface 
+    module function i_vect_get_ncfs(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_vect_get_ncfs
+  end interface
+
+  interface 
+    module subroutine i_vect_set_ncfs(x, val)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine i_vect_set_ncfs
+  end interface
+
+  interface 
+    module function i_vect_get_state(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_vect_get_state
+  end interface
+
+  interface 
+    module function i_vect_is_null(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      logical :: res
+    end function i_vect_is_null
+  end interface
+
+  interface 
+    module function i_vect_is_bld(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      logical :: res
+    end function i_vect_is_bld
+  end interface
+
+  interface 
+    module function i_vect_is_upd(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      logical :: res
+    end function i_vect_is_upd
+  end interface
+
+  interface 
+    module function i_vect_is_asb(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      logical :: res
+    end function i_vect_is_asb
+  end interface
+
+  interface 
+    module subroutine i_vect_set_state(n, x)
+      integer(psb_ipk_), intent(in)         :: n
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_state
+  end interface
+
+  interface 
+    module subroutine i_vect_set_null(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_null
+  end interface
+
+  interface 
+    module subroutine i_vect_set_bld(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_bld
+  end interface
+
+  interface 
+    module subroutine i_vect_set_upd(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_upd
+  end interface
+
+  interface 
+    module subroutine i_vect_set_asb(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_asb
+  end interface
+
+  interface 
+    module function i_vect_get_nrmv(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_vect_get_nrmv
+  end interface
+
+  interface 
+    module subroutine i_vect_set_nrmv(x, val)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: val
+    end subroutine i_vect_set_nrmv
+  end interface
+
+  interface 
+    module function i_vect_is_remote_build(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      logical :: res
+    end function i_vect_is_remote_build
+  end interface
+
+  interface 
+    module subroutine i_vect_set_remote_build(x, val)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine i_vect_set_remote_build
+  end interface
+          
   interface psb_set_vect_default
-    module procedure psb_i_set_vect_default
-  end interface psb_set_vect_default
+    module subroutine psb_i_set_vect_default(v)
+      class(psb_i_base_vect_type), intent(in) :: v
+    end subroutine psb_i_set_vect_default
+  end interface
 
   interface psb_get_vect_default
-    module procedure psb_i_get_vect_default
-  end interface psb_get_vect_default
+    module function psb_i_get_vect_default(v) result(res)
+      class(psb_i_vect_type), intent(in) :: v
+      class(psb_i_base_vect_type), pointer :: res
+    end function psb_i_get_vect_default
+  end interface
+
+  interface 
+    module subroutine psb_i_clear_vect_default()
+    end subroutine psb_i_clear_vect_default
+  end interface
+
+  interface 
+    module function psb_i_get_base_vect_default() result(res)
+      class(psb_i_base_vect_type), pointer :: res
+    end function psb_i_get_base_vect_default
+  end interface
+
+  interface 
+    module subroutine i_vect_clone(x, y, info)
+      class(psb_i_vect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine i_vect_clone
+  end interface
+
+  interface 
+    module subroutine i_vect_bld_x(x, invect, mold, scratch)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)            :: invect(:)
+      class(psb_i_base_vect_type), intent(in), optional :: mold
+      logical, intent(in), optional                     :: scratch
+    end subroutine i_vect_bld_x
+  end interface
+
+  interface 
+    module subroutine i_vect_bld_mn(x, n, mold, scratch)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_mpk_), intent(in)         :: n
+      class(psb_i_base_vect_type), intent(in), optional :: mold
+      logical, intent(in), optional                     :: scratch
+    end subroutine i_vect_bld_mn
+  end interface
+
+  interface 
+    module subroutine i_vect_bld_en(x, n, mold, scratch)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_epk_), intent(in)         :: n
+      class(psb_i_base_vect_type), intent(in), optional :: mold
+      logical, intent(in), optional                     :: scratch
+    end subroutine i_vect_bld_en
+  end interface
+
+  interface 
+    module function i_vect_get_vect(x, n) result(res)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), optional :: n
+      integer(psb_ipk_), allocatable :: res(:)
+    end function i_vect_get_vect
+  end interface
+
+  interface 
+    module subroutine i_vect_set_scal(x, val, first, last)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)            :: val
+      integer(psb_ipk_), optional :: first, last
+    end subroutine i_vect_set_scal
+  end interface
+
+  interface 
+    module subroutine i_vect_set_vect(x, val, first, last)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)            :: val(:)
+      integer(psb_ipk_), optional :: first, last
+    end subroutine i_vect_set_vect
+  end interface
+
+  interface 
+    module subroutine i_vect_check_addr(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_check_addr
+  end interface
+
+  interface 
+    module function i_vect_get_nrows(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_vect_get_nrows
+  end interface
+
+  interface 
+    module function i_vect_sizeof(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      integer(psb_epk_) :: res
+    end function i_vect_sizeof
+  end interface
+
+  interface 
+    module function i_vect_get_fmt(x) result(res)
+      class(psb_i_vect_type), intent(in) :: x
+      character(len=5) :: res
+    end function i_vect_get_fmt
+  end interface
+
+  interface 
+    module subroutine i_vect_all(n, x, info, mold)
+      integer(psb_ipk_), intent(in)         :: n
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+      class(psb_i_base_vect_type), intent(in), optional :: mold
+    end subroutine i_vect_all
+  end interface
+
+  interface 
+    module subroutine i_vect_reinit(x, info, clear)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)      :: info
+      logical, intent(in), optional       :: clear
+    end subroutine i_vect_reinit
+  end interface
+  
+  interface 
+    module subroutine i_vect_reall(n, x, info)
+      integer(psb_ipk_), intent(in)         :: n
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine i_vect_reall
+  end interface
+
+  interface 
+    module subroutine i_vect_zero(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_zero
+  end interface
+
+  interface 
+    module subroutine i_vect_asb(n, x, info, scratch)
+      integer(psb_ipk_), intent(in)         :: n
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+      logical, intent(in), optional :: scratch
+    end subroutine i_vect_asb
+  end interface
+
+  interface 
+    module subroutine i_vect_gthab(n, idx, alpha, x, beta, y)
+      integer(psb_mpk_) :: n
+      integer(psb_ipk_) :: idx(:)
+      integer(psb_ipk_)    :: alpha, beta, y(:)
+      class(psb_i_vect_type) :: x
+    end subroutine i_vect_gthab
+  end interface
+
+  interface 
+    module subroutine i_vect_gthzv(n, idx, x, y)
+      integer(psb_mpk_)       :: n
+      integer(psb_ipk_)       :: idx(:)
+      class(psb_i_vect_type)  :: x
+      integer(psb_ipk_)          :: y(:)
+    end subroutine i_vect_gthzv
+  end interface
+
+  interface 
+    module subroutine i_vect_sctb(n, idx, x, beta, y)
+      integer(psb_mpk_)       :: n
+      integer(psb_ipk_)       :: idx(:)
+      integer(psb_ipk_)          :: beta, x(:)
+      class(psb_i_vect_type)  :: y
+    end subroutine i_vect_sctb
+  end interface
+
+  interface 
+    module subroutine i_vect_free(x, info)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine i_vect_free
+  end interface
+
+  interface 
+    module subroutine i_vect_ins_a(n, irl, val, x, maxr, info)
+      integer(psb_ipk_), intent(in)         :: n, maxr
+      integer(psb_ipk_), intent(in)         :: irl(:)
+      integer(psb_ipk_), intent(in)            :: val(:)
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine i_vect_ins_a
+  end interface
+
+  interface 
+    module subroutine i_vect_ins_v(n, irl, val, x, maxr, info)
+      integer(psb_ipk_), intent(in)         :: n, maxr
+      class(psb_i_vect_type), intent(inout) :: irl
+      class(psb_i_vect_type), intent(inout) :: val
+      class(psb_i_vect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine i_vect_ins_v
+  end interface
+
+  interface 
+    module subroutine i_vect_cnv(x, mold)
+      class(psb_i_vect_type), intent(inout) :: x
+      class(psb_i_base_vect_type), intent(in), optional :: mold
+    end subroutine i_vect_cnv
+  end interface
+
+  interface 
+    module subroutine i_vect_sync(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_sync
+  end interface
+
+  interface 
+    module subroutine i_vect_set_sync(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_sync
+  end interface
+
+  interface 
+    module subroutine i_vect_set_host(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_host
+  end interface
+
+  interface 
+    module subroutine i_vect_set_dev(x)
+      class(psb_i_vect_type), intent(inout) :: x
+    end subroutine i_vect_set_dev
+  end interface
+
+  interface 
+    module function i_vect_is_sync(x) result(res)
+      logical :: res
+      class(psb_i_vect_type), intent(inout) :: x
+    end function i_vect_is_sync
+  end interface
+
+  interface 
+    module function i_vect_is_host(x) result(res)
+      logical :: res
+      class(psb_i_vect_type), intent(inout) :: x
+    end function i_vect_is_host
+  end interface
+
+  interface 
+    module function i_vect_is_dev(x) result(res)
+      logical :: res
+      class(psb_i_vect_type), intent(inout) :: x
+    end function i_vect_is_dev
+  end interface
+
 
 
 contains
-
-  function i_vect_get_dupl(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_dupl()
-    else
-      res = psb_dupl_null_
-    end if
-  end function i_vect_get_dupl
-
-  subroutine i_vect_set_dupl(x,val)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (allocated(x%v)) then 
-      if (present(val)) then
-        call x%v%set_dupl(val)
-      else
-        call x%v%set_dupl(psb_dupl_def_)
-      end if
-    end if
-  end subroutine i_vect_set_dupl
-
-  function i_vect_get_ncfs(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_ncfs()
-    else
-      res = 0
-    end if
-  end function i_vect_get_ncfs
-
-  subroutine i_vect_set_ncfs(x,val)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (allocated(x%v)) then 
-      if (present(val)) then
-        call x%v%set_ncfs(val)
-      else
-        call x%v%set_ncfs(0)
-      end if
-    end if
-  end subroutine i_vect_set_ncfs
-
-  function i_vect_get_state(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    if (allocated(x%v)) then 
-      res = x%v%get_state()
-    else
-      res = psb_vect_null_
-    end if
-  end function i_vect_get_state
-
-  function i_vect_is_null(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_null_)
-  end function i_vect_is_null
-
-  function i_vect_is_bld(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_bld_)
-  end function i_vect_is_bld
-
-  function i_vect_is_upd(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_upd_)
-  end function i_vect_is_upd
-
-  function i_vect_is_asb(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%get_state() == psb_vect_asb_)
-  end function i_vect_is_asb
-
-  subroutine  i_vect_set_state(n,x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    if (allocated(x%v)) then 
-      call x%v%set_state(n)
-    end if
-  end subroutine i_vect_set_state
-
-
-  subroutine  i_vect_set_null(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_null_)
-  end subroutine i_vect_set_null
-
-  subroutine  i_vect_set_bld(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_bld_)
-  end subroutine i_vect_set_bld
-
-  subroutine  i_vect_set_upd(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_upd_)
-  end subroutine i_vect_set_upd
-
-  subroutine  i_vect_set_asb(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    call x%set_state(psb_vect_asb_)
-  end subroutine i_vect_set_asb
-
-  function i_vect_get_nrmv(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%nrmv
-  end function i_vect_get_nrmv
-
-  subroutine i_vect_set_nrmv(x,val)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: val
-
-    x%nrmv = val
-  end subroutine i_vect_set_nrmv
-
-  function i_vect_is_remote_build(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    logical :: res
-    res = (x%remote_build == psb_matbld_remote_)
-  end function i_vect_is_remote_build
-
-  subroutine i_vect_set_remote_build(x,val)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (present(val)) then
-      x%remote_build = val
-    else
-      x%remote_build = psb_matbld_remote_
-    end if
-  end subroutine i_vect_set_remote_build
-        
-  subroutine  psb_i_set_vect_default(v)
-    implicit none
-    class(psb_i_base_vect_type), intent(in) :: v
-
-    if (allocated(psb_i_base_vect_default)) then
-      deallocate(psb_i_base_vect_default)
-    end if
-    allocate(psb_i_base_vect_default, mold=v)
-
-  end subroutine psb_i_set_vect_default
-
-  function psb_i_get_vect_default(v) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: v
-    class(psb_i_base_vect_type), pointer :: res
-
-    res => psb_i_get_base_vect_default()
-
-  end function psb_i_get_vect_default
-
-  subroutine  psb_i_clear_vect_default()
-    implicit none
-
-    if (allocated(psb_i_base_vect_default)) then
-      deallocate(psb_i_base_vect_default)
-    end if
-
-  end subroutine psb_i_clear_vect_default
-
-  function psb_i_get_base_vect_default() result(res)
-    implicit none
-    class(psb_i_base_vect_type), pointer :: res
-
-    if (.not.allocated(psb_i_base_vect_default)) then
-      allocate(psb_i_base_vect_type :: psb_i_base_vect_default)
-    end if
-
-    res => psb_i_base_vect_default
-
-  end function psb_i_get_base_vect_default
-
-  subroutine i_vect_clone(x,y,info)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    class(psb_i_vect_type), intent(inout) :: y
-    integer(psb_ipk_), intent(out)        :: info
-
-    info = psb_success_
-    call y%free(info)
-    if ((info==0).and.allocated(x%v)) then
-      !
-      ! Using sourced allocation here creates
-      ! problems with handling of memory allocated
-      ! elsewhere (e.g. accelerators), hence delegation
-      ! to %bld method
-      ! 
-      call y%bld(x%get_vect(),mold=x%v)
-    end if
-  end subroutine i_vect_clone
-
-  subroutine i_vect_bld_x(x,invect,mold,scratch)
-    integer(psb_ipk_), intent(in)          :: invect(:)
-    class(psb_i_vect_type), intent(inout) :: x
-    class(psb_i_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-
-    info = psb_success_
-    if (allocated(x%v)) &
-         & call x%free(info)
-
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_i_get_base_vect_default())
-    endif
-
-    if (info == psb_success_) call x%v%bld(invect,scratch=scratch_)
-
-  end subroutine i_vect_bld_x
-
-
-  subroutine i_vect_bld_mn(x,n,mold,scratch)
-    integer(psb_mpk_), intent(in) :: n
-    class(psb_i_vect_type), intent(inout) :: x
-    class(psb_i_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-    class(psb_i_base_vect_type), pointer :: mld
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-
-    info = psb_success_
-    if (allocated(x%v)) &
-         & call x%free(info)
-
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_i_get_base_vect_default())
-    endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
-
-  end subroutine i_vect_bld_mn
-
-  subroutine i_vect_bld_en(x,n,mold,scratch)
-    integer(psb_epk_), intent(in) :: n
-    class(psb_i_vect_type), intent(inout) :: x
-    class(psb_i_base_vect_type), intent(in), optional :: mold
-    logical, intent(in), optional        :: scratch
-
-    logical :: scratch_
-    integer(psb_ipk_) :: info
-
-    info = psb_success_
-    if (present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-
-    if (allocated(x%v)) &
-         & call x%free(info)
-
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_i_get_base_vect_default())
-    endif
-    if (info == psb_success_) call x%v%bld(n,scratch=scratch_)
-
-  end subroutine i_vect_bld_en
-
-  function  i_vect_get_vect(x,n) result(res)
-    class(psb_i_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), allocatable                 :: res(:)
-    integer(psb_ipk_) :: info
-    integer(psb_ipk_), optional :: n
-
-    if (allocated(x%v)) then
-      res = x%v%get_vect(n)
-    end if
-  end function i_vect_get_vect
-
-  subroutine i_vect_set_scal(x,val,first,last)
-    class(psb_i_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in) :: val
-    integer(psb_ipk_), optional :: first, last
-
-    integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val,first,last)
-
-  end subroutine i_vect_set_scal
-
-  subroutine i_vect_set_vect(x,val,first,last)
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)         :: val(:)
-    integer(psb_ipk_), optional :: first, last
-
-    integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val,first,last)
-
-  end subroutine i_vect_set_vect
-
-  subroutine i_vect_check_addr(x)
-    class(psb_i_vect_type), intent(inout) :: x
-
-    integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%check_addr()
-
-  end subroutine i_vect_check_addr
-
   function constructor(x) result(this)
-    integer(psb_ipk_)   :: x(:)
+    integer(psb_ipk_)  :: x(:)
     type(psb_i_vect_type) :: this
-    integer(psb_ipk_) :: info
-
+    
+      integer(psb_ipk_) :: info
     call this%bld(x)
-    call this%asb(size(x,kind=psb_ipk_),info)
-
-  end function constructor
-
+    call this%asb(size(x, kind = psb_ipk_), info)
+    end function constructor
 
   function size_const(n) result(this)
-    integer(psb_ipk_), intent(in) :: n
+      integer(psb_ipk_), intent(in) :: n
     type(psb_i_vect_type) :: this
-    integer(psb_ipk_) :: info
 
+      integer(psb_ipk_) :: info
     call this%bld(n)
-    call this%asb(n,info)
-
-  end function size_const
-
-  function i_vect_get_nrows(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = 0
-    if (allocated(x%v)) res = x%v%get_nrows()
-  end function i_vect_get_nrows
-
-  function i_vect_sizeof(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    integer(psb_epk_) :: res
-    res = 0
-    if (allocated(x%v)) res = x%v%sizeof()
-  end function i_vect_sizeof
-
-  function i_vect_get_fmt(x) result(res)
-    implicit none
-    class(psb_i_vect_type), intent(in) :: x
-    character(len=5) :: res
-    res = 'NULL'
-    if (allocated(x%v)) res = x%v%get_fmt()
-  end function i_vect_get_fmt
-
-  subroutine i_vect_all(n, x, info, mold)
-
-    implicit none
-    integer(psb_ipk_), intent(in)           :: n
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)      :: info
-    class(psb_i_base_vect_type), intent(in), optional :: mold
-
-    if (allocated(x%v)) &
-         & call x%free(info)
-
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(psb_i_base_vect_type :: x%v,stat=info)
-    endif
-    if (info == 0) then
-      call x%v%all(n,info)
-    else
-      info = psb_err_alloc_dealloc_
-    end if
-    call x%set_bld()
-  end subroutine i_vect_all
-
-  subroutine i_vect_reinit(x, info, clear)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)      :: info
-    logical, intent(in), optional       :: clear
-
-    if (allocated(x%v)) call x%v%reinit(info,clear)
-    call x%set_upd()
-
-  end subroutine i_vect_reinit
- 
-  subroutine i_vect_reall(n, x, info)
-
-    implicit none
-    integer(psb_ipk_), intent(in)         :: n
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)        :: info
-
-    info = 0
-    if (.not.allocated(x%v)) &
-         & call x%all(n,info)
-    if (info == 0) &
-         & call x%asb(n,info)
-
-  end subroutine i_vect_reall
-
-  subroutine i_vect_zero(x)
-    use psi_serial_mod
-    implicit none
-    class(psb_i_vect_type), intent(inout)    :: x
-
-    if (allocated(x%v)) call x%v%zero()
-
-  end subroutine i_vect_zero
-
-  subroutine i_vect_asb(n, x, info, scratch)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_ipk_), intent(in)         :: n
-    class(psb_i_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)        :: info
-    logical, intent(in), optional        :: scratch
-
-    if (allocated(x%v)) then
-      call x%v%asb(n,info,scratch=scratch)
-      call x%set_asb()
-    end if
-  end subroutine i_vect_asb
-
-  subroutine i_vect_gthab(n,idx,alpha,x,beta,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) :: alpha, beta, y(:)
-    class(psb_i_vect_type) :: x
-
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,alpha,beta,y)
-
-  end subroutine i_vect_gthab
-
-  subroutine i_vect_gthzv(n,idx,x,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) ::  y(:)
-    class(psb_i_vect_type) :: x
-
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,y)
-
-  end subroutine i_vect_gthzv
-
-  subroutine i_vect_sctb(n,idx,x,beta,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) :: beta, x(:)
-    class(psb_i_vect_type) :: y
-
-    if (allocated(y%v)) &
-         &  call y%v%sct(n,idx,x,beta)
-
-  end subroutine i_vect_sctb
-
-  subroutine i_vect_free(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    info = 0
-    if (allocated(x%v)) then
-      call x%v%free(info)
-      if (info == 0) deallocate(x%v,stat=info)
-    end if
-
-  end subroutine i_vect_free
-
-  subroutine i_vect_ins_a(n,irl,val,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_i_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
-    integer(psb_ipk_), intent(in)               :: irl(:)
-    integer(psb_ipk_), intent(in)        :: val(:)
-    integer(psb_ipk_), intent(out)              :: info
-
-    integer(psb_ipk_) :: i, dupl
-
-    info = 0
-    if (.not.allocated(x%v)) then
-      info = psb_err_invalid_vect_state_
-      return
-    end if
-    dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
-
-  end subroutine i_vect_ins_a
-
-  subroutine i_vect_ins_v(n,irl,val,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_i_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n, maxr
-    class(psb_i_vect_type), intent(inout)       :: irl
-    class(psb_i_vect_type), intent(inout)       :: val
-    integer(psb_ipk_), intent(out)              :: info
-
-    integer(psb_ipk_) :: i, dupl
-
-    info = 0
-    if (.not.(allocated(x%v).and.allocated(irl%v).and.allocated(val%v))) then
-      info = psb_err_invalid_vect_state_
-      return
-    end if
-    dupl = x%get_dupl()
-    call  x%v%ins(n,irl%v,val%v,dupl,maxr,info)
-
-  end subroutine i_vect_ins_v
-
-
-  subroutine i_vect_cnv(x,mold)
-    class(psb_i_vect_type), intent(inout) :: x
-    class(psb_i_base_vect_type), intent(in), optional :: mold
-    class(psb_i_base_vect_type), allocatable :: tmp
-
-    integer(psb_ipk_) :: info
-
-    info = psb_success_
-    if (present(mold)) then
-      allocate(tmp,stat=info,mold=mold)
-    else
-      allocate(tmp,stat=info,mold=psb_i_get_base_vect_default())
-    end if
-    if (allocated(x%v)) then
-      if (allocated(x%v%v)) then 
-        call x%v%sync()
-        if (info == psb_success_) call tmp%bld(x%v%v)
-        call x%v%base_cpy(tmp)
-        call x%v%free(info)
-      endif
-    end if
-    call move_alloc(tmp,x%v)
-
-  end subroutine i_vect_cnv
-
-
-  subroutine i_vect_sync(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    if (allocated(x%v)) &
-         & call x%v%sync()
-
-  end subroutine i_vect_sync
-
-  subroutine i_vect_set_sync(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    if (allocated(x%v)) &
-         & call x%v%set_sync()
-
-  end subroutine i_vect_set_sync
-
-  subroutine i_vect_set_host(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    if (allocated(x%v)) &
-         & call x%v%set_host()
-
-  end subroutine i_vect_set_host
-
-  subroutine i_vect_set_dev(x)
-    implicit none
-    class(psb_i_vect_type), intent(inout) :: x
-
-    if (allocated(x%v)) &
-         & call x%v%set_dev()
-
-  end subroutine i_vect_set_dev
-
-  function i_vect_is_sync(x) result(res)
-    implicit none
-    logical :: res
-    class(psb_i_vect_type), intent(inout) :: x
-
-    res = .true.
-    if (allocated(x%v)) &
-         & res = x%v%is_sync()
-
-  end function i_vect_is_sync
-
-  function i_vect_is_host(x) result(res)
-    implicit none
-    logical :: res
-    class(psb_i_vect_type), intent(inout) :: x
-
-    res = .true.
-    if (allocated(x%v)) &
-         & res = x%v%is_host()
-
-  end function i_vect_is_host
-
-  function i_vect_is_dev(x) result(res)
-    implicit none
-    logical :: res
-    class(psb_i_vect_type), intent(inout) :: x
-
-    res = .false.
-    if (allocated(x%v)) &
-         & res =  x%v%is_dev()
-
-  end function i_vect_is_dev
-
-
-
-
+    call this%asb(n, info)
+    end function size_const
 end module psb_i_vect_mod
 
 
 module psb_i_multivect_mod
-
+  use psb_realloc_mod
   use psb_i_base_multivect_mod
   use psb_const_mod
   use psb_i_vect_mod
-
+  use psb_i_vect_mod
 
   !private
-
   type psb_i_multivect_type
-    class(psb_i_base_multivect_type), allocatable :: v
-    integer(psb_ipk_) :: nrmv = 0
-    integer(psb_ipk_) :: remote_build=psb_matbld_noremote_
-    integer(psb_ipk_) :: dupl = psb_dupl_add_
-    integer(psb_ipk_), allocatable :: rmtv(:,:)
+      class(psb_i_base_multivect_type), allocatable :: v
+      integer(psb_ipk_) :: nrmv = 0
+      integer(psb_ipk_) :: remote_build = psb_matbld_noremote_
+    integer(psb_ipk_), allocatable :: rmtv(:, :)
   contains
     procedure, pass(x) :: get_nrows => i_mvect_get_nrows
     procedure, pass(x) :: get_ncols => i_mvect_get_ncols
@@ -825,8 +544,6 @@ module psb_i_multivect_mod
     procedure, pass(x) :: get_fmt  => i_mvect_get_fmt
     procedure, pass(x) :: is_remote_build => i_mvect_is_remote_build
     procedure, pass(x) :: set_remote_build => i_mvect_set_remote_build
-    procedure, pass(x) :: get_dupl => i_mvect_get_dupl
-    procedure, pass(x) :: set_dupl => i_mvect_set_dupl
 
     procedure, pass(x) :: all      => i_mvect_all
     procedure, pass(x) :: reall    => i_mvect_reall
@@ -834,15 +551,34 @@ module psb_i_multivect_mod
     procedure, pass(x) :: asb      => i_mvect_asb
     procedure, pass(x) :: sync     => i_mvect_sync
     procedure, pass(x) :: free     => i_mvect_free
+    procedure, pass(x) :: reinit    => i_mvect_reinit
+    procedure, pass(x) :: set_ncfs  => i_mvect_set_ncfs 
+    procedure, pass(x) :: get_ncfs  => i_mvect_get_ncfs
+    procedure, pass(x) :: set_dupl  => i_mvect_set_dupl 
+    procedure, pass(x) :: get_dupl  => i_mvect_get_dupl
+    procedure, pass(x) :: set_state => i_mvect_set_state
+    procedure, pass(x) :: set_null  => i_mvect_set_null
+    procedure, pass(x) :: set_bld   => i_mvect_set_bld
+    procedure, pass(x) :: set_upd   => i_mvect_set_upd
+    procedure, pass(x) :: set_asb   => i_mvect_set_asb
+    procedure, pass(x) :: get_state => i_mvect_get_state
+    procedure, pass(x) :: is_null   => i_mvect_is_null
+    procedure, pass(x) :: is_bld    => i_mvect_is_bld
+    procedure, pass(x) :: is_upd    => i_mvect_is_upd
+    procedure, pass(x) :: is_asb    => i_mvect_is_asb
+    !!$ procedure, pass(x) :: base_cpy  => i_mvect_cpy
+
     procedure, pass(x) :: ins      => i_mvect_ins
     procedure, pass(x) :: bld_x    => i_mvect_bld_x
     procedure, pass(x) :: bld_n    => i_mvect_bld_n
     generic, public    :: bld      => bld_x, bld_n
     procedure, pass(x) :: get_vect => i_mvect_get_vect
     procedure, pass(x) :: cnv      => i_mvect_cnv
+
     procedure, pass(x) :: set_scal => i_mvect_set_scal
     procedure, pass(x) :: set_vect => i_mvect_set_vect
     generic, public    :: set      => set_vect, set_scal
+
     procedure, pass(x) :: clone    => i_mvect_clone
     procedure, pass(x) :: gthab    => i_mvect_gthab
     procedure, pass(x) :: gthzv    => i_mvect_gthzv
@@ -851,422 +587,361 @@ module psb_i_multivect_mod
     procedure, pass(y) :: sctb     => i_mvect_sctb
     procedure, pass(y) :: sctb_x   => i_mvect_sctb_x
     generic, public    :: sct      => sctb, sctb_x
+
   end type psb_i_multivect_type
 
-  public  :: psb_i_multivect, psb_i_multivect_type,&
-       & psb_set_multivect_default, psb_get_multivect_default, &
-       & psb_i_base_multivect_type
+  public :: psb_i_multivect, psb_i_multivect_type, psb_i_base_multivect_type, &
+          & psb_set_multivect_default, psb_get_multivect_default, psb_swap_multivect
 
-  private
+  private constructor, size_const
   interface psb_i_multivect
     module procedure constructor, size_const
   end interface psb_i_multivect
 
-  class(psb_i_base_multivect_type), allocatable, target,&
+  class(psb_i_base_multivect_type), allocatable, target, &
        & save, private :: psb_i_base_multivect_default
 
-  interface psb_set_multivect_default
-    module procedure psb_i_set_multivect_default
-  end interface psb_set_multivect_default
+  interface psb_swap_multivect
+    module subroutine psb_i_swap_multivect(x, y, info)
+      class(psb_i_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine psb_i_swap_multivect
+  end interface
 
-  interface psb_get_multivect_default
-    module procedure psb_i_get_multivect_default
-  end interface psb_get_multivect_default
+  interface 
+    module function i_mvect_is_remote_build(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      logical :: res
+    end function i_mvect_is_remote_build
+  end interface
 
+  interface 
+    module subroutine i_mvect_set_remote_build(x, val)
+      class(psb_i_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine i_mvect_set_remote_build
+  end interface
+
+  interface 
+    module subroutine psb_i_set_multivect_default(v)
+      class(psb_i_base_multivect_type), intent(in) :: v
+    end subroutine psb_i_set_multivect_default
+  end interface
+
+  interface 
+    module function psb_i_get_multivect_default(v) result(res)
+      class(psb_i_multivect_type), intent(in) :: v
+      class(psb_i_base_multivect_type), pointer :: res
+    end function psb_i_get_multivect_default
+  end interface
+
+  interface 
+    module function psb_i_get_base_multivect_default() result(res)
+      class(psb_i_base_multivect_type), pointer :: res
+    end function psb_i_get_base_multivect_default
+  end interface
+
+  interface 
+    module subroutine i_mvect_clone(x, y, info)
+      class(psb_i_multivect_type), intent(inout)  :: x, y
+      integer(psb_ipk_), intent(out)                :: info
+    end subroutine i_mvect_clone
+  end interface
+
+  interface 
+    module subroutine i_mvect_bld_x(x, invect, mold)
+      class(psb_i_multivect_type), intent(out)  :: x
+      integer(psb_ipk_), intent(in)                :: invect(:, :)
+      class(psb_i_base_multivect_type), intent(in), optional :: mold
+    end subroutine i_mvect_bld_x
+  end interface
+
+  interface 
+    module subroutine i_mvect_bld_n(x, m, n, mold, scratch)
+      class(psb_i_multivect_type), intent(out)  :: x
+      integer(psb_ipk_), intent(in)             :: m, n
+      class(psb_i_base_multivect_type), intent(in), optional  :: mold
+      logical, intent(in), optional                           :: scratch
+    end subroutine i_mvect_bld_n
+  end interface
+
+  interface 
+    module function i_mvect_get_vect(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), allocatable                 :: res(:, :)
+    end function i_mvect_get_vect
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_scal(x, val, rfirst, rlast)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)                  :: val
+      integer(psb_ipk_), optional :: rfirst, rlast
+    end subroutine i_mvect_set_scal
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_vect(x, val)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in)                  :: val(:, :)
+    end subroutine i_mvect_set_vect
+  end interface
+
+
+  interface 
+    module function i_mvect_get_nrows(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_mvect_get_nrows
+  end interface
+
+  interface 
+    module function i_mvect_get_ncols(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_mvect_get_ncols
+  end interface
+
+  interface 
+    module function i_mvect_sizeof(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      integer(psb_epk_) :: res
+    end function i_mvect_sizeof
+  end interface
+
+  interface 
+    module function i_mvect_get_fmt(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      character(len=5) :: res
+    end function i_mvect_get_fmt
+  end interface
+
+  interface 
+    module subroutine i_mvect_all(m, n, x, info, mold)
+      integer(psb_ipk_), intent(in)             :: m, n
+      class(psb_i_multivect_type), intent(out)  :: x
+      integer(psb_ipk_), intent(out)            :: info
+      class(psb_i_base_multivect_type), intent(in), optional :: mold
+    end subroutine i_mvect_all
+  end interface
+
+  interface 
+    module subroutine i_mvect_reall(m, n, x, info)
+      integer(psb_ipk_), intent(in)               :: m, n
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine i_mvect_reall
+  end interface
+
+  interface 
+    module subroutine i_mvect_zero(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_zero
+  end interface
+
+  interface 
+    module subroutine i_mvect_asb(m, n, x, info)
+      integer(psb_ipk_), intent(in)               :: m, n
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine i_mvect_asb
+  end interface
+
+  interface 
+    module subroutine i_mvect_sync(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_sync
+  end interface
+
+  interface 
+    module subroutine i_mvect_gthab(n, idx, alpha, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      integer(psb_ipk_)              :: alpha, beta, y(:)
+      class(psb_i_multivect_type) :: x
+    end subroutine i_mvect_gthab
+  end interface
+
+  interface 
+    module subroutine i_mvect_gthzv(n, idx, x, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      integer(psb_ipk_)              :: y(:)
+      class(psb_i_multivect_type) :: x
+    end subroutine i_mvect_gthzv
+  end interface
+
+  interface 
+    module subroutine i_mvect_gthzv_x(i, n, idx, x, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      class(psb_i_multivect_type) :: x
+      integer(psb_ipk_)              :: y(:)
+    end subroutine i_mvect_gthzv_x
+  end interface
+
+  interface 
+    module subroutine i_mvect_sctb(n, idx, x, beta, y)
+      integer(psb_mpk_)           :: n
+      integer(psb_ipk_)           :: idx(:)
+      integer(psb_ipk_)              :: beta, x(:)
+      class(psb_i_multivect_type) :: y
+    end subroutine i_mvect_sctb
+  end interface
+
+  interface 
+    module subroutine i_mvect_sctb_x(i, n, idx, x, beta, y)
+      integer(psb_ipk_)           :: i
+      integer(psb_mpk_)           :: n
+      class(psb_i_base_vect_type) :: idx
+      integer(psb_ipk_)              :: beta, x(:)
+      class(psb_i_multivect_type) :: y
+    end subroutine i_mvect_sctb_x
+  end interface
+
+  interface 
+    module subroutine i_mvect_free(x, info)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine i_mvect_free
+  end interface
+
+  interface 
+    module subroutine i_mvect_reinit(x, info)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine i_mvect_reinit
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_ncfs(n, x)
+      integer(psb_ipk_)                           :: n
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_ncfs
+  end interface
+
+  interface 
+    module function i_mvect_get_ncfs(n, x) result(res)
+      integer(psb_ipk_)                           :: n
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_) :: res
+    end function i_mvect_get_ncfs
+  end interface
+
+  interface 
+    module function i_mvect_get_dupl(x) result(res)
+      class(psb_i_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i_mvect_get_dupl
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_dupl(x, val)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(in), optional :: val
+    end subroutine i_mvect_set_dupl
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_state(n, x)
+      integer(psb_ipk_)                           :: n
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_state
+  end interface
+
+  interface 
+    module function i_mvect_get_state(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_) :: res
+    end function i_mvect_get_state
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_null(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_null
+  end interface
+
+  interface 
+    module function i_mvect_is_null(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      logical :: res
+    end function i_mvect_is_null
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_bld(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_bld
+  end interface
+
+  interface 
+    module function i_mvect_is_bld(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      logical :: res
+    end function i_mvect_is_bld
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_upd(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_upd
+  end interface
+
+  interface 
+    module function i_mvect_is_upd(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      logical :: res
+    end function i_mvect_is_upd
+  end interface
+
+  interface 
+    module subroutine i_mvect_set_asb(x)
+      class(psb_i_multivect_type), intent(inout)  :: x
+    end subroutine i_mvect_set_asb
+  end interface
+
+  interface 
+    module function i_mvect_is_asb(x) result(res)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      logical :: res
+    end function i_mvect_is_asb
+  end interface
+  
+  interface 
+    module subroutine i_mvect_ins(n, irl, val, x, maxr, info)
+      integer(psb_ipk_), intent(in)               :: n, maxr
+      integer(psb_ipk_), intent(in)               :: irl(:)
+      integer(psb_ipk_), intent(in)                  :: val(:, :)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine i_mvect_ins
+  end interface
+
+  interface 
+    module subroutine i_mvect_cnv(x, mold)
+      class(psb_i_multivect_type), intent(inout)  :: x
+      class(psb_i_base_multivect_type), intent(in), optional :: mold
+    end subroutine i_mvect_cnv
+  end interface
 
 contains
+ function constructor(x) result(this)
+    integer(psb_ipk_)  :: x(:,:)
+    type(psb_i_multivect_type)  :: this
 
-  
-  function i_mvect_get_dupl(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function i_mvect_get_dupl
-
-  subroutine i_mvect_set_dupl(x,val)
-    implicit none
-    class(psb_i_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (present(val)) then
-      x%dupl = val
-    else
-      x%dupl = psb_dupl_def_
-    end if
-  end subroutine i_mvect_set_dupl
-        
-
-  function i_mvect_is_remote_build(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    logical :: res
-    res = (x%remote_build == psb_matbld_remote_)
-  end function i_mvect_is_remote_build
-
-  subroutine i_mvect_set_remote_build(x,val)
-    implicit none
-    class(psb_i_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (present(val)) then
-      x%remote_build = val
-    else
-      x%remote_build = psb_matbld_remote_
-    end if
-  end subroutine i_mvect_set_remote_build
-        
-
-  subroutine  psb_i_set_multivect_default(v)
-    implicit none
-    class(psb_i_base_multivect_type), intent(in) :: v
-
-    if (allocated(psb_i_base_multivect_default)) then
-      deallocate(psb_i_base_multivect_default)
-    end if
-    allocate(psb_i_base_multivect_default, mold=v)
-
-  end subroutine psb_i_set_multivect_default
-
-  function psb_i_get_multivect_default(v) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: v
-    class(psb_i_base_multivect_type), pointer :: res
-
-    res => psb_i_get_base_multivect_default()
-
-  end function psb_i_get_multivect_default
-
-
-  function psb_i_get_base_multivect_default() result(res)
-    implicit none
-    class(psb_i_base_multivect_type), pointer :: res
-
-    if (.not.allocated(psb_i_base_multivect_default)) then
-      allocate(psb_i_base_multivect_type :: psb_i_base_multivect_default)
-    end if
-
-    res => psb_i_base_multivect_default
-
-  end function psb_i_get_base_multivect_default
-
-
-  subroutine i_mvect_clone(x,y,info)
-    implicit none
-    class(psb_i_multivect_type), intent(inout) :: x
-    class(psb_i_multivect_type), intent(inout) :: y
-    integer(psb_ipk_), intent(out)        :: info
-
-    info = psb_success_
-    call y%free(info)
-    if ((info==0).and.allocated(x%v)) then
-      call y%bld_x(x%get_vect(),mold=x%v)
-    end if
-  end subroutine i_mvect_clone
-
-  subroutine i_mvect_bld_x(x,invect,mold)
-    integer(psb_ipk_), intent(in)          :: invect(:,:)
-    class(psb_i_multivect_type), intent(out) :: x
-    class(psb_i_base_multivect_type), intent(in), optional :: mold
-    integer(psb_ipk_) :: info
-    class(psb_i_base_multivect_type), pointer :: mld
-
-    info = psb_success_
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_i_get_base_multivect_default())
-    endif
-
-    if (info == psb_success_) call x%v%bld(invect)
-
-  end subroutine i_mvect_bld_x
-
-
-  subroutine i_mvect_bld_n(x,m,n,mold,scratch)
-    integer(psb_ipk_), intent(in) :: m,n
-    class(psb_i_multivect_type), intent(out) :: x
-    class(psb_i_base_multivect_type), intent(in), optional :: mold
-    integer(psb_ipk_) :: info
-    logical, intent(in), optional        :: scratch
-    
-    info = psb_success_
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(x%v,stat=info, mold=psb_i_get_base_multivect_default())
-    endif
-    if (info == psb_success_) call x%v%bld(m,n,scratch=scratch)
-
-  end subroutine i_mvect_bld_n
-
-  function  i_mvect_get_vect(x) result(res)
-    class(psb_i_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), allocatable                 :: res(:,:)
-    integer(psb_ipk_) :: info
-
-    if (allocated(x%v)) then
-      res = x%v%get_vect()
-    end if
-  end function i_mvect_get_vect
-
-  subroutine i_mvect_set_scal(x,val)
-    class(psb_i_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in) :: val
-
-    integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val)
-
-  end subroutine i_mvect_set_scal
-
-  subroutine i_mvect_set_vect(x,val)
-    class(psb_i_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)         :: val(:,:)
-
-    integer(psb_ipk_) :: info
-    if (allocated(x%v)) call x%v%set(val)
-
-  end subroutine i_mvect_set_vect
-
-
-  function constructor(x) result(this)
-    integer(psb_ipk_)   :: x(:,:)
-    type(psb_i_multivect_type) :: this
-    integer(psb_ipk_) :: info
-
+      integer(psb_ipk_) :: info
     call this%bld_x(x)
-    call this%asb(size(x,dim=1,kind=psb_ipk_),size(x,dim=2,kind=psb_ipk_),info)
+    call this%asb(size(x, dim = 1, kind = psb_ipk_), size(x, dim = 2, kind = psb_ipk_), info)
+    end function constructor
 
-  end function constructor
-
-
-  function size_const(m,n) result(this)
-    integer(psb_ipk_), intent(in) :: m,n
+  function size_const(m, n) result(this)
+      integer(psb_ipk_), intent(in) :: m, n
     type(psb_i_multivect_type) :: this
-    integer(psb_ipk_) :: info
 
-    call this%bld_n(m,n)
-    call this%asb(m,n,info)
-
-  end function size_const
-
-  function i_mvect_get_nrows(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    integer(psb_ipk_)  :: res
-    res = 0
-    if (allocated(x%v)) res = x%v%get_nrows()
-  end function i_mvect_get_nrows
-
-  function i_mvect_get_ncols(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = 0
-    if (allocated(x%v)) res = x%v%get_ncols()
-  end function i_mvect_get_ncols
-
-  function i_mvect_sizeof(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    integer(psb_epk_) :: res
-    res = 0
-    if (allocated(x%v)) res = x%v%sizeof()
-  end function i_mvect_sizeof
-
-  function i_mvect_get_fmt(x) result(res)
-    implicit none
-    class(psb_i_multivect_type), intent(in) :: x
-    character(len=5) :: res
-    res = 'NULL'
-    if (allocated(x%v)) res = x%v%get_fmt()
-  end function i_mvect_get_fmt
-
-  subroutine i_mvect_all(m,n, x, info, mold)
-
-    implicit none
-    integer(psb_ipk_), intent(in)       :: m,n
-    class(psb_i_multivect_type), intent(out) :: x
-    class(psb_i_base_multivect_type), intent(in), optional :: mold
-    integer(psb_ipk_), intent(out)      :: info
-
-    if (present(mold)) then
-      allocate(x%v,stat=info,mold=mold)
-    else
-      allocate(psb_i_base_multivect_type :: x%v,stat=info)
-    endif
-    if (info == 0) then
-      call x%v%all(m,n,info)
-    else
-      info = psb_err_alloc_dealloc_
-    end if
-
-  end subroutine i_mvect_all
-
-  subroutine i_mvect_reall(m,n, x, info)
-
-    implicit none
-    integer(psb_ipk_), intent(in)         :: m,n
-    class(psb_i_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)        :: info
-
-    info = 0
-    if (.not.allocated(x%v)) &
-         & call x%all(m,n,info)
-    if (info == 0) &
-         & call x%asb(m,n,info)
-
-  end subroutine i_mvect_reall
-
-  subroutine i_mvect_zero(x)
-    use psi_serial_mod
-    implicit none
-    class(psb_i_multivect_type), intent(inout)    :: x
-
-    if (allocated(x%v)) call x%v%zero()
-
-  end subroutine i_mvect_zero
-
-  subroutine i_mvect_asb(m,n, x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    integer(psb_ipk_), intent(in)              :: m,n
-    class(psb_i_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(out)             :: info
-
-    if (allocated(x%v)) &
-         & call x%v%asb(m,n,info)
-
-  end subroutine i_mvect_asb
-
-  subroutine i_mvect_sync(x)
-    implicit none
-    class(psb_i_multivect_type), intent(inout) :: x
-
-    if (allocated(x%v)) &
-         & call x%v%sync()
-
-  end subroutine i_mvect_sync
-
-  subroutine i_mvect_gthab(n,idx,alpha,x,beta,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) :: alpha, beta, y(:)
-    class(psb_i_multivect_type) :: x
-
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,alpha,beta,y)
-
-  end subroutine i_mvect_gthab
-
-  subroutine i_mvect_gthzv(n,idx,x,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) ::  y(:)
-    class(psb_i_multivect_type) :: x
-
-    if (allocated(x%v)) &
-         &  call x%v%gth(n,idx,y)
-
-  end subroutine i_mvect_gthzv
-
-  subroutine i_mvect_gthzv_x(i,n,idx,x,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    integer(psb_ipk_) ::  y(:)
-    class(psb_i_multivect_type) :: x
-
-    if (allocated(x%v)) &
-         &  call x%v%gth(i,n,idx,y)
-
-  end subroutine i_mvect_gthzv_x
-
-  subroutine i_mvect_sctb(n,idx,x,beta,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: idx(:)
-    integer(psb_ipk_) :: beta, x(:)
-    class(psb_i_multivect_type) :: y
-
-    if (allocated(y%v)) &
-         &  call y%v%sct(n,idx,x,beta)
-
-  end subroutine i_mvect_sctb
-
-  subroutine i_mvect_sctb_x(i,n,idx,x,beta,y)
-    use psi_serial_mod
-    integer(psb_mpk_) :: n
-    integer(psb_ipk_) :: i
-    class(psb_i_base_vect_type) :: idx
-    integer(psb_ipk_) :: beta, x(:)
-    class(psb_i_multivect_type) :: y
-
-    if (allocated(y%v)) &
-         &  call y%v%sct(i,n,idx,x,beta)
-
-  end subroutine i_mvect_sctb_x
-
-  subroutine i_mvect_free(x, info)
-    use psi_serial_mod
-    use psb_realloc_mod
-    implicit none
-    class(psb_i_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(out)              :: info
-
-    info = 0
-    if (allocated(x%v)) then
-      call x%v%free(info)
-      if (info == 0) deallocate(x%v,stat=info)
-    end if
-
-  end subroutine i_mvect_free
-
-  subroutine i_mvect_ins(n,irl,val,x,maxr,info)
-    use psi_serial_mod
-    implicit none
-    class(psb_i_multivect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: n,maxr
-    integer(psb_ipk_), intent(in)               :: irl(:)
-    integer(psb_ipk_), intent(in)        :: val(:,:)
-    integer(psb_ipk_), intent(out)              :: info
-
-    integer(psb_ipk_) :: i, dupl
-
-    info = 0
-    if (.not.allocated(x%v)) then
-      info = psb_err_invalid_vect_state_
-      return
-    end if
-    dupl = x%get_dupl()
-    call  x%v%ins(n,irl,val,dupl,maxr,info)
-
-  end subroutine i_mvect_ins
-
-
-  subroutine i_mvect_cnv(x,mold)
-    class(psb_i_multivect_type), intent(inout) :: x
-    class(psb_i_base_multivect_type), intent(in), optional :: mold
-    class(psb_i_base_multivect_type), allocatable :: tmp
-    integer(psb_ipk_) :: info
-
-    if (present(mold)) then
-      allocate(tmp,stat=info,mold=mold)
-    else
-      allocate(tmp,stat=info, mold=psb_i_get_base_multivect_default())
-    endif
-    if (allocated(x%v)) then
-      call x%v%sync()
-      if (info == psb_success_) call tmp%bld(x%v%v)
-      call x%v%free(info)
-    end if
-    call move_alloc(tmp,x%v)
-  end subroutine i_mvect_cnv
-
-
+      integer(psb_ipk_) :: info
+    call this%bld_n(m, n)
+    call this%asb(m, n, info)
+    end function size_const
 end module psb_i_multivect_mod
-
