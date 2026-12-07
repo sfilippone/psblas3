@@ -38,9 +38,6 @@ psb_zf_sample: $(ZFOBJS)
 	$(FLINK) $(LOPT) $(ZFOBJS) -o psb_zf_sample $(PSBLAS_LIB) $(LDLIBS)
 	/bin/mv psb_zf_sample $(EXEDIR) 
 
-.f90.o:
-	$(MPFC) $(FCOPT) $(FINCLUDES) $(FDEFINES) -c $<
-
 clean: 
 	/bin/rm -f $(DFOBJS) $(ZFOBJS) $(SFOBJS) $(CFOBJS)\
         *$(.mod) $(EXEDIR)/psb_*f_sample 

@@ -1,8 +1,13 @@
 set(PSB_util_source_files
-  psb_s_mmio_impl.f90
+  psb_i_mmio_mod.F90
+  psb_s_mmio_mod.F90
+  psb_d_mmio_mod.F90
+  psb_c_mmio_mod.F90
+  psb_z_mmio_mod.F90
+  psb_s_mmio_impl.F90
   psb_s_mat_dist_mod.f90
   psb_renum_mod.f90
-  psb_c_mmio_impl.f90
+  psb_c_mmio_impl.F90
   psb_d_hbio_impl.f90
   psb_d_mat_dist_impl.f90
   psb_z_mat_dist_impl.f90
@@ -16,15 +21,16 @@ set(PSB_util_source_files
   psb_d_renum_mod.f90
   psb_s_renum_mod.f90
   psb_util_mod.f90
-  psb_d_mmio_impl.f90
+  psb_d_mmio_impl.F90
   psb_s_hbio_impl.f90
   psb_c_renum_mod.f90
   psb_mat_dist_mod.f90
-  psb_z_mmio_impl.f90
+  psb_z_mmio_impl.F90
   psb_c_mat_dist_mod.f90
   psb_blockpart_mod.f90
   psb_z_mat_dist_mod.f90
   psb_z_hbio_impl.f90
+  psb_s_renum_impl.F90
   psb_c_renum_impl.F90
   psb_partidx_mod.F90
   psi_build_mtpart.F90

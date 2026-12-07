@@ -1,6 +1,9 @@
 #define PRE_CONCAT(A, B) A ## B
 #define CONCAT(A, B) PRE_CONCAT(A, B)
 
+#define PRE_STR(A) #A
+#define STR(A) PRE_STR(A)
+
 #include "stdio.h"
 #include "cudalang.h"
 #include "cudadebug.h"
@@ -33,15 +36,25 @@ extern CFIBuffer dotBuffer;
 #undef GEN_SPGPU_FUNC_NAMEMM
 #define GEN_SPGPU_FUNC_NAMEMM(x) CONCAT(CONCAT(spgpu, x), mmdot)
 
+#undef GEN_SPGPU_FUNC_NAME3
+#define GEN_SPGPU_FUNC_NAME3(x) CONCAT(CONCAT(spgpu, x), dot3)
+
 #undef GEN_SPGPU_KERN_NAME
 #define GEN_SPGPU_KERN_NAME(x) CONCAT(CONCAT(CONCAT(spgpu, x), dot), _krn)
 
+#undef GEN_SPGPU_KERN_NAME3
+#define GEN_SPGPU_KERN_NAME3(x) CONCAT(CONCAT(CONCAT(spgpu, x), dot3), _krn)
+
 #define BLOCK_SIZE 512
+#define DOT3_BLOCK_SIZE 256
+#define DOT3_MAX_BLOCKS 128
 // #define ASSUME_LOCK_SYNC_PARALLELISM
 
 static const VALUE_TYPE CONCAT(CONCAT(cu, TYPE_SYMBOL), one) = CONCAT(one_, VALUE_TYPE)();
 static const VALUE_TYPE CONCAT(CONCAT(cu, TYPE_SYMBOL), zero) = CONCAT(zero_, VALUE_TYPE)();
+
 static __device__ VALUE_TYPE ddotReductionResult[128];
+static __device__ VALUE_TYPE dot3ReductionResult[3*DOT3_MAX_BLOCKS];
 
 __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL)(int n, VALUE_TYPE* x, VALUE_TYPE* y)
 {
@@ -57,7 +70,7 @@ __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL)(int n, VALUE_TYPE* x, VALUE_TYP
 
 	while (x < lastX)
     {
-		res = CONCAT(VALUE_TYPE, _add)(res, CONCAT(VALUE_TYPE, _mul)(x[0], y[0]));
+		res = CONCAT(TYPE_SYMBOL, dot_fma)(x[0], y[0], res);
 		
 		x += blockOffset;
 		y += blockOffset;
@@ -220,4 +233,77 @@ void CONCAT(GEN_SPGPU_FUNC_NAMEMM(TYPE_SYMBOL), _CFI)(spgpuHandle_t handle, CFI_
 			for(int j = 0; j < countB; ++j)
 				CFI_AT2(VALUE_TYPE, y, i, j) = GEN_SPGPU_FUNC_NAME(TYPE_SYMBOL)(handle, n, a + (i * pitchA), b + (j * pitchB));
 	#endif
+}
+
+/*
+ * Fused local dot products sharing the first operand, as spgpuDdot3:
+ *   res[k] = sum_i conj y_k[i] * x[i], k = 1, 2, 3 (y3 may be NULL).
+ * One kernel launch and one device->host transfer instead of two or three.
+ */
+__global__ void GEN_SPGPU_KERN_NAME3(TYPE_SYMBOL)(int n, const VALUE_TYPE* __restrict__ x, const VALUE_TYPE* __restrict__ y1, const VALUE_TYPE* __restrict__ y2, const VALUE_TYPE* __restrict__ y3)
+{
+	__shared__ VALUE_TYPE s1[DOT3_BLOCK_SIZE];
+	__shared__ VALUE_TYPE s2[DOT3_BLOCK_SIZE];
+	__shared__ VALUE_TYPE s3[DOT3_BLOCK_SIZE];
+
+	VALUE_TYPE a1 = CONCAT(zero_, VALUE_TYPE)(), a2 = CONCAT(zero_, VALUE_TYPE)(), a3 = CONCAT(zero_, VALUE_TYPE)();
+	int tid = threadIdx.x;
+	int stride = gridDim.x * DOT3_BLOCK_SIZE;
+
+	if (y3 != NULL) {
+		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
+			VALUE_TYPE xi = x[i];
+			a1 = CONCAT(TYPE_SYMBOL, dot_fma)(y1[i], xi, a1);
+			a2 = CONCAT(TYPE_SYMBOL, dot_fma)(y2[i], xi, a2);
+			a3 = CONCAT(TYPE_SYMBOL, dot_fma)(y3[i], xi, a3);
+		}
+	} else {
+		for (int i = tid + blockIdx.x*DOT3_BLOCK_SIZE; i < n; i += stride) {
+			VALUE_TYPE xi = x[i];
+			a1 = CONCAT(TYPE_SYMBOL, dot_fma)(y1[i], xi, a1);
+			a2 = CONCAT(TYPE_SYMBOL, dot_fma)(y2[i], xi, a2);
+		}
+	}
+	s1[tid] = a1;
+	s2[tid] = a2;
+	s3[tid] = a3;
+	__syncthreads();
+
+	for (int s = DOT3_BLOCK_SIZE/2; s > 0; s >>= 1) {
+		if (tid < s) {
+			s1[tid] = CONCAT(VALUE_TYPE, _add)(s1[tid], s1[tid + s]);
+			s2[tid] = CONCAT(VALUE_TYPE, _add)(s2[tid], s2[tid + s]);
+			s3[tid] = CONCAT(VALUE_TYPE, _add)(s3[tid], s3[tid + s]);
+		}
+		__syncthreads();
+	}
+
+	if (tid == 0) {
+		dot3ReductionResult[3*blockIdx.x]   = s1[0];
+		dot3ReductionResult[3*blockIdx.x+1] = s2[0];
+		dot3ReductionResult[3*blockIdx.x+2] = s3[0];
+	}
+}
+
+void GEN_SPGPU_FUNC_NAME3(TYPE_SYMBOL)(spgpuHandle_t handle, VALUE_TYPE* res, int n, __device VALUE_TYPE* x, __device VALUE_TYPE* y1, __device VALUE_TYPE* y2, __device VALUE_TYPE* y3)
+{
+	res[0] = CONCAT(zero_, VALUE_TYPE)();
+	res[1] = CONCAT(zero_, VALUE_TYPE)();
+	res[2] = CONCAT(zero_, VALUE_TYPE)();
+
+	if(n <= 0) return;
+
+	int blocks = min(DOT3_MAX_BLOCKS, min(2*handle->multiProcessorCount, (n+DOT3_BLOCK_SIZE-1)/DOT3_BLOCK_SIZE));
+	VALUE_TYPE tRes[3*DOT3_MAX_BLOCKS];
+
+	GEN_SPGPU_KERN_NAME3(TYPE_SYMBOL)<<<blocks, DOT3_BLOCK_SIZE, 0, handle->currentStream>>>(n, x, y1, y2, y3);
+	cudaMemcpyFromSymbol(tRes, dot3ReductionResult, 3*blocks*sizeof(VALUE_TYPE));
+
+	for (int i = 0; i < blocks; ++i) {
+		res[0] = CONCAT(VALUE_TYPE, _add)(res[0], tRes[3*i]);
+		res[1] = CONCAT(VALUE_TYPE, _add)(res[1], tRes[3*i+1]);
+		res[2] = CONCAT(VALUE_TYPE, _add)(res[2], tRes[3*i+2]);
+	}
+
+	cudaCheckError("CUDA error on " STR(CONCAT(TYPE_SYMBOL, dot3)));
 }

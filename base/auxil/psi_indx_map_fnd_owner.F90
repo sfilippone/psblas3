@@ -58,14 +58,7 @@ subroutine psi_indx_map_fnd_owner(idx,iprc,idxmap,info,adj)
   use psb_penv_mod
   use psb_realloc_mod
   use psb_indx_map_mod, psb_protect_name => psi_indx_map_fnd_owner
-#ifdef PSB_MPI_MOD
-  use mpi
-#endif
-
   implicit none 
-#ifdef PSB_MPI_H
-  include 'mpif.h'
-#endif
   integer(psb_lpk_), intent(in)    :: idx(:)
   integer(psb_ipk_), allocatable, intent(out) ::  iprc(:)
   class(psb_indx_map), intent(in) :: idxmap
@@ -214,9 +207,9 @@ subroutine psi_indx_map_fnd_owner(idx,iprc,idxmap,info,adj)
     call psb_amx(ctxt,tidx)
     call psb_amx(ctxt,t1)
     if (me == psb_root_) then 
-      write(psb_out_unit,'(" fnd_owner  idx time  : ",es10.4)') tidx
-      write(psb_out_unit,'(" fnd_owner  amx time  : ",es10.4)') tamx
-      write(psb_out_unit,'(" fnd_owner remainedr  : ",es10.4)') t1 
+      write(psb_out_unit,'(" fnd_owner  idx time  : ",es16.4)') tidx
+      write(psb_out_unit,'(" fnd_owner  amx time  : ",es16.4)') tamx
+      write(psb_out_unit,'(" fnd_owner remainedr  : ",es16.4)') t1 
     endif
   end if
 

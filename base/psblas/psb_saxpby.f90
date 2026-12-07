@@ -1352,7 +1352,7 @@ end subroutine psb_saxpby_vect_out
 !
 subroutine psb_saxpby(alpha, x, beta, y, desc_a, info, n, jx, jy)
   use psb_base_mod, psb_protect_name => psb_saxpby
-  use psi_d_serial_mod
+  use psi_s_serial_mod
   implicit none
   real(psb_spk_), intent(in)      :: alpha, beta
   real(psb_spk_), intent(in)      :: x(:, :)

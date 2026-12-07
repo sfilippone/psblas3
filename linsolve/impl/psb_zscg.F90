@@ -112,7 +112,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   !  ISTOP_ = 2:  ||r||/||b||, 2-norm 
   if((istop_ < 1 ) .or. (istop_ > 2 )) then
     info = psb_err_invalid_istop_
-    err = info
+    if(present(err)) err = info
     call psb_errpush(info, name, i_err = (/istop_/))
     goto 9999
   endif

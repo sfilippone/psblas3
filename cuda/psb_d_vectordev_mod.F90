@@ -298,6 +298,19 @@ module psb_d_vectordev_mod
     end function dotMultiVecDeviceDoubleM_CFI
   end interface
   
+  ! Fused y1.x, y2.x [, y3.x] (deviceVecY3 may be null), conjugating the
+  ! y's in the complex case, as y%dot(n, x): one kernel, one transfer
+  interface dot3MultiVecDevice
+    function dot3MultiVecDeviceDouble(res, n, deviceVecX, deviceVecY1, deviceVecY2, deviceVecY3) result(val) &
+         & bind(c, name = 'dot3MultiVecDeviceDouble')
+      use iso_c_binding
+      real(c_double)        :: res(3)
+      integer(c_int), value :: n
+      type(c_ptr), value    :: deviceVecX, deviceVecY1, deviceVecY2, deviceVecY3
+      integer(c_int)  :: val
+    end function dot3MultiVecDeviceDouble
+  end interface
+  
   interface nrm2MultiVecDevice
     function nrm2MultiVecDeviceDoubleS(res, n, deviceVecA) result(val) &
         & bind(c, name = 'nrm2MultiVecDeviceDoubleS')

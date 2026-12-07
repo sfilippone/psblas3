@@ -414,7 +414,7 @@ int spmvHdiagDeviceDoubleF(void *deviceMat, double alpha, void* deviceX, double 
 	  devMat->hackOffsets, devMat->hdiaOffsets, devMat->cM);
 #endif
 
-  if((x->count_ == 1) && (x->count_ == 1))
+  if((x->count_ == 1) && (y->count_ == 1))
     spgpuDhdiaspmv(handle, (double*) y->v_, (double*) y->v_, alpha, (double*) devMat->cM, devMat->hdiaOffsets, devMat->hackSize, devMat->hackOffsets, devMat->rows, devMat->cols, x->v_, beta);
   else
     spgpuDhdiaspmm(handle, x->count_, (double*) y->v_, y->pitch_, (double*) y->v_, y->pitch_, alpha, (double*) devMat->cM, devMat->hdiaOffsets, devMat->hackSize, devMat->hackOffsets, devMat->rows,devMat->cols, x->v_, x->pitch_, beta);

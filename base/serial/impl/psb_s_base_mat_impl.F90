@@ -397,6 +397,7 @@ subroutine psb_s_base_csgetrow(imin, imax, a, nz, ia, ja, val, info, &
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  nz   = -1
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_csgetrow
@@ -1617,6 +1618,7 @@ subroutine psb_s_base_rowsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_rowsum
@@ -1637,6 +1639,7 @@ subroutine psb_s_base_arwsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_arwsum
@@ -1657,6 +1660,7 @@ subroutine psb_s_base_colsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_colsum
@@ -1677,6 +1681,7 @@ subroutine psb_s_base_aclsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_aclsum
@@ -1687,8 +1692,8 @@ subroutine psb_s_base_get_diag(a, d, info)
   use psb_s_base_mat_mod, psb_protect_name => psb_s_base_get_diag
 
   implicit none
-  class(psb_s_base_sparse_mat), intent(in) :: a
-  real(psb_spk_), intent(out)     :: d(:)
+  class(psb_s_base_sparse_mat), intent(in)  :: a
+  real(psb_spk_), intent(out)               :: d(:)
   integer(psb_ipk_), intent(out)            :: info
 
   integer(psb_ipk_)  :: err_act
@@ -1700,6 +1705,7 @@ subroutine psb_s_base_get_diag(a, d, info)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_s_base_get_diag
@@ -3352,6 +3358,7 @@ subroutine psb_ls_base_csgetrow(imin, imax, a, nz, ia, ja, val, info, &
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  nz   = -1
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_csgetrow
@@ -4208,6 +4215,7 @@ subroutine psb_ls_base_rowsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_rowsum
@@ -4228,6 +4236,7 @@ subroutine psb_ls_base_arwsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_arwsum
@@ -4248,6 +4257,7 @@ subroutine psb_ls_base_colsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_colsum
@@ -4268,6 +4278,7 @@ subroutine psb_ls_base_aclsum(d, a)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_aclsum
@@ -4427,6 +4438,7 @@ subroutine psb_ls_base_get_diag(a, d, info)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = szero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_ls_base_get_diag

@@ -96,7 +96,7 @@
 ! 
 !
 subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
-                        & itmax, iter, err, itrace, istop, cond)
+                        & itmax, iter, err, itrace, istop, cond, s1, s2)
   use psb_base_mod
   use psb_prec_mod
   use psb_z_linsolve_conv_mod
@@ -112,6 +112,7 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
   integer(psb_ipk_), optional, intent(in)   :: itmax, itrace, istop
   integer(psb_ipk_), optional, intent(out)  :: iter
   real(psb_dpk_), optional, intent(out)     :: err, cond
+  type(psb_z_vect_type), intent(inout), optional   :: s1, s2
 
   ! Local data
   complex(psb_dpk_), allocatable, target         :: aux(:), td(:), tu(:), eig(:), ewrk(:)
@@ -257,7 +258,8 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
 
     rho = zzero
     
-    call psb_init_conv(methdname, istop_, itrace_, itmax_, a, x, b, eps, desc_a, stopdat, info)
+    call psb_init_conv(methdname, istop_, itrace_, itmax_, a, x, b, eps, &
+                      & desc_a, stopdat, info, s1 = s1, s2 = s2)
     if(info /= psb_success_) then 
       call psb_errpush(psb_err_from_subroutine_non_, name)
       goto 9999
@@ -309,7 +311,7 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
       call psb_geaxpby(-alpha, q, zone, r, desc_a, info)
       if(doTiming) call psb_toc(timer_idx_axpby)
 
-      if(psb_check_conv(methdname, itx, x, r, desc_a, stopdat, info)) exit restart
+      if(psb_check_conv(methdname, itx, x, r, desc_a, stopdat, info, s1 = s1)) exit restart
       if(info /= psb_success_) then 
         call psb_errpush(psb_err_from_subroutine_non_, name)
         goto 9999

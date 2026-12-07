@@ -239,7 +239,7 @@ int axpbyMultiVecDeviceFloat5(int n, float alpha, void* devMultiVecX, float beta
   if((n > devVecZ->size_) || (n > devVecY->size_) || (n > devVecX->size_ )) 
     return SPGPU_UNSUPPORTED;
   
-  if((devVecX->count_ != devVecZ->count_) || (devVecX->count_ != devVecZ->count_))
+  if((devVecX->count_ != devVecZ->count_) || (devVecY->count_ != devVecZ->count_))
     return SPGPU_UNSUPPORTED;
   
   for(int j = 0; j < devVecZ->count_; ++j)
@@ -502,6 +502,19 @@ int dotMultiVecDeviceFloatM_CFI(CFI_cdesc_t* y_res, int n, void* devMultiVecA, v
   spgpuHandle_t handle = psb_cudaGetHandle();
 
   spgpuSmmdot_CFI(handle, y_res, n, (float*) devVecA->v_, (float*) devVecB->v_, devVecA->count_, devVecA->pitch_, devVecB->count_, devVecB->pitch_);
+  return SPGPU_SUCCESS;
+}
+
+/* Fused x.y1, x.y2, x.y3 (devVecY3 may be NULL): one kernel, one transfer */
+int dot3MultiVecDeviceFloat(float* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3)
+{
+  struct MultiVectDevice* vX  = (struct MultiVectDevice*) devVecX;
+  struct MultiVectDevice* vY1 = (struct MultiVectDevice*) devVecY1;
+  struct MultiVectDevice* vY2 = (struct MultiVectDevice*) devVecY2;
+  struct MultiVectDevice* vY3 = (struct MultiVectDevice*) devVecY3;
+  spgpuHandle_t handle = psb_cudaGetHandle();
+
+  spgpuSdot3(handle, y_res, n, (float*) vX->v_, (float*) vY1->v_, (float*) vY2->v_, (vY3 == NULL) ? NULL : (float*) vY3->v_);
   return SPGPU_SUCCESS;
 }
 

@@ -287,6 +287,7 @@ module psi_m_serial_mod
 
     subroutine psi_mgthzv(n, idx, x, y)
       import
+      implicit none
       integer(psb_mpk_) :: n
       integer(psb_ipk_) :: idx(:)
       integer(psb_mpk_)    :: x(:), y(:)

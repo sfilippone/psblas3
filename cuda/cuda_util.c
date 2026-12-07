@@ -31,7 +31,9 @@
   
 
 #include "cuda_util.h"
-
+#if !defined(PSB_SERIAL_MPI)
+#include <mpi.h>
+#endif
 
 static int hasUVA=-1;
 static struct cudaDeviceProp *prop=NULL;
@@ -250,14 +252,14 @@ void gpuClose()
   resetCFIstaticBuffers();
 
   cudaStream_t st1, st2;
-  if ((! psb_cuda_handle)&&(! psb_cublas_handle)) {
+  if (! psb_cuda_handle)
     st1=spgpuGetStream(psb_cuda_handle);
+  if (! psb_cublas_handle)
     cublasGetStream(psb_cublas_handle,&st2);
-    if (st1 != st2) 
-      psb_cudaDestroyCublasHandle();
-  }
   FcusparseDestroy();
   psb_cudaDestroyHandle();
+  if (st1 != st2) 
+    psb_cudaDestroyCublasHandle();
   free(prop);
   prop=NULL;
   hasUVA=-1;
@@ -648,6 +650,181 @@ int writeDoubleFirst(int df, void *d_double, double* h_double, int n, int IndexB
   return i;
 }
 
+/*
+ * Copy N elements of ELSIZE bytes inside a device buffer, from 1-based
+ * position SRC to DST, queued on the PSBLAS stream (exchange of a process
+ * with itself when the halo buffer lives in device memory). Type-agnostic.
+ */
+int copyDeviceRange(void *d_buf, int dst, int src, int n, int elsize)
+{
+  cudaError_t err;
+  char *dv = (char *) d_buf;
+  if (n <= 0) return(SPGPU_SUCCESS);
+  err = cudaMemcpyAsync((void *) (dv + ((size_t) (dst-1))*elsize),
+                        (void *) (dv + ((size_t) (src-1))*elsize),
+                        ((size_t) n)*elsize, cudaMemcpyDeviceToDevice,
+                        psb_cudaGetHandle()->currentStream);
+  if (err != cudaSuccess) {
+    fprintf(stderr,"CUDA Error copyDeviceRange: %s\n",cudaGetErrorString(err));
+    return(SPGPU_UNSPECIFIED);
+  }
+  return(SPGPU_SUCCESS);
+}
+
+/*
+ * Per-process shared device buffer for the halo exchange with CUDA-aware
+ * MPI. Every vector exchanging its halo on the device uses this buffer, so
+ * the CUDA IPC handle of a peer's buffer is opened by the MPI library once,
+ * not once per vector. Held by one exchange at a time (acquire/release);
+ * grown to the request rounded up to 1 MB (never shrinks, freed at
+ * psb_cuda_exit). psi_c_cuda_ipc_warmup allocates 8 MB at init and every
+ * vector assembly (psb_geasb) reserves the size of its halo, so the buffer
+ * reaches its final size during the setup, not inside a solve (a
+ * reallocation makes the peers open a new IPC handle). If the allocation
+ * fails the exchange falls back to the host buffers.
+ *   acquire: 0 = ok (*buf set), 1 = busy, 2 = allocation failed
+ */
+static void   *psb_comm_buf      = NULL;
+static size_t  psb_comm_buf_sz   = 0;
+static int     psb_comm_buf_busy = 0;   /* atomic: taken by one exchange */
+
+int psi_c_cuda_comm_buf_acquire(size_t nbytes, void **buf)
+{
+  int expected = 0;
+  *buf = NULL;
+  /* Atomic test-and-set: with several threads exchanging halos at the same
+   * time, one gets the buffer, the others use the host buffers. Pointer and
+   * size are changed only by the holder. */
+  if (!__atomic_compare_exchange_n(&psb_comm_buf_busy, &expected, 1, 0,
+                                   __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+    return(1);
+  if (nbytes > psb_comm_buf_sz) {
+    /* exact request rounded up to 1 MB: bounded waste, no doubling */
+    const size_t mb = ((size_t) 1) << 20;
+    size_t sz = ((nbytes + mb - 1) / mb) * mb;
+    if (sz == 0) sz = mb;
+    if (psb_comm_buf != NULL) cudaFree(psb_comm_buf);
+    psb_comm_buf = NULL;
+    psb_comm_buf_sz = 0;
+    if (cudaMalloc(&psb_comm_buf, sz) != cudaSuccess) {
+      cudaGetLastError();
+      psb_comm_buf = NULL;
+      __atomic_store_n(&psb_comm_buf_busy, 0, __ATOMIC_RELEASE);
+      return(2);
+    }
+    psb_comm_buf_sz = sz;
+    {
+      /* PSB_CUDA_COMM_BUF_VERBOSE=1: report every (re)allocation */
+      static int verbose = -1;
+      static int nalloc = 0;
+      if (verbose < 0) {
+        const char *ev = getenv("PSB_CUDA_COMM_BUF_VERBOSE");
+        verbose = (ev != NULL) && (atoi(ev) > 0);
+      }
+      nalloc++;
+      if (verbose)
+	fprintf(stderr,
+		"PSBLAS CUDA comm buffer: allocation %d, %zu bytes (request %zu)\n",
+		nalloc, sz, nbytes);
+    }
+  }
+  *buf = psb_comm_buf;
+  return(0);
+}
+
+/*
+ * Warm-up of the device-to-device paths between the GPUs of the same node,
+ * called by psb_cuda_init when the halo exchange runs on device buffers.
+ * The first CUDA IPC transfer towards a peer GPU is expensive (tens of ms)
+ * and its cost grows with the memory already allocated on the device; at
+ * init time the device is almost empty. Every rank exchanges a message with
+ * every other rank of its node through the shared communication buffer.
+ * PSB_CUDA_IPC_WARMUP=0 disables it. Collective on FCOMM (the communicator
+ * of the PSBLAS context, Fortran handle).
+ * Returns the time in ms (max over the processes), -1 if not done.
+ */
+#define PSB_IPC_WARMUP_BYTES (4u << 20)
+double psi_c_cuda_ipc_warmup(int fcomm)
+{
+#if defined(PSB_SERIAL_MPI)
+  return((double)-1.0);
+#else
+  MPI_Comm node, comm = MPI_Comm_f2c((MPI_Fint) fcomm);
+  int nrank, nsize, s, ok = 1, allok = 0, doit = 1;
+  double t0, t = 0.0, tmax = -1.0;
+  void *buf = NULL;
+  const char *ev = getenv("PSB_CUDA_IPC_WARMUP");
+
+  if (comm == MPI_COMM_NULL) return(-1.0);
+  if ((ev != NULL) && (atoi(ev) == 0)) doit = 0;
+  MPI_Allreduce(MPI_IN_PLACE, &doit, 1, MPI_INT, MPI_MIN, comm);
+  if (!doit) return(-1.0);
+  if (MPI_Comm_split_type(comm, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &node)
+      != MPI_SUCCESS) return(-1.0);
+  MPI_Comm_set_errhandler(node, MPI_ERRORS_RETURN);
+  MPI_Comm_rank(node, &nrank);
+  MPI_Comm_size(node, &nsize);
+  if (psi_c_cuda_comm_buf_acquire(2 * (size_t) PSB_IPC_WARMUP_BYTES, &buf) != 0) ok = 0;
+  MPI_Barrier(comm);
+  t0 = MPI_Wtime();
+  for (s = 1; (s < nsize) && ok; s++) {
+    int to = (nrank + s) % nsize, from = (nrank - s + nsize) % nsize;
+    if (MPI_Sendrecv(buf, PSB_IPC_WARMUP_BYTES, MPI_BYTE, to, 4721,
+                     (char *) buf + PSB_IPC_WARMUP_BYTES,
+		     PSB_IPC_WARMUP_BYTES, MPI_BYTE, from, 4721,
+                     node, MPI_STATUS_IGNORE) != MPI_SUCCESS) ok = 0;
+  }
+  cudaDeviceSynchronize();
+  t = (MPI_Wtime() - t0) * 1e3;
+  if (buf != NULL) psi_c_cuda_comm_buf_release();
+  MPI_Comm_free(&node);
+  MPI_Allreduce(&ok, &allok, 1, MPI_INT, MPI_MIN, comm);
+  MPI_Allreduce(&t, &tmax, 1, MPI_DOUBLE, MPI_MAX, comm);
+  return(allok ? tmax : -1.0);
+#endif
+}
+
+/* Grow the shared buffer to at least NBYTES (if not held by an exchange) */
+int psi_c_cuda_comm_buf_reserve(size_t nbytes)
+{
+  void *b;
+  int r = psi_c_cuda_comm_buf_acquire(nbytes, &b);
+  if (r == 0) psi_c_cuda_comm_buf_release();
+  return(r);
+}
+
+/* Halo warm-up at vector assembly: exchange the halo once with neighbours
+ * never contacted before (see psb_geasb), so that the first contact between
+ * GPUs of different nodes is paid in the setup and not in the first solve.
+ * On by default with the CUDA-aware exchange, PSB_CUDA_HALO_WARMUP=0
+ * disables it. Same decision on every process of FCOMM (collective). */
+int psi_c_cuda_halo_warmup_mode(int fcomm)
+{
+#if defined(PSB_SERIAL_MPI)
+  return(0);
+#else
+  MPI_Comm comm = MPI_Comm_f2c((MPI_Fint) fcomm);
+  const char *ev = getenv("PSB_CUDA_HALO_WARMUP");
+  int on = ((ev != NULL) && (atoi(ev) <= 0)) ? 0 : 1, allon = 0;
+  if (comm == MPI_COMM_NULL) return(0);
+  if (MPI_Allreduce(&on, &allon, 1, MPI_INT, MPI_MIN, comm) != MPI_SUCCESS) return(0);
+  return(allon);
+#endif
+}
+
+void psi_c_cuda_comm_buf_release(void)
+{
+  __atomic_store_n(&psb_comm_buf_busy, 0, __ATOMIC_RELEASE);
+}
+
+void psi_c_cuda_comm_buf_free(void)
+{
+  if (psb_comm_buf != NULL) cudaFree(psb_comm_buf);
+  psb_comm_buf = NULL;
+  psb_comm_buf_sz = 0;
+  psb_comm_buf_busy = 0;
+}
+
 int readDoubleFirst(int df, void* d_double, double* h_double, int n, int IndexBase)
 { int i;
   double *dv=(double *) d_double;
@@ -837,3 +1014,113 @@ double etime()
 }
 
 
+
+/*
+ * Self test of CUDA-aware MPI, run by psb_cuda_init before enabling the halo
+ * exchange on device buffers. Every rank sends a device buffer to the next
+ * rank of a ring and receives one from the previous (a short message and a
+ * large one, i.e. both eager and rendezvous protocols; with several ranks per
+ * node both intra-node and inter-node pairs are exercised), then checks the
+ * data. MPI errors are returned (MPI_ERRORS_RETURN on a private duplicate
+ * communicator) instead of aborting. Returns 1 only if it worked on every rank.
+ * Collective: every rank must call it; WANT=0 on any rank means no test and
+ * no device-buffer exchange anywhere (consistent decision across ranks).
+ */
+#define PSB_AWARE_TEST_N 16384
+
+/* Set when device buffers have been handed to MPI (self test attempted) */
+static int psb_mpi_saw_device = 0;
+
+/*
+ * Device reset at psb_cuda_exit. When MPI has handled device buffers, the
+ * CUDA-aware transports (UCX cuda_copy/cuda_ipc) own streams and events in
+ * the primary context of the device and destroy them in MPI_Finalize:
+ * resetting the device before that makes every one of those calls fail
+ * ("context is destroyed" warnings). All PSBLAS resources are released by
+ * psb_cuda_exit before this call; only the destruction of the context is
+ * moved after MPI_Finalize (atexit) when MPI is still active. Otherwise
+ * (host-buffer exchange, or MPI already finalized) the reset is immediate,
+ * as before.
+ */
+static int psb_reset_verbose(void)
+{
+  const char *ev = getenv("PSB_CUDA_COMM_BUF_VERBOSE");
+  return (ev != NULL && atoi(ev) > 0);
+}
+
+static void psb_cuda_deferred_reset(void)
+{
+  cudaError_t err = cudaDeviceReset();
+  /* At process exit the runtime may already be unloading: nothing to do */
+  if (psb_reset_verbose())
+    fprintf(stderr, "PSBLAS CUDA: device reset after MPI_Finalize: %s\n",
+            cudaGetErrorString(err));
+}
+
+void psi_c_cuda_reset(void)
+{
+  static int registered = 0;
+  int init = 0, fin = 0;
+
+#if !defined(PSB_SERIAL_MPI)
+  if (psb_mpi_saw_device) {
+    MPI_Initialized(&init);
+    if (init) MPI_Finalized(&fin);
+    if (init && !fin) {
+      cudaDeviceSynchronize();
+      if (!registered) registered = (atexit(psb_cuda_deferred_reset) == 0);
+      if (registered) {
+        if (psb_reset_verbose())
+          fprintf(stderr, "PSBLAS CUDA: device reset deferred after MPI_Finalize\n");
+        return;
+      }
+    }
+  }
+#endif
+  cudaReset();
+}
+
+int psi_c_cuda_aware_selftest(int want, int fcomm)
+{
+#if defined(PSB_SERIAL_MPI)
+  return(0);
+#else
+  MPI_Comm comm, ucomm = MPI_Comm_f2c((MPI_Fint) fcomm);
+  int rank, np, left, right, ok = 1, allok = 0, allwant = 0, k, i;
+  int sizes[2] = {1, PSB_AWARE_TEST_N};
+  double *d = NULL, *h = NULL;
+
+  if (ucomm == MPI_COMM_NULL) return 0;
+  if (MPI_Comm_dup(ucomm, &comm) != MPI_SUCCESS) return 0;
+  MPI_Comm_set_errhandler(comm, MPI_ERRORS_RETURN);
+  if (MPI_Allreduce(&want, &allwant, 1, MPI_INT, MPI_MIN, comm) != MPI_SUCCESS) allwant = 0;
+  if (!allwant) { MPI_Comm_free(&comm); return 0; }
+  /* From here on MPI (UCX) handles device memory: see psi_c_cuda_reset */
+  psb_mpi_saw_device = 1;
+  MPI_Comm_rank(comm, &rank);
+  MPI_Comm_size(comm, &np);
+  right = (rank + 1) % np;
+  left  = (rank - 1 + np) % np;
+
+  h = (double *) malloc(2 * PSB_AWARE_TEST_N * sizeof(double));
+  if (h == NULL) ok = 0;
+  if (ok && cudaMalloc((void **) &d, 2 * PSB_AWARE_TEST_N * sizeof(double)) != cudaSuccess) {
+    d = NULL; ok = 0;
+  }
+  for (k = 0; k < 2 && ok; k++) {
+    int n = sizes[k];
+    for (i = 0; i < n; i++) { h[i] = rank + 1 + k; h[n + i] = -1.0; }
+    if (cudaMemcpy(d, h, 2 * n * sizeof(double), cudaMemcpyHostToDevice) != cudaSuccess) { ok = 0; break; }
+    if (MPI_Sendrecv(d, n, MPI_DOUBLE, right, 4711 + k, d + n, n, MPI_DOUBLE, left, 4711 + k,
+                     comm, MPI_STATUS_IGNORE) != MPI_SUCCESS) { ok = 0; break; }
+    if (cudaMemcpy(h, d, 2 * n * sizeof(double), cudaMemcpyDeviceToHost) != cudaSuccess) { ok = 0; break; }
+    for (i = 0; i < n; i++)
+      if (h[n + i] != (double) (left + 1 + k)) { ok = 0; break; }
+  }
+  if (d != NULL) cudaFree(d);
+  if (h != NULL) free(h);
+  if (MPI_Allreduce(&ok, &allok, 1, MPI_INT, MPI_MIN, comm) != MPI_SUCCESS) allok = 0;
+  MPI_Comm_free(&comm);
+  return allok;
+#endif
+}

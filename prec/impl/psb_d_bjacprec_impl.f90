@@ -939,6 +939,10 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
           enddo
           deallocate(prec%av, stat = info)
         endif
+        if (allocated (prec%dv)) then 
+          call prec%dv%free(info)
+          if (info == 0) deallocate(prec%dv)
+        end if
       end if
       if(.not. allocated(prec%av)) then
         allocate(prec%av(psb_max_avsz), stat = info)
@@ -955,8 +959,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
@@ -1028,8 +1030,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
@@ -1099,8 +1099,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
@@ -1170,8 +1168,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
@@ -1241,8 +1237,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
@@ -1312,8 +1306,6 @@ subroutine psb_d_bjac_precbld(a, desc_a, prec, info, amold, vmold, imold)
       n_row  = nrow_a
 
       allocate(lf, uf, stat = info)
-      if(info == psb_success_) call lf%allocate(n_row, n_row, nztota)
-      if(info == psb_success_) call uf%allocate(n_row, n_row, nztota)
 
       if(info /= psb_success_) then
         info = psb_err_from_subroutine_
