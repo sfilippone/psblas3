@@ -974,7 +974,10 @@ contains
 #else
     x%v(first_ : last_) = val
 #endif
-
+    !
+    ! Should we set as ASSEMBLED? Looks like
+    !
+    call x%set_asb()
     call x%set_host()
   end subroutine s_base_set_scal
 
@@ -3112,6 +3115,11 @@ contains
     if(present(rlast))  rlast_  = min(rlast_, rlast)
 
     x%v(rfirst_ : rlast_, :) = val
+    !
+    ! Should we set as ASSEMBLED? Looks like
+    !
+    call x%set_asb()
+    call x%set_host()
   end subroutine s_base_mlv_set_scal
 
   !

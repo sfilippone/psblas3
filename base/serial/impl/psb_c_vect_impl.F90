@@ -1144,25 +1144,6 @@ submodule (psb_c_multivect_mod) psb_c_multivect_impl
   use psb_realloc_mod
   use psb_c_vect_mod
 contains
-  module function c_mvect_get_dupl(x) result(res)
-    implicit none
-    class(psb_c_multivect_type), intent(in) :: x
-    integer(psb_ipk_) :: res
-    res = x%dupl
-  end function c_mvect_get_dupl
-
-  module subroutine c_mvect_set_dupl(x,val)
-    implicit none
-    class(psb_c_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in), optional :: val
-
-    if (present(val)) then
-      x%dupl = val
-    else
-      x%dupl = psb_dupl_def_
-    end if
-  end subroutine c_mvect_set_dupl
-
   module subroutine psb_c_swap_multivect(x, y, info)
     implicit none
     class(psb_c_multivect_type), intent(inout) :: x, y
@@ -1367,6 +1348,7 @@ contains
     else
       info = psb_err_alloc_dealloc_
     end if
+    call x%set_bld()
   end subroutine c_mvect_all
 
   module subroutine c_mvect_reall(m, n, x, info)
@@ -1396,7 +1378,10 @@ contains
     class(psb_c_multivect_type), intent(inout)  :: x
     integer(psb_ipk_), intent(out)              :: info
 
-    if(allocated(x%v)) call x%v%asb(m, n, info)
+    if(allocated(x%v)) then
+      call x%v%asb(m, n, info)
+      if(info == psb_success_) call x%set_asb()
+    end if
   end subroutine c_mvect_asb
 
   module subroutine c_mvect_sync(x)
@@ -1471,6 +1456,104 @@ contains
       if(info == psb_success_) deallocate(x%v, stat = info)
     end if
   end subroutine c_mvect_free
+  
+  module subroutine c_mvect_set_ncfs(n, x)
+    integer(psb_ipk_)                           :: n
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_ncfs(n)
+  end subroutine c_mvect_set_ncfs
+
+  function c_mvect_get_ncfs(n, x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_ncfs()
+  end function c_mvect_get_ncfs
+
+  module subroutine c_mvect_set_dupl(n, x)
+    integer(psb_ipk_)                           :: n
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_dupl(n)
+  end subroutine c_mvect_set_dupl
+
+  function c_mvect_get_dupl(x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_dupl()
+  end function c_mvect_get_dupl
+
+  module subroutine c_mvect_set_state(n, x)
+    integer(psb_ipk_)                           :: n
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_state(n)
+  end subroutine c_mvect_set_state
+
+  function c_mvect_get_state(n, x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_) :: res
+
+    if(allocated(x%v)) res = x%v%get_state()
+  end function c_mvect_get_state
+
+  module subroutine c_mvect_set_null(x)
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_null()
+  end subroutine c_mvect_set_null
+
+  function c_mvect_is_null(x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_null()
+  end function c_mvect_is_null
+
+  module subroutine c_mvect_set_bld(x)
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_bld()
+  end subroutine c_mvect_set_bld
+
+  function c_mvect_is_bld(x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_bld()
+  end function c_mvect_is_bld
+
+  module subroutine c_mvect_set_upd(x)
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_upd()
+  end subroutine c_mvect_set_upd
+
+  function c_mvect_is_upd(x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_upd()
+  end function c_mvect_is_upd
+
+  module subroutine c_mvect_set_asb(x)
+    class(psb_c_multivect_type), intent(inout)  :: x
+
+    if(allocated(x%v)) call x%v%set_asb()
+  end subroutine c_mvect_set_asb
+
+  function c_mvect_is_asb(x) result(res)
+    class(psb_c_multivect_type), intent(inout)  :: x
+    logical :: res
+
+    res = .false.
+    if(allocated(x%v)) res = x%v%is_asb()
+  end function c_mvect_is_asb
 
   module subroutine c_mvect_ins(n, irl, val, x, maxr, info)
     implicit none
