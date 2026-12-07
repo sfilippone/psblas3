@@ -239,7 +239,7 @@ int axpbyMultiVecDeviceDouble5(int n, double alpha, void* devMultiVecX, double b
   if((n > devVecZ->size_) || (n > devVecY->size_) || (n > devVecX->size_ )) 
     return SPGPU_UNSUPPORTED;
   
-  if((devVecX->count_ != devVecZ->count_) || (devVecX->count_ != devVecZ->count_))
+  if((devVecX->count_ != devVecZ->count_) || (devVecY->count_ != devVecZ->count_))
     return SPGPU_UNSUPPORTED;
   
   for(int j = 0; j < devVecZ->count_; ++j)

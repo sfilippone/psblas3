@@ -239,7 +239,7 @@ int axpbyMultiVecDeviceDoubleComplex5(int n, cuDoubleComplex alpha, void* devMul
   if((n > devVecZ->size_) || (n > devVecY->size_) || (n > devVecX->size_ )) 
     return SPGPU_UNSUPPORTED;
   
-  if((devVecX->count_ != devVecZ->count_) || (devVecX->count_ != devVecZ->count_))
+  if((devVecX->count_ != devVecZ->count_) || (devVecY->count_ != devVecZ->count_))
     return SPGPU_UNSUPPORTED;
   
   for(int j = 0; j < devVecZ->count_; ++j)
@@ -506,7 +506,7 @@ int dotMultiVecDeviceDoubleComplexM_CFI(CFI_cdesc_t* y_res, int n, void* devMult
 }
 
 /* Fused x.y1, x.y2, x.y3 (devVecY3 may be NULL): one kernel, one transfer */
-int dot3MultiVecDeviceDoubleComplex(double* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3)
+int dot3MultiVecDeviceDoubleComplex(cuDoubleComplex* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3)
 {
   struct MultiVectDevice* vX  = (struct MultiVectDevice*) devVecX;
   struct MultiVectDevice* vY1 = (struct MultiVectDevice*) devVecY1;

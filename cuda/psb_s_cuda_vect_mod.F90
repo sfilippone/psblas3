@@ -667,16 +667,22 @@ contains
     end if
     
     select type(ii => idx) 
-      class is (psb_i_vect_cuda) 
+      class is (psb_i_vect_cuda)   
         if(ii%is_host()) call ii%sync()
         if(y%is_host())  call y%sync()
-        if(psb_cuda_DeviceHasUVA()) then 
+        if(y%dev_comm()) then
+          ! CUDA-aware MPI: received data are already in the device buffer
           info = iscatMultiVecDeviceFloatVecIdx(y%deviceVect, 0, n, i, &
-                                  & ii%deviceVect, i, y%dt_p_buf, 1, beta)
+                                  & ii%deviceVect, i, y%dc_buf, 1, beta)
+        else if(psb_cuda_DeviceHasUVA()) then 
+          call s_cuda_combuf_pin(y, info)
+          if(info == psb_success_) info = iscatMultiVecDeviceFloatVecIdx(y%deviceVect, 0, n, i, &
+                                                          & ii%deviceVect, i, y%dt_c_buf, 1, beta)
         else 
-          info = writeFloat(i, y%dt_buf, y%combuf(i:), n, 1)
-          info = iscatMultiVecDeviceFloatVecIdx(y%deviceVect, 0, n, i, &
-                                    & ii%deviceVect, i, y%dt_buf, 1, beta)
+          call s_cuda_dtbuf_need(y,info)
+          if(info == psb_success_) info = writeFloat(i, y%dt_buf, y%combuf(i:), n, 1)
+          if(info == psb_success_) info = iscatMultiVecDeviceFloatVecIdx(y%deviceVect, 0, n, i, &
+                                                          & ii%deviceVect, i, y%dt_buf, 1, beta)
         end if
 
       class default
@@ -688,10 +694,21 @@ contains
           y%i_buf_sz = ni
         end if
         if(info == psb_success_) info = writeInt(i, y%i_buf, ii%v(i:), n, 1)
-        if(info == psb_success_) info = writeFloat(i, y%dt_buf, y%combuf(i:), n, 1)
-        if(info == psb_success_) info = iscatMultiVecDeviceFloat(y%deviceVect, &
-                                        & 0, n, i, y%i_buf, i, y%dt_buf, 1, beta)
+        if(info == psb_success_) then
+          if(y%dev_comm()) then
+            info = iscatMultiVecDeviceFloat(y%deviceVect, 0, n, i, &
+                                    & y%i_buf, i, y%dc_buf, 1, beta)
+          else
+            call s_cuda_dtbuf_need(y,info)
+            if(info == psb_success_) info = writeFloat(i, y%dt_buf, y%combuf(i:), n, 1)
+            if(info == psb_success_) info = iscatMultiVecDeviceFloat(y%deviceVect, &
+                                            & 0, n, i, y%i_buf, i, y%dt_buf, 1, beta)
+          end if
+        end if
     end select
+    ! The scatter wrote on the device: the device copy is now the valid one
+    ! (without this a vector that was in sync state kept a stale host copy)
+    call y%set_dev()
     !!$  write(0, *) 'Done sctb_buf'
   end subroutine s_cuda_sctb_buf
 

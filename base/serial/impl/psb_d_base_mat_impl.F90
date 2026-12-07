@@ -1692,8 +1692,8 @@ subroutine psb_d_base_get_diag(a, d, info)
   use psb_d_base_mat_mod, psb_protect_name => psb_d_base_get_diag
 
   implicit none
-  class(psb_d_base_sparse_mat), intent(in) :: a
-  real(psb_dpk_), intent(out)     :: d(:)
+  class(psb_d_base_sparse_mat), intent(in)  :: a
+  real(psb_dpk_), intent(out)               :: d(:)
   integer(psb_ipk_), intent(out)            :: info
 
   integer(psb_ipk_)  :: err_act
@@ -1705,6 +1705,7 @@ subroutine psb_d_base_get_diag(a, d, info)
   ! it means the derived class is incomplete, 
   ! so we throw an error.
   info = psb_err_missing_override_method_
+  d    = dzero
   call psb_errpush(info, name, a_err = a%get_fmt())
   call psb_error_handler(err_act)
 end subroutine psb_d_base_get_diag

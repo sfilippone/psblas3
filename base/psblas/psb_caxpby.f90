@@ -1352,7 +1352,7 @@ end subroutine psb_caxpby_vect_out
 !
 subroutine psb_caxpby(alpha, x, beta, y, desc_a, info, n, jx, jy)
   use psb_base_mod, psb_protect_name => psb_caxpby
-  use psi_d_serial_mod
+  use psi_c_serial_mod
   implicit none
   complex(psb_spk_), intent(in)      :: alpha, beta
   complex(psb_spk_), intent(in)      :: x(:, :)

@@ -89,7 +89,7 @@ int dotMultiVecDeviceDoubleM(double* y_res, int n, int mA, int mB, void* devVecA
 int dotMultiVecDeviceDoubleV_CFI(CFI_cdesc_t* y_res, int n, void* devVecA, void* devVecB);
 int dotMultiVecDeviceDoubleM_CFI(CFI_cdesc_t* y_res, int n, void* devVecA, void* devVecB);
 /* Fused x.y1, x.y2, x.y3 (devVecY3 may be NULL): one kernel, one transfer */
-int dot3MultiVecDeviceFloatComplex(double* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3);
+int dot3MultiVecDeviceDouble(double* y_res, int n, void* devVecX, void* devVecY1, void* devVecY2, void* devVecY3);
 
 //Elementwise operations
 int mltMultiVecDeviceDouble1(int n, double alpha, void* devVecX, void* devVecY, double beta, bool conjgX, bool conjgY);                                                 //cudaVect, v_full, m_full

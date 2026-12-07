@@ -67,7 +67,7 @@ subroutine psb_z_cuda_diag_vect_mv(alpha,a,x,beta,y,info,trans)
   tra = (psb_toupper(trans_) == 'T').or.(psb_toupper(trans_)=='C')
   if (tra) then 
     if (.not.x%is_host()) call x%sync()
-    if (beta /= szero) then 
+    if (beta /= zzero) then 
       if (.not.y%is_host()) call y%sync()
     end if
     call a%psb_z_dia_sparse_mat%spmm(alpha,x,beta,y,info,trans) 
@@ -153,7 +153,7 @@ subroutine psb_z_cuda_diag_mvect_mv(alpha, a, x, beta, y, idx_y, info, trans)
 
   if(tra) then 
     if (.not. x%is_host()) call x%sync()
-    if (beta /= szero) then 
+    if (beta /= zzero) then 
       if (.not. y%is_host()) call y%sync()
     end if
 
@@ -244,7 +244,7 @@ subroutine psb_z_cuda_diag_mvect_vm(alpha, a, x, idx_x, beta, y, info, trans)
 
   if(tra) then 
     if (.not. x%is_host()) call x%sync()
-    if (beta /= szero) then 
+    if (beta /= zzero) then 
       if (.not. y%is_host()) call y%sync()
     end if
 
@@ -333,7 +333,7 @@ subroutine psb_z_cuda_diag_mvect_mm_idxs(alpha, a, x, idx_x, beta, y, idx_y, inf
 
   if(tra) then 
     if (.not. x%is_host()) call x%sync()
-    if (beta /= szero) then 
+    if (beta /= zzero) then 
       if (.not. y%is_host()) call y%sync()
     end if
 
@@ -422,7 +422,7 @@ subroutine psb_z_cuda_diag_mvect_mm_full(alpha, a, x, beta, y, info, trans)
 
   if(tra) then 
     if (.not. x%is_host()) call x%sync()
-    if (beta /= szero) then 
+    if (beta /= zzero) then 
       if (.not. y%is_host()) call y%sync()
     end if
 

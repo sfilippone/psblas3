@@ -257,7 +257,7 @@ subroutine psb_skrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
           & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
     case('MINRES', 'PMINRES')
       call psb_sminres_vect(a, prec, b, x, eps, desc_a, info, &
-		      & itmax, iter, err, itrace = itrace_, istop = istop, s1 = s1, s2 = s2)
+		      & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
     case('BICGSTABL')
       call psb_scgstabl_vect(a, prec, b, x, eps, desc_a, info, &
           & itmax, iter, err, itrace = itrace_, irst = irst, istop = istop, s1 = s1, s2 = s2)
