@@ -3251,7 +3251,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, beta, z%deviceVect, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3298,7 +3298,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, beta, z%deviceVect, idx_z, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3345,7 +3345,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, beta, z%deviceVect, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3393,7 +3393,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, idx_y, beta, z%deviceVect, idx_z, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3438,7 +3438,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, beta, z%deviceVect, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3485,7 +3485,7 @@ contains
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, idx_x, y%deviceVect, idx_y, &
                                         & beta, z%deviceVect, idx_z, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3532,7 +3532,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, y%deviceVect, idx_y, beta, z%deviceVect, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
@@ -3580,7 +3580,7 @@ contains
             if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
 
             info = mltMultiVecDevice(m, alpha, x%deviceVect, idx_x, y%deviceVect, idx_y, beta, z%deviceVect, conjgx_, conjgy_)
-            if(info == psb_success_) call y%set_dev()
+            if(info == psb_success_) call z%set_dev()
 
           class default
             goto 9999
