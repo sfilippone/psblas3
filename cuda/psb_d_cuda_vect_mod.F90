@@ -106,7 +106,7 @@ module psb_d_cuda_vect_mod
     procedure, pass(y) :: axpby_a  => d_cuda_axpby_a
     procedure, pass(z) :: upd_xyz  => d_cuda_upd_xyz
     procedure, pass(y) :: mlt_v    => d_cuda_mlt_v
-    procedure, pass(y) :: addmlt   => d_cuda_addmlt
+    procedure, pass(y) :: add_scaled_sum => d_cuda_add_scaled_sum
     procedure, pass(y) :: mlt_a    => d_cuda_mlt_a
     procedure, pass(z) :: mlt_a_2  => d_cuda_mlt_a_2
     procedure, pass(z) :: mlt_v_2  => d_cuda_mlt_v_2
@@ -128,12 +128,12 @@ module psb_d_cuda_vect_mod
 
   ! y = y + d*(x + w) on the device (cuda/CUDA/psi_cuda_d_vect_ops.cu)
   interface
-    function psi_cuda_d_addmlt(num_rows, d, x, w, y) result(status) bind(c, name='psi_cuda_d_addmlt')
+    function psi_cuda_d_add_scaled_sum(num_rows, d, x, w, y) result(status) bind(c, name='psi_cuda_d_add_scaled_sum')
       use iso_c_binding
       integer(c_int), value :: num_rows
       type(c_ptr), value    :: d, x, w, y
       integer(c_int)        :: status
-    end function psi_cuda_d_addmlt
+    end function psi_cuda_d_add_scaled_sum
   end interface
 
 contains
@@ -1201,7 +1201,7 @@ contains
     end if
   end subroutine d_cuda_upd_xyz
 
-  subroutine d_cuda_addmlt(m, d, x, w, y, info)
+  subroutine d_cuda_add_scaled_sum(m, d, x, w, y, info)
     implicit none
     integer(psb_ipk_), intent(in)               :: m
     class(psb_d_base_vect_type), intent(inout)  :: d, x, w
@@ -1219,7 +1219,7 @@ contains
           if(device_x%is_host()) call device_x%sync()
           if(device_w%is_host()) call device_w%sync()
           if(y%is_host())        call y%sync()
-          info = psi_cuda_d_addmlt(m, device_d%deviceVect, device_x%deviceVect, &
+          info = psi_cuda_d_add_scaled_sum(m, device_d%deviceVect, device_x%deviceVect, &
                & device_w%deviceVect, y%deviceVect)
           if(info == 0) then
             call y%set_dev()
@@ -1232,9 +1232,9 @@ contains
     ! Generic path (host). The parent component has the base dynamic type,
     ! so the state of Y is handled here, not in the base method.
     if(y%is_dev()) call y%sync()
-    call y%psb_d_base_vect_type%addmlt(m, d, x, w, info)
+    call y%psb_d_base_vect_type%add_scaled_sum(m, d, x, w, info)
     call y%set_host()
-  end subroutine d_cuda_addmlt
+  end subroutine d_cuda_add_scaled_sum
 
   subroutine d_cuda_xyzw(m, a, b, c, d, e, f, x, y, z, w, info)
     use psi_serial_mod

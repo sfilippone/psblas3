@@ -1,7 +1,7 @@
 /*
  * Entrywise vector operations on the device, double precision.
  *
- *  psi_cuda_d_addmlt   y = y + d*(x + w) in one pass, a Jacobi sweep
+ *  psi_cuda_d_add_scaled_sum   y = y + d*(x + w) in one pass, a Jacobi sweep
  *                      y = y + D^-1 (b - A y) with w = -A y and d = D^-1
  *
  * The vectors are MultiVectDevice structures, only their first column is used.
@@ -23,7 +23,7 @@ extern "C" spgpuHandle_t psb_cudaGetHandle();
 
 #define VECTOR_OPS_THREADS 256
 
-__global__ void addmlt_kernel(int num_rows, const double *__restrict__ d, const double *__restrict__ x,
+__global__ void add_scaled_sum_kernel(int num_rows, const double *__restrict__ d, const double *__restrict__ x,
                               const double *__restrict__ w, double *__restrict__ y)
 {
   int row;
@@ -33,7 +33,7 @@ __global__ void addmlt_kernel(int num_rows, const double *__restrict__ d, const 
 }
 
 extern "C"
-int psi_cuda_d_addmlt(int num_rows, void *d, void *x, void *w, void *y)
+int psi_cuda_d_add_scaled_sum(int num_rows, void *d, void *x, void *w, void *y)
 {
   struct MultiVectDevice *device_d, *device_x, *device_w, *device_y;
   cudaStream_t stream;
@@ -50,7 +50,7 @@ int psi_cuda_d_addmlt(int num_rows, void *d, void *x, void *w, void *y)
   if (num_rows <= 0) return 0;
   stream    = psb_cudaGetHandle()->currentStream;
   grid_size = (num_rows + VECTOR_OPS_THREADS - 1) / VECTOR_OPS_THREADS;
-  addmlt_kernel<<<grid_size, VECTOR_OPS_THREADS, 0, stream>>>(num_rows,
+  add_scaled_sum_kernel<<<grid_size, VECTOR_OPS_THREADS, 0, stream>>>(num_rows,
       (const double *) device_d->v_, (const double *) device_x->v_,
       (const double *) device_w->v_, (double *) device_y->v_);
   status = cudaGetLastError();

@@ -116,7 +116,7 @@ module psb_d_vect_mod
     procedure, pass(z) :: axpby_a2 => d_vect_axpby_a2
     generic, public    :: axpby    => axpby_v, axpby_a, axpby_v2, axpby_a2
     procedure, pass(z) :: upd_xyz  => d_vect_upd_xyz
-    procedure, pass(y) :: addmlt   => d_vect_addmlt
+    procedure, pass(y) :: add_scaled_sum => d_vect_add_scaled_sum
     procedure, pass(z) :: xyzw     => d_vect_xyzw
     procedure, pass(y) :: mlt_v    => d_vect_mlt_v
     procedure, pass(y) :: mlt_a    => d_vect_mlt_a
@@ -651,11 +651,11 @@ module psb_d_vect_mod
 
   ! y = y + d*(x + w), entrywise
   interface
-    module subroutine d_vect_addmlt(m, d, x, w, y, info)
+    module subroutine d_vect_add_scaled_sum(m, d, x, w, y, info)
       integer(psb_ipk_), intent(in)         :: m
       class(psb_d_vect_type), intent(inout) :: d, x, w, y
       integer(psb_ipk_), intent(out)        :: info
-    end subroutine d_vect_addmlt
+    end subroutine d_vect_add_scaled_sum
   end interface
 
   interface 

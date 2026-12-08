@@ -1298,11 +1298,11 @@ contains
   !! \param info   return code
   !!
   !
-  !> Function  base_addmlt
+  !> Function  base_add_scaled_sum
   !! \memberof  psb_d_base_vect_type
-  !! \brief ADDMLT y = y + d*(x + w), entrywise
+  !! \brief ADD_SCALED_SUM y = y + d*(x + w), entrywise
   !!
-  module subroutine d_base_addmlt(m, d, x, w, y, info)
+  module subroutine d_base_add_scaled_sum(m, d, x, w, y, info)
     implicit none
     integer(psb_ipk_), intent(in)               :: m
     class(psb_d_base_vect_type), intent(inout)  :: d, x, w, y
@@ -1317,14 +1317,14 @@ contains
     if(y%is_dev()) call y%sync()
     if((size(d%v) < m) .or. (size(x%v) < m) .or. (size(w%v) < m) .or. (size(y%v) < m)) then
       info = psb_err_internal_error_
-      call psb_errpush(info, 'd_base_addmlt')
+      call psb_errpush(info, 'd_base_add_scaled_sum')
       return
     end if
     do row = 1, m
       y%v(row) = y%v(row) + d%v(row) * (x%v(row) + w%v(row))
     end do
     call y%set_host()
-  end subroutine d_base_addmlt
+  end subroutine d_base_add_scaled_sum
 
   module subroutine d_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
     implicit none
