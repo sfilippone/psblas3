@@ -1056,8 +1056,8 @@ module psb_d_base_vect_mod
   !
   !> Function  base_addmlt
   !! \memberof  psb_d_base_vect_type
-  !! \brief ADDMLT y = y + d*(x + w), entrywise (one pass; e.g. a Jacobi
-  !!        sweep y = y + D^-1 (b - A y) with w = -A y and d = D^-1)
+  !! \brief ADDMLT y = y + d*(x + w), entrywise in one pass, for instance a
+  !!        Jacobi sweep y = y + D^-1 (b - A y) with w = -A y and d = D^-1
   !! \param m    Number of entries to be considered
   !! \param d    The class(base_vect) with the entrywise factors
   !! \param x    The class(base_vect) to be added
@@ -3123,8 +3123,9 @@ module psb_d_base_multivect_mod
   end interface
 
   !
-  ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
-  ! (host COMBUF), overridden by the device classes. See the implementation.
+  ! Halo exchange directly on a device buffer (CUDA-aware MPI). The base
+  ! versions use the host COMBUF and are overridden by the device classes,
+  ! see the implementation.
   !
   interface
     module function d_base_mlv_dev_comm(x) result(res)

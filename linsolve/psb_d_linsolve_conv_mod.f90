@@ -49,44 +49,44 @@ module psb_d_linsolve_conv_mod
   end interface
 contains
   !
-  ! Stopping criterion test with the 2-norm of the residual RN2 already
-  ! available, e.g. reduced together with other dot products (s-step CG):
-  ! no global reduction here. Same test, trace and ITMAX handling as
-  ! psb_check_conv. Valid only for the 2-norm criteria (bn2, rn2_abs, rrn2):
-  ! with any other criterion INFO is an error and the caller must use
-  ! psb_check_conv (see psb_conv_uses_rn2).
+  ! Stopping criterion test with the 2-norm of the residual RESIDUAL_NORM
+  ! already available, for instance reduced together with other dot products
+  ! (s-step CG), so there is no global reduction here. Same test, trace and
+  ! ITMAX handling as psb_check_conv. Valid only for the 2-norm criteria (bn2,
+  ! rn2_abs, rrn2). With any other criterion INFO is an error and the caller
+  ! must use psb_check_conv (see psb_conv_uses_rn2).
   !
-  function psb_d_check_conv_rn2(methdname, it, rn2, desc_a, stopdat, info) result(res)
+  function psb_d_check_conv_rn2(methdname, iteration, residual_norm, desc_a, stopdat, info) result(converged)
     use psb_base_mod
     implicit none
     character(len = *), intent(in)  :: methdname
-    integer(psb_ipk_), intent(in)   :: it
-    real(psb_dpk_), intent(in)      :: rn2
+    integer(psb_ipk_), intent(in)   :: iteration
+    real(psb_dpk_), intent(in)      :: residual_norm
     type(psb_desc_type), intent(in) :: desc_a
     type(psb_itconv_type)           :: stopdat
     integer(psb_ipk_), intent(out)  :: info
-    logical :: res
+    logical :: converged
 
     type(psb_ctxt_type) :: ctxt
-    integer(psb_ipk_)   :: me, np
+    integer(psb_ipk_)   :: my_rank, num_procs
 
-    info = psb_success_
-    res  = .false.
-    ctxt = desc_a%get_context()
-    call psb_info(ctxt, me, np)
+    info      = psb_success_
+    converged = .false.
+    ctxt      = desc_a%get_context()
+    call psb_info(ctxt, my_rank, num_procs)
 
     select case(stopdat%controls(psb_ik_stopc_))
       case(psb_istop_bn2_)
-        stopdat%values(psb_ik_rn2_)    = rn2
-        stopdat%values(psb_ik_errnum_) = rn2
+        stopdat%values(psb_ik_rn2_)    = residual_norm
+        stopdat%values(psb_ik_errnum_) = residual_norm
         stopdat%values(psb_ik_errden_) = stopdat%values(psb_ik_bn2_)
       case(psb_istop_rn2_abs_)
-        stopdat%values(psb_ik_rn2_abs_) = rn2
-        stopdat%values(psb_ik_errnum_)  = rn2
+        stopdat%values(psb_ik_rn2_abs_) = residual_norm
+        stopdat%values(psb_ik_errnum_)  = residual_norm
         stopdat%values(psb_ik_errden_)  = done
       case(psb_istop_rrn2_)
-        stopdat%values(psb_ik_rn2_)    = rn2
-        stopdat%values(psb_ik_errnum_) = rn2
+        stopdat%values(psb_ik_rn2_)    = residual_norm
+        stopdat%values(psb_ik_errnum_) = residual_norm
         stopdat%values(psb_ik_errden_) = stopdat%values(psb_ik_r0n2_)
       case default
         info = psb_err_internal_error_
@@ -95,54 +95,54 @@ contains
     end select
 
     if(stopdat%values(psb_ik_errden_) == dzero) then
-      res = (stopdat%values(psb_ik_errnum_) <= stopdat%values(psb_ik_eps_))
+      converged = (stopdat%values(psb_ik_errnum_) <= stopdat%values(psb_ik_eps_))
     else
-      res = (stopdat%values(psb_ik_errnum_) <= &
+      converged = (stopdat%values(psb_ik_errnum_) <= &
            & stopdat%values(psb_ik_eps_) * stopdat%values(psb_ik_errden_))
     end if
 
-    res = (res .or. (stopdat%controls(psb_ik_itmax_) <= it))
+    converged = (converged .or. (stopdat%controls(psb_ik_itmax_) <= iteration))
 
     if((stopdat%controls(psb_ik_trace_) > 0) .and. &
-      & ((mod(it, stopdat%controls(psb_ik_trace_)) == 0) .or. res)) then
-      call log_conv(methdname, me, it, ione, stopdat%values(psb_ik_errnum_), &
+      & ((mod(iteration, stopdat%controls(psb_ik_trace_)) == 0) .or. converged)) then
+      call log_conv(methdname, my_rank, iteration, ione, stopdat%values(psb_ik_errnum_), &
            & stopdat%values(psb_ik_errden_), stopdat%values(psb_ik_eps_))
     end if
   end function psb_d_check_conv_rn2
 
   ! Value of the residual 2-norm below which psb_check_conv_rn2 reports
-  ! convergence (valid only when psb_conv_uses_rn2(stopdat) is true; the
-  ! denominators are set by psb_init_conv).
-  function psb_conv_target_rn2(stopdat) result(res)
+  ! convergence. Valid only when psb_conv_uses_rn2(stopdat) is true, the
+  ! denominators are set by psb_init_conv.
+  function psb_conv_target_rn2(stopdat) result(target_norm)
     implicit none
     type(psb_itconv_type), intent(in) :: stopdat
-    real(psb_dpk_) :: res
+    real(psb_dpk_) :: target_norm
 
-    real(psb_dpk_) :: den
+    real(psb_dpk_) :: denominator
 
     select case(stopdat%controls(psb_ik_stopc_))
       case(psb_istop_bn2_)
-        den = stopdat%values(psb_ik_bn2_)
+        denominator = stopdat%values(psb_ik_bn2_)
       case(psb_istop_rrn2_)
-        den = stopdat%values(psb_ik_r0n2_)
+        denominator = stopdat%values(psb_ik_r0n2_)
       case default
-        den = done
+        denominator = done
     end select
-    if(den == dzero) den = done
-    res = stopdat%values(psb_ik_eps_) * den
+    if(denominator == dzero) denominator = done
+    target_norm = stopdat%values(psb_ik_eps_) * denominator
   end function psb_conv_target_rn2
 
   ! Is the stopping criterion in STOPDAT based on the 2-norm of the residual?
-  function psb_conv_uses_rn2(stopdat) result(res)
+  function psb_conv_uses_rn2(stopdat) result(uses_rn2)
     implicit none
     type(psb_itconv_type), intent(in) :: stopdat
-    logical :: res
+    logical :: uses_rn2
 
     select case(stopdat%controls(psb_ik_stopc_))
       case(psb_istop_bn2_, psb_istop_rn2_abs_, psb_istop_rrn2_)
-        res = .true.
+        uses_rn2 = .true.
       case default
-        res = .false.
+        uses_rn2 = .false.
     end select
   end function psb_conv_uses_rn2
 

@@ -1,10 +1,10 @@
 /*
  * Entrywise vector operations on the device, double precision.
  *
- *  psi_cuda_d_addmlt : y = y + d*(x + w), one pass (a Jacobi sweep
- *                      y = y + D^-1 (b - A y) with w = -A y and d = D^-1).
+ *  psi_cuda_d_addmlt   y = y + d*(x + w) in one pass, a Jacobi sweep
+ *                      y = y + D^-1 (b - A y) with w = -A y and d = D^-1
  *
- * The vectors are MultiVectDevice structures; only their first column is used.
+ * The vectors are MultiVectDevice structures, only their first column is used.
  */
 #include <cuda_runtime.h>
 #include "core.h"
@@ -21,26 +21,38 @@ struct MultiVectDevice
 
 extern "C" spgpuHandle_t psb_cudaGetHandle();
 
-#define VOPS_THREADS 256
+#define VECTOR_OPS_THREADS 256
 
-__global__ void addmlt_kernel(int n, const double *__restrict__ d, const double *__restrict__ x,
+__global__ void addmlt_kernel(int num_rows, const double *__restrict__ d, const double *__restrict__ x,
                               const double *__restrict__ w, double *__restrict__ y)
 {
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i < n) y[i] = fma(d[i], x[i] + w[i], y[i]);
+  int row;
+
+  row = blockIdx.x * blockDim.x + threadIdx.x;
+  if (row < num_rows) y[row] = fma(d[row], x[row] + w[row], y[row]);
 }
 
 extern "C"
-int psi_cuda_d_addmlt(int n, void *d, void *x, void *w, void *y)
+int psi_cuda_d_addmlt(int num_rows, void *d, void *x, void *w, void *y)
 {
-  struct MultiVectDevice *dd = (struct MultiVectDevice *) d, *dx = (struct MultiVectDevice *) x;
-  struct MultiVectDevice *dw = (struct MultiVectDevice *) w, *dy = (struct MultiVectDevice *) y;
-  if (!dd || !dx || !dw || !dy) return -1;
-  if (dd->size_ < n || dx->size_ < n || dw->size_ < n || dy->size_ < n) return -1;
-  if (n <= 0) return 0;
-  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
-  addmlt_kernel<<<(n + VOPS_THREADS - 1) / VOPS_THREADS, VOPS_THREADS, 0, stream>>>(n,
-      (const double *) dd->v_, (const double *) dx->v_, (const double *) dw->v_, (double *) dy->v_);
-  cudaError_t err = cudaGetLastError();
-  return (err == cudaSuccess) ? 0 : (int) err;
+  struct MultiVectDevice *device_d, *device_x, *device_w, *device_y;
+  cudaStream_t stream;
+  cudaError_t  status;
+  int grid_size;
+
+  device_d = (struct MultiVectDevice *) d;
+  device_x = (struct MultiVectDevice *) x;
+  device_w = (struct MultiVectDevice *) w;
+  device_y = (struct MultiVectDevice *) y;
+  if (!device_d || !device_x || !device_w || !device_y) return -1;
+  if (device_d->size_ < num_rows || device_x->size_ < num_rows
+      || device_w->size_ < num_rows || device_y->size_ < num_rows) return -1;
+  if (num_rows <= 0) return 0;
+  stream    = psb_cudaGetHandle()->currentStream;
+  grid_size = (num_rows + VECTOR_OPS_THREADS - 1) / VECTOR_OPS_THREADS;
+  addmlt_kernel<<<grid_size, VECTOR_OPS_THREADS, 0, stream>>>(num_rows,
+      (const double *) device_d->v_, (const double *) device_x->v_,
+      (const double *) device_w->v_, (double *) device_y->v_);
+  status = cudaGetLastError();
+  return (status == cudaSuccess) ? 0 : (int) status;
 }

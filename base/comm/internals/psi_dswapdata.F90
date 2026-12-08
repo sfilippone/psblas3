@@ -485,7 +485,7 @@ contains
 
     ! locals
     integer(psb_mpk_) :: np, me, nesd, nerv, n
-    type(c_ptr)       :: cbuf
+    type(c_ptr)       :: comm_buffer
     integer(psb_mpk_) :: proc_to_comm, p2ptag, p2pstat(mpi_status_size), iret
     integer(psb_mpk_) :: icomm
     integer(psb_mpk_), allocatable :: prcid(:)
@@ -545,11 +545,11 @@ contains
       call y%new_buffer(ione*size(idx%v), info)
       call y%new_comid(totxch, info)
       y%comid = mpi_request_null
-      ! The multivector chooses its communication buffer for this exchange:
+      ! The multivector chooses its communication buffer for this exchange,
       ! the shared device buffer (CUDA-aware MPI) or the host COMBUF. Same
       ! layout, MPI gets its address in both cases (psi_c_buf_isend/irecv).
       call y%dev_comm_begin(n*size(idx%v))
-      cbuf = y%comm_buf_ptr()
+      comm_buffer = y%comm_buf_ptr()
       call psb_ensure_size(totxch, prcid, info)
       ! First I post all the non blocking receives
       pnti = 1
@@ -563,7 +563,7 @@ contains
         if((nerv > 0) .and. (proc_to_comm /= me)) then 
           if(debug) write(*, *) me, 'Posting receive from', prcid(i), rcv_pt
           p2ptag = psb_double_swap_tag
-          iret = psi_c_buf_irecv(cbuf, int(rcv_pt, c_int), int(n*nerv, c_int), &
+          iret = psi_c_buf_irecv(comm_buffer, int(rcv_pt, c_int), int(n*nerv, c_int), &
                                 & int(psb_mpi_r_dpk_, c_int), int(psb_sizeof_dp, c_int), &
                                 & int(prcid(i), c_int), int(p2ptag, c_int), int(icomm, c_int), &
                                 & y%comid(i, 2))
@@ -612,7 +612,7 @@ contains
         nesd = idx%v(pnti + nerv + psb_n_elem_send_)
 
         if((nesd > 0) .and. (proc_to_comm /= me)) then 
-          iret = psi_c_buf_isend(cbuf, int(snd_pt, c_int), int(n*nesd, c_int), &
+          iret = psi_c_buf_isend(comm_buffer, int(snd_pt, c_int), int(n*nesd, c_int), &
                                 & int(psb_mpi_r_dpk_, c_int), int(psb_sizeof_dp, c_int), &
                                 & int(prcid(i), c_int), int(p2ptag, c_int), int(icomm, c_int), &
                                 & y%comid(i, 1))
@@ -671,7 +671,7 @@ contains
           if(nesd /= nerv) then 
             write(psb_err_unit, *) 'Fatal error in swapdata: mismatch on self send', nerv, nesd
           end if
-          ! Exchange with itself: on the host or on the device buffer
+          ! Exchange with itself, on the host or on the device buffer
           call y%comm_buf_copy(rcv_pt, snd_pt, n*nerv)
         end if
         rcv_pt = rcv_pt + n*nerv

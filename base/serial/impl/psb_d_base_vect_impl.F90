@@ -1308,7 +1308,7 @@ contains
     class(psb_d_base_vect_type), intent(inout)  :: d, x, w, y
     integer(psb_ipk_), intent(out)              :: info
 
-    integer(psb_ipk_) :: i
+    integer(psb_ipk_) :: row
 
     info = psb_success_
     if(d%is_dev()) call d%sync()
@@ -1320,8 +1320,8 @@ contains
       call psb_errpush(info, 'd_base_addmlt')
       return
     end if
-    do i = 1, m
-      y%v(i) = y%v(i) + d%v(i) * (x%v(i) + w%v(i))
+    do row = 1, m
+      y%v(row) = y%v(row) + d%v(row) * (x%v(row) + w%v(row))
     end do
     call y%set_host()
   end subroutine d_base_addmlt
@@ -4212,7 +4212,8 @@ contains
   !> Function  base_mlv_dev_comm
   !! \memberof  psb_d_base_multivect_type
   !! \brief  Does the halo exchange of this multivector pass device buffers
-  !!         to MPI? Base version: no, MPI works on the host buffer COMBUF.
+  !!         to MPI? Not in the base version, where MPI works on the host
+  !!         buffer COMBUF.
   !!
   module function d_base_mlv_dev_comm(x) result(res)
     implicit none
@@ -4227,7 +4228,7 @@ contains
   !! \memberof  psb_d_base_multivect_type
   !! \brief  Address of the communication buffer used by the current
   !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
-  !!         Base version: the host COMBUF.
+  !!         The base version returns the host COMBUF.
   !!
   module function d_base_mlv_comm_buf_ptr(x) result(res)
     use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
@@ -4261,7 +4262,8 @@ contains
   !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
   !!         after new_buffer and after the final scatter). A device class
   !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!         dev_comm() is true. The base version does nothing and the
+  !!         exchange uses the host buffers.
   !!
   module subroutine d_base_mlv_dev_comm_begin(x, n)
     implicit none

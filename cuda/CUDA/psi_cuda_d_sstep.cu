@@ -1,16 +1,16 @@
 /*
  * Fused kernels for the s-step CG (sStepCv2, inner_dscg_v2), double precision.
  *
- *  psi_cuda_d_sstep_gram : local part of the Gram data in one pass over the
- *                          vectors: [P Z r]^T [Q r], returned in the layout
- *                          of temp_fa(s, 2*s+2) (see psb_d_cuda_sstep_mod).
- *  psi_cuda_d_sstep_upd2 : Z = Z + P*beta and Q = Q + V*beta, one launch.
- *  psi_cuda_d_sstep_upd2x: the same plus x = x + P*alpha, with P read once.
- *  psi_cuda_d_sstep_r    : r = r - V*alpha (x is then updated by upd2x).
- *  psi_cuda_d_sstep_xr   : x = x + P*alpha and r = r - V*alpha, one launch.
+ *  psi_cuda_d_sstep_gram    local part of the Gram data in one pass over the
+ *                           vectors, [P Z r]^T [Q r], returned in the layout
+ *                           of temp_fa(s, 2*s+2) (see psb_d_cuda_sstep_mod)
+ *  psi_cuda_d_sstep_upd2    Z = Z + P*beta and Q = Q + V*beta, one launch
+ *  psi_cuda_d_sstep_upd2x   the same plus x = x + P*alpha, with P read once
+ *  psi_cuda_d_sstep_r       r = r - V*alpha (x is then updated by upd2x)
+ *  psi_cuda_d_sstep_xr      x = x + P*alpha and r = r - V*alpha, one launch
  *
  * All vectors are MultiVectDevice structures (column major, pitch_). The
- * number of columns s is limited to SSTEP_MAXS; the caller falls back to the
+ * number of columns s is limited to SSTEP_MAX_S, the caller falls back to the
  * generic path for larger s. The Gram reduction is deterministic (fixed
  * order, no atomics).
  */
@@ -29,155 +29,188 @@ struct MultiVectDevice
 
 extern "C" spgpuHandle_t psb_cudaGetHandle();
 
-#define SSTEP_MAXS    16
-#define GRAM_TR       64            /* rows per shared-memory tile          */
-#define GRAM_LD       (GRAM_TR + 1) /* padded leading dimension of the tile */
-#define GRAM_THREADS  256
-#define UPD_THREADS   256
+#define SSTEP_MAX_S          16
+#define GRAM_TILE_ROWS       64                    /* rows per shared memory tile          */
+#define GRAM_TILE_LD         (GRAM_TILE_ROWS + 1)  /* padded leading dimension of the tile */
+#define GRAM_THREADS         256
+#define UPDATE_THREADS       256
+#define GRAM_MAX_COLUMNS     (3 * SSTEP_MAX_S + 2) /* [P Z r] and [Q r] */
 
-struct sstepCols {
-  const double *c[3 * SSTEP_MAXS + 2];
+/* Device pointers to the columns read by the Gram kernel, left block first */
+struct sstepColumns {
+  const double *column[GRAM_MAX_COLUMNS];
 };
 
-struct sstepCoef {
-  double c[SSTEP_MAXS * SSTEP_MAXS];   /* beta (s x s, col major) or alpha */
-  double a[SSTEP_MAXS];                /* alpha for the x update in upd2  */
+/* Coefficients passed by value to the update kernels */
+struct sstepCoefficients {
+  double matrix[SSTEP_MAX_S * SSTEP_MAX_S];  /* beta (s x s, column major) */
+  double vector[SSTEP_MAX_S];                /* alpha                      */
 };
 
 /* ------------------------------------------------------------------------ */
-/* Gram: G(l, j) = L_l . R_j, L = [P Z r] (nL = 2s+1), R = [Q r] (nR = s+1) */
+/* Gram G(l, j) = L_l . R_j with L = [P Z r] (2s+1 columns), R = [Q r]      */
+/* (s+1 columns)                                                            */
 /* ------------------------------------------------------------------------ */
 
-/* at least 3 resident blocks per SM for s <= 12, 2 above (register cap, no
- * large spills); the grid is sized on the
- * blocks actually resident, see gram_grid */
+/* At least 3 resident blocks per SM for s <= 12, 2 above (register cap, no
+ * large spills). The grid is sized on the blocks actually resident, see
+ * gram_grid_size. */
 template<int S>
 __global__ void __launch_bounds__(GRAM_THREADS, (S <= 12) ? 3 : 2)
-sstep_gram_kernel(int nr, sstepCols cols, double *part)
+sstep_gram_kernel(int num_rows, sstepColumns columns, double *block_partials)
 {
-  const int nL = 2 * S + 1;
-  const int nR = S + 1;
-  const int nC = nL + nR;
-  const int G  = GRAM_THREADS / nL;   /* row groups per block */
+  const int num_left_columns  = 2 * S + 1;
+  const int num_right_columns = S + 1;
+  const int num_columns       = num_left_columns + num_right_columns;
+  const int num_row_groups    = GRAM_THREADS / num_left_columns;
+  /* Tile loads per thread, all issued together into registers, and the next
+   * tile is loaded while the current one is processed */
+  const int loads_per_thread  = (num_columns * GRAM_TILE_ROWS + GRAM_THREADS - 1) / GRAM_THREADS;
 
-  __shared__ double sh[(3 * SSTEP_MAXS + 2) * GRAM_LD];
+  __shared__ double tile[GRAM_MAX_COLUMNS * GRAM_TILE_LD];
 
-  const int t = threadIdx.x;
-  const int l = t % nL;
-  const int g = t / nL;
-  const bool active = (g < G);
+  const int  thread_id   = threadIdx.x;
+  const int  left_column = thread_id % num_left_columns;
+  const int  row_group   = thread_id / num_left_columns;
+  const bool is_active   = (row_group < num_row_groups);
+  const int  grid_stride = gridDim.x * GRAM_TILE_ROWS;
 
-  /* Tile loads per thread: all issued together (unrolled, into registers),
-   * and the next tile is loaded while the current one is processed. */
-  const int NLD = (nC * GRAM_TR + GRAM_THREADS - 1) / GRAM_THREADS;
-  double v[NLD];
+  double  prefetched[loads_per_thread];
+  double  dot_accumulator[num_right_columns];
+  double *reduction_buffer;
+  double  left_value, block_sum;
+  int     tile_first_row, next_tile_first_row;
+  int     load, tile_element, tile_column, tile_row;
+  int     right_column, group;
 
-  double acc[nR];
 #pragma unroll
-  for (int j = 0; j < nR; j++) acc[j] = 0.0;
+  for (right_column = 0; right_column < num_right_columns; right_column++)
+    dot_accumulator[right_column] = 0.0;
 
-  const int stride = gridDim.x * GRAM_TR;
-  int row0 = blockIdx.x * GRAM_TR;
+  tile_first_row = blockIdx.x * GRAM_TILE_ROWS;
 #pragma unroll
-  for (int u = 0; u < NLD; u++) {
-    int idx = t + u * GRAM_THREADS;
-    int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
-    v[u] = (idx < nC * GRAM_TR && row0 + i < nr) ? __ldg(cols.c[c] + row0 + i) : 0.0;
+  for (load = 0; load < loads_per_thread; load++) {
+    tile_element = thread_id + load * GRAM_THREADS;
+    tile_column  = tile_element / GRAM_TILE_ROWS;
+    tile_row     = tile_element - tile_column * GRAM_TILE_ROWS;
+    prefetched[load] = (tile_element < num_columns * GRAM_TILE_ROWS && tile_first_row + tile_row < num_rows)
+                         ? __ldg(columns.column[tile_column] + tile_first_row + tile_row) : 0.0;
   }
-  for (; row0 < nr; row0 += stride) {
+  for (; tile_first_row < num_rows; tile_first_row += grid_stride) {
     __syncthreads();
 #pragma unroll
-    for (int u = 0; u < NLD; u++) {
-      int idx = t + u * GRAM_THREADS;
-      int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
-      if (idx < nC * GRAM_TR) sh[c * GRAM_LD + i] = v[u];
+    for (load = 0; load < loads_per_thread; load++) {
+      tile_element = thread_id + load * GRAM_THREADS;
+      tile_column  = tile_element / GRAM_TILE_ROWS;
+      tile_row     = tile_element - tile_column * GRAM_TILE_ROWS;
+      if (tile_element < num_columns * GRAM_TILE_ROWS) tile[tile_column * GRAM_TILE_LD + tile_row] = prefetched[load];
     }
     __syncthreads();
-    int next = row0 + stride;
-    if (next < nr) {
+    next_tile_first_row = tile_first_row + grid_stride;
+    if (next_tile_first_row < num_rows) {
 #pragma unroll
-      for (int u = 0; u < NLD; u++) {
-        int idx = t + u * GRAM_THREADS;
-        int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
-        v[u] = (idx < nC * GRAM_TR && next + i < nr) ? __ldg(cols.c[c] + next + i) : 0.0;
+      for (load = 0; load < loads_per_thread; load++) {
+        tile_element = thread_id + load * GRAM_THREADS;
+        tile_column  = tile_element / GRAM_TILE_ROWS;
+        tile_row     = tile_element - tile_column * GRAM_TILE_ROWS;
+        prefetched[load] = (tile_element < num_columns * GRAM_TILE_ROWS && next_tile_first_row + tile_row < num_rows)
+                             ? __ldg(columns.column[tile_column] + next_tile_first_row + tile_row) : 0.0;
       }
     }
-    if (active) {
-      for (int i = g; i < GRAM_TR; i += G) {
-        double a = sh[l * GRAM_LD + i];
+    if (is_active) {
+      for (tile_row = row_group; tile_row < GRAM_TILE_ROWS; tile_row += num_row_groups) {
+        left_value = tile[left_column * GRAM_TILE_LD + tile_row];
 #pragma unroll
-        for (int j = 0; j < nR; j++)
-          acc[j] = fma(a, sh[(nL + j) * GRAM_LD + i], acc[j]);
+        for (right_column = 0; right_column < num_right_columns; right_column++)
+          dot_accumulator[right_column] = fma(left_value,
+                                              tile[(num_left_columns + right_column) * GRAM_TILE_LD + tile_row],
+                                              dot_accumulator[right_column]);
       }
     }
   }
 
-  /* Block reduction over the row groups, one right column at a time. */
-  double *red = sh;
+  /* Block reduction over the row groups, one right column at a time */
+  reduction_buffer = tile;
 #pragma unroll
-  for (int j = 0; j < nR; j++) {
+  for (right_column = 0; right_column < num_right_columns; right_column++) {
     __syncthreads();
-    red[t] = active ? acc[j] : 0.0;
+    reduction_buffer[thread_id] = is_active ? dot_accumulator[right_column] : 0.0;
     __syncthreads();
-    if (t < nL) {
-      double sum = 0.0;
-      for (int k = 0; k < G; k++) sum += red[k * nL + t];
-      part[(size_t)blockIdx.x * nL * nR + j * nL + t] = sum;
+    if (thread_id < num_left_columns) {
+      block_sum = 0.0;
+      for (group = 0; group < num_row_groups; group++) block_sum += reduction_buffer[group * num_left_columns + thread_id];
+      block_partials[(size_t) blockIdx.x * num_left_columns * num_right_columns
+                     + right_column * num_left_columns + thread_id] = block_sum;
     }
   }
 }
 
-/* Sum of the block partials in fixed order, written in the temp_fa layout. */
-__global__ void sstep_gram_final(int s, int nblocks, const double *part, double *res)
+/* Sum of the block partials in fixed order, written in the temp_fa layout */
+__global__ void sstep_gram_final(int s, int num_blocks, const double *block_partials, double *gram_result)
 {
-  const int nL = 2 * s + 1;
-  const int nR = s + 1;
-  const int ld = s;                      /* temp_fa(s, 2*s+2) */
-  int o = blockIdx.x * blockDim.x + threadIdx.x;
-  if (o >= nL * nR) return;
-  int l = o % nL;
-  int j = o / nL;
-  double sum = 0.0;
-  for (int b = 0; b < nblocks; b++) sum += part[(size_t)b * nL * nR + o];
+  const int num_left_columns  = 2 * s + 1;
+  const int num_right_columns = s + 1;
+  const int result_ld         = s;   /* temp_fa(s, 2*s+2) */
+  int    output_index, left_column, right_column, block;
+  int    result_row, result_column;
+  double block_sum;
 
-  int ri = -1, rj = -1;
-  if (l < s && j < s)              { ri = l;     rj = j;         } /* P_i . Q_j */
-  else if (l >= s && l < 2*s) {
-    if (j < s)                     { ri = l - s; rj = s + j;     } /* Z_i . Q_j */
-    else                           { ri = l - s; rj = 2 * s;     } /* Z_i . r   */
-  } else if (l == 2*s && j == s)   { ri = 0;     rj = 2 * s + 1; } /* r . r     */
-  if (ri >= 0) res[rj * ld + ri] = sum;
+  output_index = blockIdx.x * blockDim.x + threadIdx.x;
+  if (output_index >= num_left_columns * num_right_columns) return;
+  left_column  = output_index % num_left_columns;
+  right_column = output_index / num_left_columns;
+  block_sum = 0.0;
+  for (block = 0; block < num_blocks; block++)
+    block_sum += block_partials[(size_t) block * num_left_columns * num_right_columns + output_index];
+
+  result_row    = -1;
+  result_column = -1;
+  if (left_column < s && right_column < s) {                  /* P_i . Q_j */
+    result_row = left_column;          result_column = right_column;
+  } else if (left_column >= s && left_column < 2 * s) {
+    if (right_column < s) {                                   /* Z_i . Q_j */
+      result_row = left_column - s;    result_column = s + right_column;
+    } else {                                                  /* Z_i . r   */
+      result_row = left_column - s;    result_column = 2 * s;
+    }
+  } else if (left_column == 2 * s && right_column == s) {     /* r . r     */
+    result_row = 0;                    result_column = 2 * s + 1;
+  }
+  if (result_row >= 0) gram_result[result_column * result_ld + result_row] = block_sum;
 }
 
-static double *gram_part = NULL;
-static double *gram_res  = NULL;
-static size_t  gram_part_size = 0;
-static int     gram_nsm = 0;
-static int     gram_maxblocks = 0;   /* upper bound, sizes the partials */
+static double *gram_block_partials      = NULL;
+static double *gram_device_result       = NULL;
+static size_t  gram_block_partials_size = 0;
+static int     gram_num_sms             = 0;
+static int     gram_max_blocks          = 0;   /* upper bound, sizes the partials */
 
-/* One wave: number of SMs times the resident blocks of the kernel for S */
+/* One wave, number of SMs times the resident blocks of the kernel for S */
 template<int S>
-static int gram_grid(int nr)
+static int gram_grid_size(int num_rows)
 {
-  static int resident = 0;
-  if (gram_nsm == 0) {
-    int dev;
-    cudaGetDevice(&dev);
-    cudaDeviceGetAttribute(&gram_nsm, cudaDevAttrMultiProcessorCount, dev);
-    gram_maxblocks = 8 * gram_nsm;
+  static int resident_blocks_per_sm = 0;
+  int device, wave_blocks, needed_blocks;
+
+  if (gram_num_sms == 0) {
+    cudaGetDevice(&device);
+    cudaDeviceGetAttribute(&gram_num_sms, cudaDevAttrMultiProcessorCount, device);
+    gram_max_blocks = 8 * gram_num_sms;
   }
-  if (resident == 0) {
-    cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, sstep_gram_kernel<S>, GRAM_THREADS, 0);
-    if (resident < 1) resident = 1;
-    if (resident > 8) resident = 8;
+  if (resident_blocks_per_sm == 0) {
+    cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident_blocks_per_sm, sstep_gram_kernel<S>, GRAM_THREADS, 0);
+    if (resident_blocks_per_sm < 1) resident_blocks_per_sm = 1;
+    if (resident_blocks_per_sm > 8) resident_blocks_per_sm = 8;
   }
-  int nb = resident * gram_nsm;
-  int need = (nr + GRAM_TR - 1) / GRAM_TR;
-  return (need < nb) ? (need > 0 ? need : 1) : nb;
+  wave_blocks   = resident_blocks_per_sm * gram_num_sms;
+  needed_blocks = (num_rows + GRAM_TILE_ROWS - 1) / GRAM_TILE_ROWS;
+  if (needed_blocks < 1) needed_blocks = 1;
+  return (needed_blocks < wave_blocks) ? needed_blocks : wave_blocks;
 }
 
-#define SSTEP_DISPATCH(S_, CALL)                                         \
-  switch (S_) {                                                          \
+/* Template dispatch on s, an unsupported s returns -1 from the caller */
+#define SSTEP_DISPATCH(S_VALUE, CALL)                                    \
+  switch (S_VALUE) {                                                     \
   case 1: CALL(1); break;   case 2: CALL(2); break;                      \
   case 3: CALL(3); break;   case 4: CALL(4); break;                      \
   case 5: CALL(5); break;   case 6: CALL(6); break;                      \
@@ -185,65 +218,78 @@ static int gram_grid(int nr)
   case 9: CALL(9); break;   case 10: CALL(10); break;                    \
   case 11: CALL(11); break; case 12: CALL(12); break;                    \
   case 13: CALL(13); break; case 14: CALL(14); break;                    \
-  case 15: CALL(15); break; case 16: CALL(16); break;                    \
+  case 15: CALL(15); break; case 16: CALL(16); break;                     \
   default: return -1;                                                    \
   }
 
-static inline double *mv_col(void *mv, int j)
+static inline double *multivect_column(void *multivect, int column)
 {
-  struct MultiVectDevice *d = (struct MultiVectDevice *) mv;
-  return (double *) d->v_ + (size_t) d->pitch_ * j;
+  struct MultiVectDevice *device_multivect = (struct MultiVectDevice *) multivect;
+
+  return (double *) device_multivect->v_ + (size_t) device_multivect->pitch_ * column;
 }
 
-static inline int mv_ok(void *mv, int ncols, int nr)
+static inline int multivect_fits(void *multivect, int num_columns, int num_rows)
 {
-  struct MultiVectDevice *d = (struct MultiVectDevice *) mv;
-  return (d != NULL) && (d->count_ >= ncols) && (d->size_ >= nr);
+  struct MultiVectDevice *device_multivect = (struct MultiVectDevice *) multivect;
+
+  return (device_multivect != NULL) && (device_multivect->count_ >= num_columns)
+         && (device_multivect->size_ >= num_rows);
 }
 
 extern "C" {
 
-/* res: host array, temp_fa(s, 2*s+2); entries not listed above are zeroed. */
-int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int nr, double *res)
+/* gram_host is a host array, temp_fa(s, 2*s+2), entries not listed in
+ * sstep_gram_final are zeroed */
+int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int num_rows, double *gram_host)
 {
-  if (s < 1 || s > SSTEP_MAXS) return -1;
-  if (!mv_ok(P, s, nr) || !mv_ok(Z, s, nr) || !mv_ok(Q, s, nr) || !mv_ok(r, 1, nr)) return -1;
-  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
+  cudaStream_t stream;
+  sstepColumns columns;
+  cudaError_t  status;
+  size_t partials_size;
+  int    num_left_columns, num_right_columns, num_result_entries;
+  int    grid_size, column_count, column;
 
-  int nL = 2 * s + 1, nR = s + 1;
-  int nres = s * (2 * s + 2);
-  int grid = 1;
-#define GRID_CALL(S) grid = gram_grid<S>(nr)
+  if (s < 1 || s > SSTEP_MAX_S) return -1;
+  if (!multivect_fits(P, s, num_rows) || !multivect_fits(Z, s, num_rows)
+      || !multivect_fits(Q, s, num_rows) || !multivect_fits(r, 1, num_rows)) return -1;
+  stream = psb_cudaGetHandle()->currentStream;
+
+  num_left_columns   = 2 * s + 1;
+  num_right_columns  = s + 1;
+  num_result_entries = s * (2 * s + 2);
+  grid_size = 1;
+#define GRID_CALL(S) grid_size = gram_grid_size<S>(num_rows)
   SSTEP_DISPATCH(s, GRID_CALL)
 #undef GRID_CALL
-  size_t psize = (size_t) gram_maxblocks * nL * nR;
-  if (psize > gram_part_size) {
-    if (gram_part) cudaFree(gram_part);
-    if (gram_res)  cudaFree(gram_res);
-    if (cudaMalloc((void **) &gram_part, psize * sizeof(double)) != cudaSuccess) return -2;
-    if (cudaMalloc((void **) &gram_res,
-                   (size_t) SSTEP_MAXS * (2 * SSTEP_MAXS + 2) * sizeof(double)) != cudaSuccess)
+  partials_size = (size_t) gram_max_blocks * num_left_columns * num_right_columns;
+  if (partials_size > gram_block_partials_size) {
+    if (gram_block_partials) cudaFree(gram_block_partials);
+    if (gram_device_result)  cudaFree(gram_device_result);
+    if (cudaMalloc((void **) &gram_block_partials, partials_size * sizeof(double)) != cudaSuccess) return -2;
+    if (cudaMalloc((void **) &gram_device_result,
+                   (size_t) SSTEP_MAX_S * (2 * SSTEP_MAX_S + 2) * sizeof(double)) != cudaSuccess)
       return -2;
-    gram_part_size = psize;
+    gram_block_partials_size = partials_size;
   }
 
-  sstepCols cols;
-  int c = 0;
-  for (int j = 0; j < s; j++) cols.c[c++] = mv_col(P, j);
-  for (int j = 0; j < s; j++) cols.c[c++] = mv_col(Z, j);
-  cols.c[c++] = mv_col(r, 0);
-  for (int j = 0; j < s; j++) cols.c[c++] = mv_col(Q, j);
-  cols.c[c++] = mv_col(r, 0);
+  column_count = 0;
+  for (column = 0; column < s; column++) columns.column[column_count++] = multivect_column(P, column);
+  for (column = 0; column < s; column++) columns.column[column_count++] = multivect_column(Z, column);
+  columns.column[column_count++] = multivect_column(r, 0);
+  for (column = 0; column < s; column++) columns.column[column_count++] = multivect_column(Q, column);
+  columns.column[column_count++] = multivect_column(r, 0);
 
-  cudaMemsetAsync(gram_res, 0, nres * sizeof(double), stream);
-#define GRAM_CALL(S) sstep_gram_kernel<S><<<grid, GRAM_THREADS, 0, stream>>>(nr, cols, gram_part)
+  cudaMemsetAsync(gram_device_result, 0, num_result_entries * sizeof(double), stream);
+#define GRAM_CALL(S) sstep_gram_kernel<S><<<grid_size, GRAM_THREADS, 0, stream>>>(num_rows, columns, gram_block_partials)
   SSTEP_DISPATCH(s, GRAM_CALL)
 #undef GRAM_CALL
-  int nout = nL * nR;
-  sstep_gram_final<<<(nout + 255) / 256, 256, 0, stream>>>(s, grid, gram_part, gram_res);
-  cudaMemcpyAsync(res, gram_res, nres * sizeof(double), cudaMemcpyDeviceToHost, stream);
-  cudaError_t err = cudaStreamSynchronize(stream);
-  return (err == cudaSuccess) ? 0 : (int) err;
+  sstep_gram_final<<<(num_left_columns * num_right_columns + 255) / 256, 256, 0, stream>>>(
+      s, grid_size, gram_block_partials, gram_device_result);
+  cudaMemcpyAsync(gram_host, gram_device_result, num_result_entries * sizeof(double),
+                  cudaMemcpyDeviceToHost, stream);
+  status = cudaStreamSynchronize(stream);
+  return (status == cudaSuccess) ? 0 : (int) status;
 }
 
 } /* extern "C" */
@@ -252,154 +298,195 @@ int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int nr, dou
 /* Updates                                                                  */
 /* ------------------------------------------------------------------------ */
 
-/* blockIdx.y = 0: Y1 += X1*C, blockIdx.y = 1: Y2 += X2*C (C is s x s, col
- * major). With XV not null, also XV += X1*a in the blockIdx.y = 0 half, while
- * X1 is in registers (the deferred x += P*alpha of the s-step CG). */
+/* blockIdx.y = 0 does Z += P*beta, blockIdx.y = 1 does Q += V*beta (beta is
+ * s x s, column major). With x_vector not null the blockIdx.y = 0 half also
+ * does x_vector += P*alpha while P is in registers (the deferred x update of
+ * the s-step CG). */
 template<int S>
-__global__ void sstep_upd2_kernel(int nr, const double *__restrict__ X1, int ldx1,
-                                  double *__restrict__ Y1, int ldy1,
-                                  const double *__restrict__ X2, int ldx2,
-                                  double *__restrict__ Y2, int ldy2,
-                                  double *__restrict__ XV, sstepCoef C)
+__global__ void sstep_upd2_kernel(int num_rows,
+                                  const double *__restrict__ P, int ld_p,
+                                  double *__restrict__ Z, int ld_z,
+                                  const double *__restrict__ V, int ld_v,
+                                  double *__restrict__ Q, int ld_q,
+                                  double *__restrict__ x_vector, sstepCoefficients coefficients)
 {
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i >= nr) return;
-  const double *__restrict__ X = (blockIdx.y == 0) ? X1 : X2;
-  double *__restrict__ Y       = (blockIdx.y == 0) ? Y1 : Y2;
-  size_t ldx = (blockIdx.y == 0) ? ldx1 : ldx2;
-  size_t ldy = (blockIdx.y == 0) ? ldy1 : ldy2;
-  /* all 2*S loads first, so that they are in flight together */
-  double a[S], y[S];
+  const double *__restrict__ source;
+  double *__restrict__ target;
+  size_t ld_source, ld_target;
+  double source_row[S], target_row[S];
+  double x_value;
+  int    row, column, k;
+
+  row = blockIdx.x * blockDim.x + threadIdx.x;
+  if (row >= num_rows) return;
+  source    = (blockIdx.y == 0) ? P : V;
+  target    = (blockIdx.y == 0) ? Z : Q;
+  ld_source = (blockIdx.y == 0) ? ld_p : ld_v;
+  ld_target = (blockIdx.y == 0) ? ld_z : ld_q;
+  /* All 2*S loads first, so that they are in flight together */
 #pragma unroll
-  for (int k = 0; k < S; k++) a[k] = __ldg(X + k * ldx + i);
+  for (k = 0; k < S; k++) source_row[k] = __ldg(source + k * ld_source + row);
 #pragma unroll
-  for (int j = 0; j < S; j++) y[j] = Y[j * ldy + i];
+  for (column = 0; column < S; column++) target_row[column] = target[column * ld_target + row];
 #pragma unroll
-  for (int j = 0; j < S; j++) {
+  for (column = 0; column < S; column++) {
 #pragma unroll
-    for (int k = 0; k < S; k++) y[j] = fma(a[k], C.c[j * S + k], y[j]);
+    for (k = 0; k < S; k++)
+      target_row[column] = fma(source_row[k], coefficients.matrix[column * S + k], target_row[column]);
   }
 #pragma unroll
-  for (int j = 0; j < S; j++) Y[j * ldy + i] = y[j];
-  if ((XV != NULL) && (blockIdx.y == 0)) {
-    double xi = XV[i];
+  for (column = 0; column < S; column++) target[column * ld_target + row] = target_row[column];
+  if ((x_vector != NULL) && (blockIdx.y == 0)) {
+    x_value = x_vector[row];
 #pragma unroll
-    for (int k = 0; k < S; k++) xi = fma(a[k], C.a[k], xi);
-    XV[i] = xi;
+    for (k = 0; k < S; k++) x_value = fma(source_row[k], coefficients.vector[k], x_value);
+    x_vector[row] = x_value;
   }
 }
 
 /* x += P*alpha, r -= V*alpha */
 template<int S>
-__global__ void sstep_xr_kernel(int nr, const double *__restrict__ P, int ldp,
-                                const double *__restrict__ V, int ldv,
-                                double *__restrict__ x, double *__restrict__ r, sstepCoef A)
+__global__ void sstep_xr_kernel(int num_rows,
+                                const double *__restrict__ P, int ld_p,
+                                const double *__restrict__ V, int ld_v,
+                                double *__restrict__ x, double *__restrict__ r,
+                                sstepCoefficients coefficients)
 {
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i >= nr) return;
-  double xi = x[i], ri = r[i];
-  double p[S], w[S];
+  double p_row[S], v_row[S];
+  double x_value, r_value;
+  int    row, k;
+
+  row = blockIdx.x * blockDim.x + threadIdx.x;
+  if (row >= num_rows) return;
+  x_value = x[row];
+  r_value = r[row];
 #pragma unroll
-  for (int k = 0; k < S; k++) {
-    p[k] = __ldg(P + (size_t) k * ldp + i);
-    w[k] = __ldg(V + (size_t) k * ldv + i);
+  for (k = 0; k < S; k++) {
+    p_row[k] = __ldg(P + (size_t) k * ld_p + row);
+    v_row[k] = __ldg(V + (size_t) k * ld_v + row);
   }
 #pragma unroll
-  for (int k = 0; k < S; k++) {
-    xi = fma(p[k], A.c[k], xi);
-    ri = fma(-w[k], A.c[k], ri);
+  for (k = 0; k < S; k++) {
+    x_value = fma(p_row[k], coefficients.vector[k], x_value);
+    r_value = fma(-v_row[k], coefficients.vector[k], r_value);
   }
-  x[i] = xi;
-  r[i] = ri;
+  x[row] = x_value;
+  r[row] = r_value;
 }
 
 /* r -= V*alpha */
 template<int S>
-__global__ void sstep_r_kernel(int nr, const double *__restrict__ V, int ldv,
-                               double *__restrict__ r, sstepCoef A)
+__global__ void sstep_r_kernel(int num_rows, const double *__restrict__ V, int ld_v,
+                               double *__restrict__ r, sstepCoefficients coefficients)
 {
-  int i = blockIdx.x * blockDim.x + threadIdx.x;
-  if (i >= nr) return;
-  double ri = r[i];
-  double w[S];
+  double v_row[S];
+  double r_value;
+  int    row, k;
+
+  row = blockIdx.x * blockDim.x + threadIdx.x;
+  if (row >= num_rows) return;
+  r_value = r[row];
 #pragma unroll
-  for (int k = 0; k < S; k++) w[k] = __ldg(V + (size_t) k * ldv + i);
+  for (k = 0; k < S; k++) v_row[k] = __ldg(V + (size_t) k * ld_v + row);
 #pragma unroll
-  for (int k = 0; k < S; k++) ri = fma(-w[k], A.c[k], ri);
-  r[i] = ri;
+  for (k = 0; k < S; k++) r_value = fma(-v_row[k], coefficients.vector[k], r_value);
+  r[row] = r_value;
 }
 
 extern "C" {
 
-/* Z = Z + P*beta, Q = Q + V*beta and, with x not null, x = x + P*alpha;
- * beta host array (s, s) col major, alpha host array (s) */
+/* Z = Z + P*beta, Q = Q + V*beta and, with x not null, x = x + P*alpha.
+ * beta is a host array (s, s) column major, alpha a host array (s) */
 int psi_cuda_d_sstep_upd2x(void *P, void *Z, void *V, void *Q, const double *beta,
-                           void *x, const double *alpha, int s, int nr)
+                           void *x, const double *alpha, int s, int num_rows)
 {
-  if (s < 1 || s > SSTEP_MAXS) return -1;
-  if (!mv_ok(P, s, nr) || !mv_ok(Z, s, nr) || !mv_ok(V, s, nr) || !mv_ok(Q, s, nr)) return -1;
-  if ((x != NULL) && !mv_ok(x, 1, nr)) return -1;
-  if (nr <= 0) return 0;
-  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
-  sstepCoef C;
-  for (int k = 0; k < s * s; k++) C.c[k] = beta[k];
-  for (int k = 0; k < s; k++) C.a[k] = (x != NULL) ? alpha[k] : 0.0;
-  double *xv = (x != NULL) ? mv_col(x, 0) : NULL;
-  struct MultiVectDevice *dP = (struct MultiVectDevice *) P, *dZ = (struct MultiVectDevice *) Z;
-  struct MultiVectDevice *dV = (struct MultiVectDevice *) V, *dQ = (struct MultiVectDevice *) Q;
-  dim3 grid((nr + UPD_THREADS - 1) / UPD_THREADS, 2);
-#define UPD_CALL(S) sstep_upd2_kernel<S><<<grid, UPD_THREADS, 0, stream>>>(nr,             \
-      (const double *) dP->v_, dP->pitch_, (double *) dZ->v_, dZ->pitch_,                   \
-      (const double *) dV->v_, dV->pitch_, (double *) dQ->v_, dQ->pitch_, xv, C)
+  struct MultiVectDevice *device_P, *device_Z, *device_V, *device_Q;
+  sstepCoefficients coefficients;
+  cudaStream_t stream;
+  cudaError_t  status;
+  double *x_column;
+  dim3    grid;
+  int     k;
+
+  if (s < 1 || s > SSTEP_MAX_S) return -1;
+  if (!multivect_fits(P, s, num_rows) || !multivect_fits(Z, s, num_rows)
+      || !multivect_fits(V, s, num_rows) || !multivect_fits(Q, s, num_rows)) return -1;
+  if ((x != NULL) && !multivect_fits(x, 1, num_rows)) return -1;
+  if (num_rows <= 0) return 0;
+  stream = psb_cudaGetHandle()->currentStream;
+  for (k = 0; k < s * s; k++) coefficients.matrix[k] = beta[k];
+  for (k = 0; k < s; k++) coefficients.vector[k] = (x != NULL) ? alpha[k] : 0.0;
+  x_column = (x != NULL) ? multivect_column(x, 0) : NULL;
+  device_P = (struct MultiVectDevice *) P;
+  device_Z = (struct MultiVectDevice *) Z;
+  device_V = (struct MultiVectDevice *) V;
+  device_Q = (struct MultiVectDevice *) Q;
+  grid = dim3((num_rows + UPDATE_THREADS - 1) / UPDATE_THREADS, 2);
+#define UPD_CALL(S) sstep_upd2_kernel<S><<<grid, UPDATE_THREADS, 0, stream>>>(num_rows,        \
+      (const double *) device_P->v_, device_P->pitch_, (double *) device_Z->v_, device_Z->pitch_, \
+      (const double *) device_V->v_, device_V->pitch_, (double *) device_Q->v_, device_Q->pitch_, \
+      x_column, coefficients)
   SSTEP_DISPATCH(s, UPD_CALL)
 #undef UPD_CALL
-  cudaError_t err = cudaGetLastError();
-  return (err == cudaSuccess) ? 0 : (int) err;
+  status = cudaGetLastError();
+  return (status == cudaSuccess) ? 0 : (int) status;
 }
 
 /* Z = Z + P*beta, Q = Q + V*beta */
-int psi_cuda_d_sstep_upd2(void *P, void *Z, void *V, void *Q, const double *beta, int s, int nr)
+int psi_cuda_d_sstep_upd2(void *P, void *Z, void *V, void *Q, const double *beta, int s, int num_rows)
 {
-  return psi_cuda_d_sstep_upd2x(P, Z, V, Q, beta, NULL, NULL, s, nr);
+  return psi_cuda_d_sstep_upd2x(P, Z, V, Q, beta, NULL, NULL, s, num_rows);
 }
 
-/* r = r - V*alpha; alpha host array (s) */
-int psi_cuda_d_sstep_r(void *V, const double *alpha, void *r, int s, int nr)
+/* r = r - V*alpha, alpha is a host array (s) */
+int psi_cuda_d_sstep_r(void *V, const double *alpha, void *r, int s, int num_rows)
 {
-  if (s < 1 || s > SSTEP_MAXS) return -1;
-  if (!mv_ok(V, s, nr) || !mv_ok(r, 1, nr)) return -1;
-  if (nr <= 0) return 0;
-  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
-  sstepCoef A;
-  for (int k = 0; k < s; k++) A.c[k] = alpha[k];
-  struct MultiVectDevice *dV = (struct MultiVectDevice *) V;
-  int grid = (nr + UPD_THREADS - 1) / UPD_THREADS;
-#define R_CALL(S) sstep_r_kernel<S><<<grid, UPD_THREADS, 0, stream>>>(nr,                   \
-      (const double *) dV->v_, dV->pitch_, (double *) mv_col(r, 0), A)
+  struct MultiVectDevice *device_V;
+  sstepCoefficients coefficients;
+  cudaStream_t stream;
+  cudaError_t  status;
+  int grid_size, k;
+
+  if (s < 1 || s > SSTEP_MAX_S) return -1;
+  if (!multivect_fits(V, s, num_rows) || !multivect_fits(r, 1, num_rows)) return -1;
+  if (num_rows <= 0) return 0;
+  stream = psb_cudaGetHandle()->currentStream;
+  for (k = 0; k < s; k++) coefficients.vector[k] = alpha[k];
+  device_V  = (struct MultiVectDevice *) V;
+  grid_size = (num_rows + UPDATE_THREADS - 1) / UPDATE_THREADS;
+#define R_CALL(S) sstep_r_kernel<S><<<grid_size, UPDATE_THREADS, 0, stream>>>(num_rows,          \
+      (const double *) device_V->v_, device_V->pitch_, (double *) multivect_column(r, 0), coefficients)
   SSTEP_DISPATCH(s, R_CALL)
 #undef R_CALL
-  cudaError_t err = cudaGetLastError();
-  return (err == cudaSuccess) ? 0 : (int) err;
+  status = cudaGetLastError();
+  return (status == cudaSuccess) ? 0 : (int) status;
 }
 
-/* x = x + P*alpha, r = r - V*alpha; alpha host array (s) */
-int psi_cuda_d_sstep_xr(void *P, void *V, const double *alpha, void *x, void *r, int s, int nr)
+/* x = x + P*alpha, r = r - V*alpha, alpha is a host array (s) */
+int psi_cuda_d_sstep_xr(void *P, void *V, const double *alpha, void *x, void *r, int s, int num_rows)
 {
-  if (s < 1 || s > SSTEP_MAXS) return -1;
-  if (!mv_ok(P, s, nr) || !mv_ok(V, s, nr) || !mv_ok(x, 1, nr) || !mv_ok(r, 1, nr)) return -1;
-  if (nr <= 0) return 0;
-  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
-  sstepCoef A;
-  for (int k = 0; k < s; k++) A.c[k] = alpha[k];
-  struct MultiVectDevice *dP = (struct MultiVectDevice *) P, *dV = (struct MultiVectDevice *) V;
-  int grid = (nr + UPD_THREADS - 1) / UPD_THREADS;
-#define XR_CALL(S) sstep_xr_kernel<S><<<grid, UPD_THREADS, 0, stream>>>(nr,                 \
-      (const double *) dP->v_, dP->pitch_, (const double *) dV->v_, dV->pitch_,             \
-      (double *) mv_col(x, 0), (double *) mv_col(r, 0), A)
+  struct MultiVectDevice *device_P, *device_V;
+  sstepCoefficients coefficients;
+  cudaStream_t stream;
+  cudaError_t  status;
+  int grid_size, k;
+
+  if (s < 1 || s > SSTEP_MAX_S) return -1;
+  if (!multivect_fits(P, s, num_rows) || !multivect_fits(V, s, num_rows)
+      || !multivect_fits(x, 1, num_rows) || !multivect_fits(r, 1, num_rows)) return -1;
+  if (num_rows <= 0) return 0;
+  stream = psb_cudaGetHandle()->currentStream;
+  for (k = 0; k < s; k++) coefficients.vector[k] = alpha[k];
+  device_P  = (struct MultiVectDevice *) P;
+  device_V  = (struct MultiVectDevice *) V;
+  grid_size = (num_rows + UPDATE_THREADS - 1) / UPDATE_THREADS;
+#define XR_CALL(S) sstep_xr_kernel<S><<<grid_size, UPDATE_THREADS, 0, stream>>>(num_rows,        \
+      (const double *) device_P->v_, device_P->pitch_, (const double *) device_V->v_, device_V->pitch_, \
+      (double *) multivect_column(x, 0), (double *) multivect_column(r, 0), coefficients)
   SSTEP_DISPATCH(s, XR_CALL)
 #undef XR_CALL
-  cudaError_t err = cudaGetLastError();
-  return (err == cudaSuccess) ? 0 : (int) err;
+  status = cudaGetLastError();
+  return (status == cudaSuccess) ? 0 : (int) status;
 }
 
 } /* extern "C" */

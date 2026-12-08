@@ -206,7 +206,7 @@ end subroutine psb_zhalo_vect
 !                                       psb_comm_ovrl_    use ovrl_index
 !                                       psb_comm_mov_     use ovr_mst_idx
 !   col       -  integer(optional).            Exchange only this column of the multivector
-!                                       (tran = 'N' only); default all columns
+!                                       (tran = 'N' only), default all columns
 !
 !
 subroutine  psb_zhalo_multivect(x,desc_a,info,work,tran,mode,data,col)

@@ -1,7 +1,7 @@
 !
 ! Fused device kernels for the s-step CG (sStepCv2), double precision.
-! Each function returns .true. when the operation was done on the device;
-! on .false. nothing has been changed and the caller must take the generic
+! Each function returns .true. when the operation was done on the device.
+! On .false. nothing has been changed and the caller must take the generic
 ! path (vectors not of the CUDA types, s too large, or a device error).
 !
 module psb_d_cuda_sstep_mod
@@ -15,88 +15,90 @@ module psb_d_cuda_sstep_mod
   public :: psb_d_cuda_sstep_gram, psb_d_cuda_sstep_upd2, psb_d_cuda_sstep_xr, &
        & psb_d_cuda_sstep_upd2x, psb_d_cuda_sstep_r
 
-  integer(psb_ipk_), parameter :: sstep_maxs = 16
+  ! Largest s supported by the kernels (SSTEP_MAX_S in psi_cuda_d_sstep.cu)
+  integer(psb_ipk_), parameter :: sstep_max_s = 16
 
   interface
-    function psi_cuda_d_sstep_gram(P, Z, r, Q, s, nr, res) &
-         & result(res_info) bind(c, name='psi_cuda_d_sstep_gram')
+    function psi_cuda_d_sstep_gram(P, Z, r, Q, s, num_rows, gram_local) &
+         & result(status) bind(c, name='psi_cuda_d_sstep_gram')
       import
       type(c_ptr), value    :: P, Z, r, Q
-      integer(c_int), value :: s, nr
-      real(c_double)        :: res(*)
-      integer(c_int)        :: res_info
+      integer(c_int), value :: s, num_rows
+      real(c_double)        :: gram_local(*)
+      integer(c_int)        :: status
     end function psi_cuda_d_sstep_gram
 
-    function psi_cuda_d_sstep_upd2(P, Z, V, Q, beta, s, nr) &
-         & result(res_info) bind(c, name='psi_cuda_d_sstep_upd2')
+    function psi_cuda_d_sstep_upd2(P, Z, V, Q, beta, s, num_rows) &
+         & result(status) bind(c, name='psi_cuda_d_sstep_upd2')
       import
       type(c_ptr), value    :: P, Z, V, Q
       real(c_double)        :: beta(*)
-      integer(c_int), value :: s, nr
-      integer(c_int)        :: res_info
+      integer(c_int), value :: s, num_rows
+      integer(c_int)        :: status
     end function psi_cuda_d_sstep_upd2
 
-    function psi_cuda_d_sstep_upd2x(P, Z, V, Q, beta, x, alpha, s, nr) &
-         & result(res_info) bind(c, name='psi_cuda_d_sstep_upd2x')
+    function psi_cuda_d_sstep_upd2x(P, Z, V, Q, beta, x, alpha, s, num_rows) &
+         & result(status) bind(c, name='psi_cuda_d_sstep_upd2x')
       import
       type(c_ptr), value    :: P, Z, V, Q, x
       real(c_double)        :: beta(*), alpha(*)
-      integer(c_int), value :: s, nr
-      integer(c_int)        :: res_info
+      integer(c_int), value :: s, num_rows
+      integer(c_int)        :: status
     end function psi_cuda_d_sstep_upd2x
 
-    function psi_cuda_d_sstep_r(V, alpha, r, s, nr) &
-         & result(res_info) bind(c, name='psi_cuda_d_sstep_r')
+    function psi_cuda_d_sstep_r(V, alpha, r, s, num_rows) &
+         & result(status) bind(c, name='psi_cuda_d_sstep_r')
       import
       type(c_ptr), value    :: V, r
       real(c_double)        :: alpha(*)
-      integer(c_int), value :: s, nr
-      integer(c_int)        :: res_info
+      integer(c_int), value :: s, num_rows
+      integer(c_int)        :: status
     end function psi_cuda_d_sstep_r
 
-    function psi_cuda_d_sstep_xr(P, V, alpha, x, r, s, nr) &
-         & result(res_info) bind(c, name='psi_cuda_d_sstep_xr')
+    function psi_cuda_d_sstep_xr(P, V, alpha, x, r, s, num_rows) &
+         & result(status) bind(c, name='psi_cuda_d_sstep_xr')
       import
       type(c_ptr), value    :: P, V, x, r
       real(c_double)        :: alpha(*)
-      integer(c_int), value :: s, nr
-      integer(c_int)        :: res_info
+      integer(c_int), value :: s, num_rows
+      integer(c_int)        :: status
     end function psi_cuda_d_sstep_xr
   end interface
 
 contains
 
-  ! res(s, 2*s+2) on output holds the local values
-  !   res(i, j)     = P_i . Q_j,  res(i, s+j) = Z_i . Q_j,
-  !   res(i, 2*s+1) = Z_i . r,    res(1, 2*s+2) = r . r,  zero elsewhere.
-  function psb_d_cuda_sstep_gram(P, Z, r, Q, s, desc_a, res) result(handled)
+  ! gram_local(s, 2*s+2) on output holds the local values
+  !   gram_local(i, j)     = P_i . Q_j,  gram_local(i, s+j)   = Z_i . Q_j,
+  !   gram_local(i, 2*s+1) = Z_i . r,    gram_local(1, 2*s+2) = r . r,
+  ! and zero elsewhere.
+  function psb_d_cuda_sstep_gram(P, Z, r, Q, s, desc_a, gram_local) result(handled)
     type(psb_d_multivect_type), intent(inout) :: P, Z, Q
     type(psb_d_vect_type), intent(inout)      :: r
     integer(psb_ipk_), intent(in)             :: s
     type(psb_desc_type), intent(in)           :: desc_a
-    real(psb_dpk_), intent(inout)             :: res(:, :)
+    real(psb_dpk_), intent(inout)             :: gram_local(:, :)
     logical :: handled
 
-    integer(c_int) :: info
+    integer(c_int) :: status
 
     handled = .false.
-    if((s < 1) .or. (s > sstep_maxs)) return
-    if((size(res, 1) /= s) .or. (size(res, 2) < 2*s + 2)) return
-    select type(pv => P%v)
+    if((s < 1) .or. (s > sstep_max_s)) return
+    if((size(gram_local, 1) /= s) .or. (size(gram_local, 2) < 2*s + 2)) return
+    select type(device_P => P%v)
     type is(psb_d_multivect_cuda)
-      select type(zv => Z%v)
+      select type(device_Z => Z%v)
       type is(psb_d_multivect_cuda)
-        select type(qv => Q%v)
+        select type(device_Q => Q%v)
         type is(psb_d_multivect_cuda)
-          select type(rv => r%v)
+          select type(device_r => r%v)
           type is(psb_d_vect_cuda)
-            if(pv%is_host()) call pv%sync()
-            if(zv%is_host()) call zv%sync()
-            if(qv%is_host()) call qv%sync()
-            if(rv%is_host()) call rv%sync()
-            info = psi_cuda_d_sstep_gram(pv%deviceVect, zv%deviceVect, rv%deviceVect, &
-                 & qv%deviceVect, s, desc_a%get_local_rows(), res)
-            handled = (info == 0)
+            if(device_P%is_host()) call device_P%sync()
+            if(device_Z%is_host()) call device_Z%sync()
+            if(device_Q%is_host()) call device_Q%sync()
+            if(device_r%is_host()) call device_r%sync()
+            status = psi_cuda_d_sstep_gram(device_P%deviceVect, device_Z%deviceVect, device_r%deviceVect, &
+                 & device_Q%deviceVect, s, desc_a%get_local_rows(), gram_local)
+            handled = (status == 0)
           end select
         end select
       end select
@@ -111,30 +113,30 @@ contains
     type(psb_desc_type), intent(in)           :: desc_a
     logical :: handled
 
-    integer(c_int) :: info
-    real(c_double) :: beta_c(s*s)
+    integer(c_int) :: status
+    real(c_double) :: beta_column_major(s*s)
 
     handled = .false.
-    if((s < 1) .or. (s > sstep_maxs)) return
+    if((s < 1) .or. (s > sstep_max_s)) return
     if((size(beta, 1) /= s) .or. (size(beta, 2) /= s)) return
-    beta_c = reshape(beta, [s*s])
-    select type(pv => P%v)
+    beta_column_major = reshape(beta, [s*s])
+    select type(device_P => P%v)
     type is(psb_d_multivect_cuda)
-      select type(zv => Z%v)
+      select type(device_Z => Z%v)
       type is(psb_d_multivect_cuda)
-        select type(vv => V%v)
+        select type(device_V => V%v)
         type is(psb_d_multivect_cuda)
-          select type(qv => Q%v)
+          select type(device_Q => Q%v)
           type is(psb_d_multivect_cuda)
-            if(pv%is_host()) call pv%sync()
-            if(zv%is_host()) call zv%sync()
-            if(vv%is_host()) call vv%sync()
-            if(qv%is_host()) call qv%sync()
-            info = psi_cuda_d_sstep_upd2(pv%deviceVect, zv%deviceVect, vv%deviceVect, &
-                 & qv%deviceVect, beta_c, s, desc_a%get_local_rows())
-            if(info == 0) then
-              call zv%set_dev()
-              call qv%set_dev()
+            if(device_P%is_host()) call device_P%sync()
+            if(device_Z%is_host()) call device_Z%sync()
+            if(device_V%is_host()) call device_V%sync()
+            if(device_Q%is_host()) call device_Q%sync()
+            status = psi_cuda_d_sstep_upd2(device_P%deviceVect, device_Z%deviceVect, device_V%deviceVect, &
+                 & device_Q%deviceVect, beta_column_major, s, desc_a%get_local_rows())
+            if(status == 0) then
+              call device_Z%set_dev()
+              call device_Q%set_dev()
               handled = .true.
             end if
           end select
@@ -152,30 +154,30 @@ contains
     type(psb_desc_type), intent(in)           :: desc_a
     logical :: handled
 
-    integer(c_int) :: info
-    real(c_double) :: alpha_c(s)
+    integer(c_int) :: status
+    real(c_double) :: alpha_values(s)
 
     handled = .false.
-    if((s < 1) .or. (s > sstep_maxs)) return
+    if((s < 1) .or. (s > sstep_max_s)) return
     if(size(alpha) /= s) return
-    alpha_c = alpha
-    select type(pv => P%v)
+    alpha_values = alpha
+    select type(device_P => P%v)
     type is(psb_d_multivect_cuda)
-      select type(vv => V%v)
+      select type(device_V => V%v)
       type is(psb_d_multivect_cuda)
-        select type(xv => x%v)
+        select type(device_x => x%v)
         type is(psb_d_vect_cuda)
-          select type(rv => r%v)
+          select type(device_r => r%v)
           type is(psb_d_vect_cuda)
-            if(pv%is_host()) call pv%sync()
-            if(vv%is_host()) call vv%sync()
-            if(xv%is_host()) call xv%sync()
-            if(rv%is_host()) call rv%sync()
-            info = psi_cuda_d_sstep_xr(pv%deviceVect, vv%deviceVect, alpha_c, &
-                 & xv%deviceVect, rv%deviceVect, s, desc_a%get_local_rows())
-            if(info == 0) then
-              call xv%set_dev()
-              call rv%set_dev()
+            if(device_P%is_host()) call device_P%sync()
+            if(device_V%is_host()) call device_V%sync()
+            if(device_x%is_host()) call device_x%sync()
+            if(device_r%is_host()) call device_r%sync()
+            status = psi_cuda_d_sstep_xr(device_P%deviceVect, device_V%deviceVect, alpha_values, &
+                 & device_x%deviceVect, device_r%deviceVect, s, desc_a%get_local_rows())
+            if(status == 0) then
+              call device_x%set_dev()
+              call device_r%set_dev()
               handled = .true.
             end if
           end select
@@ -193,35 +195,36 @@ contains
     type(psb_desc_type), intent(in)           :: desc_a
     logical :: handled
 
-    integer(c_int) :: info
-    real(c_double) :: beta_c(s*s), alpha_c(s)
+    integer(c_int) :: status
+    real(c_double) :: beta_column_major(s*s), alpha_values(s)
 
     handled = .false.
-    if((s < 1) .or. (s > sstep_maxs)) return
+    if((s < 1) .or. (s > sstep_max_s)) return
     if((size(beta, 1) /= s) .or. (size(beta, 2) /= s) .or. (size(alpha) /= s)) return
-    beta_c  = reshape(beta, [s*s])
-    alpha_c = alpha
-    select type(pv => P%v)
+    beta_column_major = reshape(beta, [s*s])
+    alpha_values      = alpha
+    select type(device_P => P%v)
     type is(psb_d_multivect_cuda)
-      select type(zv => Z%v)
+      select type(device_Z => Z%v)
       type is(psb_d_multivect_cuda)
-        select type(vv => V%v)
+        select type(device_V => V%v)
         type is(psb_d_multivect_cuda)
-          select type(qv => Q%v)
+          select type(device_Q => Q%v)
           type is(psb_d_multivect_cuda)
-            select type(xv => x%v)
+            select type(device_x => x%v)
             type is(psb_d_vect_cuda)
-              if(pv%is_host()) call pv%sync()
-              if(zv%is_host()) call zv%sync()
-              if(vv%is_host()) call vv%sync()
-              if(qv%is_host()) call qv%sync()
-              if(xv%is_host()) call xv%sync()
-              info = psi_cuda_d_sstep_upd2x(pv%deviceVect, zv%deviceVect, vv%deviceVect, &
-                   & qv%deviceVect, beta_c, xv%deviceVect, alpha_c, s, desc_a%get_local_rows())
-              if(info == 0) then
-                call zv%set_dev()
-                call qv%set_dev()
-                call xv%set_dev()
+              if(device_P%is_host()) call device_P%sync()
+              if(device_Z%is_host()) call device_Z%sync()
+              if(device_V%is_host()) call device_V%sync()
+              if(device_Q%is_host()) call device_Q%sync()
+              if(device_x%is_host()) call device_x%sync()
+              status = psi_cuda_d_sstep_upd2x(device_P%deviceVect, device_Z%deviceVect, device_V%deviceVect, &
+                   & device_Q%deviceVect, beta_column_major, device_x%deviceVect, alpha_values, s, &
+                   & desc_a%get_local_rows())
+              if(status == 0) then
+                call device_Z%set_dev()
+                call device_Q%set_dev()
+                call device_x%set_dev()
                 handled = .true.
               end if
             end select
@@ -240,22 +243,23 @@ contains
     type(psb_desc_type), intent(in)           :: desc_a
     logical :: handled
 
-    integer(c_int) :: info
-    real(c_double) :: alpha_c(s)
+    integer(c_int) :: status
+    real(c_double) :: alpha_values(s)
 
     handled = .false.
-    if((s < 1) .or. (s > sstep_maxs)) return
+    if((s < 1) .or. (s > sstep_max_s)) return
     if(size(alpha) /= s) return
-    alpha_c = alpha
-    select type(vv => V%v)
+    alpha_values = alpha
+    select type(device_V => V%v)
     type is(psb_d_multivect_cuda)
-      select type(rv => r%v)
+      select type(device_r => r%v)
       type is(psb_d_vect_cuda)
-        if(vv%is_host()) call vv%sync()
-        if(rv%is_host()) call rv%sync()
-        info = psi_cuda_d_sstep_r(vv%deviceVect, alpha_c, rv%deviceVect, s, desc_a%get_local_rows())
-        if(info == 0) then
-          call rv%set_dev()
+        if(device_V%is_host()) call device_V%sync()
+        if(device_r%is_host()) call device_r%sync()
+        status = psi_cuda_d_sstep_r(device_V%deviceVect, alpha_values, device_r%deviceVect, s, &
+             & desc_a%get_local_rows())
+        if(status == 0) then
+          call device_r%set_dev()
           handled = .true.
         end if
       end select
