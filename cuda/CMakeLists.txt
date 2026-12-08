@@ -462,7 +462,10 @@ list(APPEND PSB_cuda_source_cu_files
   CUDA/psi_cuda_c_CopyCooToElg.cu
   CUDA/psi_cuda_d_CopyCooToElg.cu
   CUDA/psi_cuda_d_sstep.cu
+  CUDA/psi_cuda_s_vect_ops.cu
   CUDA/psi_cuda_d_vect_ops.cu
+  CUDA/psi_cuda_c_vect_ops.cu
+  CUDA/psi_cuda_z_vect_ops.cu
   CUDA/psi_cuda_c_CopyCooToHlg.cu
   CUDA/psi_cuda_s_CopyCooToHlg.cu
   CUDA/psi_cuda_s_CopyCooToElg.cu

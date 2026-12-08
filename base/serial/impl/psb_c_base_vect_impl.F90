@@ -1297,6 +1297,35 @@ contains
   !! \param z     The class(base_vect) to be added
   !! \param info   return code
   !!
+  !
+  !> Function  base_add_scaled_sum
+  !! \memberof  psb_c_base_vect_type
+  !! \brief ADD_SCALED_SUM y = y + d*(x + w), entrywise
+  !!
+  module subroutine c_base_add_scaled_sum(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)               :: m
+    class(psb_c_base_vect_type), intent(inout)  :: d, x, w, y
+    integer(psb_ipk_), intent(out)              :: info
+
+    integer(psb_ipk_) :: row
+
+    info = psb_success_
+    if(d%is_dev()) call d%sync()
+    if(x%is_dev()) call x%sync()
+    if(w%is_dev()) call w%sync()
+    if(y%is_dev()) call y%sync()
+    if((size(d%v) < m) .or. (size(x%v) < m) .or. (size(w%v) < m) .or. (size(y%v) < m)) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, 'c_base_add_scaled_sum')
+      return
+    end if
+    do row = 1, m
+      y%v(row) = y%v(row) + d%v(row) * (x%v(row) + w%v(row))
+    end do
+    call y%set_host()
+  end subroutine c_base_add_scaled_sum
+
   module subroutine c_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
     implicit none
     integer(psb_ipk_), intent(in)               :: m
@@ -3537,6 +3566,43 @@ contains
     call psb_gemlt(m, alpha, x%v, y%v(:, idx_y), beta, z%v, info)
     call z%set_host()
   end subroutine c_base_mvect_mlt_vm_ext
+
+  module subroutine c_base_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y
+    class(psb_c_base_vect_type), intent(inout)      :: d, w
+    class(psb_c_base_multivect_type), intent(inout) :: x, y
+    integer(psb_ipk_), intent(out)                  :: info
+
+    integer(psb_ipk_) :: row
+
+    info = psb_success_
+    if((.not. allocated(d%v)) .or. (.not. allocated(w%v))) then
+      info = psb_err_invalid_vect_state_
+      return
+    end if
+    if((.not. allocated(x%v)) .or. (.not. allocated(y%v))) then
+      info = psb_err_invalid_mvect_state_
+      return
+    end if
+    if((idx_x < 1) .or. (idx_x > size(x%v, 2)) .or. (idx_y < 1) .or. (idx_y > size(y%v, 2))) then
+      info = psb_err_entry_out_of_bounds_
+      return
+    end if
+    if(d%is_dev()) call d%sync()
+    if(x%is_dev()) call x%sync()
+    if(w%is_dev()) call w%sync()
+    if(y%is_dev()) call y%sync()
+    if((size(d%v) < m) .or. (size(x%v, 1) < m) .or. (size(w%v) < m) .or. (size(y%v, 1) < m)) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, 'c_base_mvect_add_scaled_sum')
+      return
+    end if
+    do row = 1, m
+      y%v(row, idx_y) = y%v(row, idx_y) + d%v(row) * (x%v(row, idx_x) + w%v(row))
+    end do
+    call y%set_host()
+  end subroutine c_base_mvect_add_scaled_sum
 
   module subroutine c_base_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
     implicit none

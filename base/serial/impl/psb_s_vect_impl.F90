@@ -731,6 +731,20 @@ contains
     if(allocated(z%v)) call z%v%axpby(m, alpha, x, beta, y, info)
   end subroutine s_vect_axpby_a2
 
+  module subroutine s_vect_add_scaled_sum(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)         :: m
+    class(psb_s_vect_type), intent(inout) :: d, x, w, y
+    integer(psb_ipk_), intent(out)        :: info
+
+    info = psb_success_
+    if(allocated(y%v) .and. allocated(d%v) .and. allocated(x%v) .and. allocated(w%v)) then
+      call y%v%add_scaled_sum(m, d%v, x%v, w%v, info)
+    else
+      info = psb_err_invalid_vect_state_
+    end if
+  end subroutine s_vect_add_scaled_sum
+
   module subroutine s_vect_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
     implicit none
     integer(psb_ipk_), intent(in)         :: m
@@ -2326,6 +2340,29 @@ contains
 
     call y%v%mlt(m, alpha, x%v, idx_y, beta, z%v, info, conjgx, conjgy)
   end subroutine s_mvect_mlt_vm_ext
+
+  module subroutine s_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)              :: m, idx_x, idx_y
+    class(psb_s_vect_type), intent(inout)      :: d, w
+    class(psb_s_multivect_type), intent(inout) :: x, y
+    integer(psb_ipk_), intent(out)             :: info
+
+    info = psb_success_
+    if((.not. allocated(d%v)) .or. (.not. allocated(w%v))) then
+      info = psb_err_invalid_vect_state_
+      return
+    end if
+    if((.not. allocated(x%v)) .or. (.not. allocated(y%v))) then
+      info = psb_err_invalid_mvect_state_
+      return
+    end if
+    if((idx_x < 1) .or. (idx_x > x%get_ncols()) .or. (idx_y < 1) .or. (idx_y > y%get_ncols())) then
+      info = psb_err_entry_out_of_bounds_
+      return
+    end if
+    call y%v%add_scaled_sum(m, d%v, x%v, idx_x, w%v, idx_y, info)
+  end subroutine s_mvect_add_scaled_sum
   
   module subroutine s_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
     implicit none

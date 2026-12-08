@@ -106,6 +106,7 @@ module psb_z_cuda_vect_mod
     procedure, pass(y) :: axpby_a  => z_cuda_axpby_a
     procedure, pass(z) :: upd_xyz  => z_cuda_upd_xyz
     procedure, pass(y) :: mlt_v    => z_cuda_mlt_v
+    procedure, pass(y) :: add_scaled_sum => z_cuda_add_scaled_sum
     procedure, pass(y) :: mlt_a    => z_cuda_mlt_a
     procedure, pass(z) :: mlt_a_2  => z_cuda_mlt_a_2
     procedure, pass(z) :: mlt_v_2  => z_cuda_mlt_v_2
@@ -124,6 +125,16 @@ module psb_z_cuda_vect_mod
   interface psb_z_vect_cuda_
     module procedure constructor
   end interface psb_z_vect_cuda_
+
+  ! y = y + d*(x + w) on the device (cuda/CUDA/psi_cuda_z_vect_ops.cu)
+  interface
+    function psi_cuda_z_add_scaled_sum(num_rows, d, x, w, y) result(status) bind(c, name='psi_cuda_z_add_scaled_sum')
+      use iso_c_binding
+      integer(c_int), value :: num_rows
+      type(c_ptr), value    :: d, x, w, y
+      integer(c_int)        :: status
+    end function psi_cuda_z_add_scaled_sum
+  end interface
 
 contains
   function constructor(x) result(this)
@@ -1170,6 +1181,41 @@ contains
     end if
   end subroutine z_cuda_upd_xyz
 
+  subroutine z_cuda_add_scaled_sum(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)               :: m
+    class(psb_z_base_vect_type), intent(inout)  :: d, x, w
+    class(psb_z_vect_cuda), intent(inout)       :: y
+    integer(psb_ipk_), intent(out)              :: info
+
+    info = psb_success_
+    select type(device_d => d)
+    type is (psb_z_vect_cuda)
+      select type(device_x => x)
+      type is (psb_z_vect_cuda)
+        select type(device_w => w)
+        type is (psb_z_vect_cuda)
+          if(device_d%is_host()) call device_d%sync()
+          if(device_x%is_host()) call device_x%sync()
+          if(device_w%is_host()) call device_w%sync()
+          if(y%is_host())        call y%sync()
+          info = psi_cuda_z_add_scaled_sum(m, device_d%deviceVect, device_x%deviceVect, &
+               & device_w%deviceVect, y%deviceVect)
+          if(info == 0) then
+            call y%set_dev()
+            return
+          end if
+          info = psb_success_
+        end select
+      end select
+    end select
+    ! Generic path (host). The parent component has the base dynamic type,
+    ! so the state of Y is handled here, not in the base method.
+    if(y%is_dev()) call y%sync()
+    call y%psb_z_base_vect_type%add_scaled_sum(m, d, x, w, info)
+    call y%set_host()
+  end subroutine z_cuda_add_scaled_sum
+
   subroutine z_cuda_xyzw(m, a, b, c, d, e, f, x, y, z, w, info)
     use psi_serial_mod
     implicit none
@@ -1635,6 +1681,8 @@ module psb_z_cuda_multivect_mod
     ! Element wise multiplication operations with externel vector output
     procedure, pass(y) :: mlt_vm_e    => z_cuda_mvect_mlt_vm_ext
     procedure, pass(y) :: mlt_mm_e    => z_cuda_mvect_mlt_mm_ext
+    ! Column IDX_Y of Y plus D times the sum of column IDX_X of X and W
+    procedure, pass(y) :: add_scaled_sum => z_cuda_mvect_add_scaled_sum
 
     !
     ! Scaling and norms
@@ -1671,6 +1719,18 @@ module psb_z_cuda_multivect_mod
   private :: mconstructor
   interface psb_z_multivect_cuda
     module procedure mconstructor
+  end interface
+
+  ! Column column_y of y plus d times the sum of column column_x of x and w,
+  ! on the device (cuda/CUDA/psi_cuda_z_vect_ops.cu), columns counted from 1
+  interface
+    function psi_cuda_z_add_scaled_sum_col(num_rows, d, x, column_x, w, y, column_y) &
+         & result(status) bind(c, name='psi_cuda_z_add_scaled_sum_col')
+      use iso_c_binding
+      integer(c_int), value :: num_rows, column_x, column_y
+      type(c_ptr), value    :: d, x, w, y
+      integer(c_int)        :: status
+    end function psi_cuda_z_add_scaled_sum_col
   end interface
 
 contains
@@ -3532,6 +3592,43 @@ contains
     call y%psb_z_base_multivect_type%mlt(m, alpha, x, idx_x, idx_y, beta, z, info, conjgx, conjgy)
     if(info == psb_success_) call z%set_host()
   end subroutine z_cuda_mvect_mlt_mm_ext
+
+  subroutine z_cuda_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+    use psb_z_cuda_vect_mod, only : psb_z_vect_cuda
+    implicit none
+    integer(psb_ipk_), intent(in)                   :: m, idx_x, idx_y
+    class(psb_z_base_vect_type), intent(inout)      :: d, w
+    class(psb_z_base_multivect_type), intent(inout) :: x
+    class(psb_z_multivect_cuda), intent(inout)      :: y
+    integer(psb_ipk_), intent(out)                  :: info
+
+    info = psb_success_
+    select type(device_d => d)
+    type is (psb_z_vect_cuda)
+      select type(device_x => x)
+      type is (psb_z_multivect_cuda)
+        select type(device_w => w)
+        type is (psb_z_vect_cuda)
+          if(device_d%is_host()) call device_d%sync()
+          if(device_x%is_host()) call device_x%sync()
+          if(device_w%is_host()) call device_w%sync()
+          if(y%is_host())        call y%sync()
+          info = psi_cuda_z_add_scaled_sum_col(m, device_d%deviceVect, device_x%deviceVect, idx_x, &
+               & device_w%deviceVect, y%deviceVect, idx_y)
+          if(info == 0) then
+            call y%set_dev()
+            return
+          end if
+          info = psb_success_
+        end select
+      end select
+    end select
+    ! Generic path (host). The parent component has the base dynamic type,
+    ! so the state of Y is handled here, not in the base method.
+    if(y%is_dev()) call y%sync()
+    call y%psb_z_base_multivect_type%add_scaled_sum(m, d, x, idx_x, w, idx_y, info)
+    call y%set_host()
+  end subroutine z_cuda_mvect_add_scaled_sum
 
   function z_cuda_mvect_nrm2_full(m, x) result(res)
     implicit none

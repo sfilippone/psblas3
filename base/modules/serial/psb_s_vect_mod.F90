@@ -116,6 +116,7 @@ module psb_s_vect_mod
     procedure, pass(z) :: axpby_a2 => s_vect_axpby_a2
     generic, public    :: axpby    => axpby_v, axpby_a, axpby_v2, axpby_a2
     procedure, pass(z) :: upd_xyz  => s_vect_upd_xyz
+    procedure, pass(y) :: add_scaled_sum => s_vect_add_scaled_sum
     procedure, pass(z) :: xyzw     => s_vect_xyzw
     procedure, pass(y) :: mlt_v    => s_vect_mlt_v
     procedure, pass(y) :: mlt_a    => s_vect_mlt_a
@@ -648,6 +649,15 @@ module psb_s_vect_mod
     end subroutine s_vect_axpby_a2
   end interface
 
+  ! y = y + d*(x + w), entrywise
+  interface
+    module subroutine s_vect_add_scaled_sum(m, d, x, w, y, info)
+      integer(psb_ipk_), intent(in)         :: m
+      class(psb_s_vect_type), intent(inout) :: d, x, w, y
+      integer(psb_ipk_), intent(out)        :: info
+    end subroutine s_vect_add_scaled_sum
+  end interface
+
   interface 
     module subroutine s_vect_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
       integer(psb_ipk_), intent(in)         :: m
@@ -1077,6 +1087,8 @@ module psb_s_multivect_mod
     ! Element wise multiplication operations with externel vector output
     procedure, pass(y) :: mlt_vm_e    => s_mvect_mlt_vm_ext
     procedure, pass(y) :: mlt_mm_e    => s_mvect_mlt_mm_ext
+    ! Column IDX_Y of Y plus D times the sum of column IDX_X of X and W
+    procedure, pass(y) :: add_scaled_sum => s_mvect_add_scaled_sum
     ! All procedures exported as mlt
     generic, public    :: mlt         => mlt_v_f, mlt_v_i, &
                                           mlt_m_f, mlt_m_i, &
@@ -1704,6 +1716,16 @@ module psb_s_multivect_mod
       integer(psb_ipk_), intent(out)              :: info
       character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
     end subroutine s_mvect_mlt_vm_ext
+  end interface
+
+  ! Column idx_y of y plus d*(column idx_x of x + w), entrywise
+  interface
+    module subroutine s_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+      integer(psb_ipk_), intent(in)              :: m, idx_x, idx_y
+      class(psb_s_vect_type), intent(inout)      :: d, w
+      class(psb_s_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine s_mvect_add_scaled_sum
   end interface
     
   interface 
