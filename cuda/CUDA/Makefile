@@ -22,7 +22,8 @@ LIBNAME=libpsb_cuda.a
 CUDAOBJS=psi_cuda_c_CopyCooToElg.o psi_cuda_c_CopyCooToHlg.o \
 psi_cuda_d_CopyCooToElg.o psi_cuda_d_CopyCooToHlg.o \
 psi_cuda_s_CopyCooToElg.o psi_cuda_s_CopyCooToHlg.o \
-psi_cuda_z_CopyCooToElg.o psi_cuda_z_CopyCooToHlg.o 
+psi_cuda_z_CopyCooToElg.o psi_cuda_z_CopyCooToHlg.o \
+psi_cuda_d_sstep.o
 
 
 
@@ -31,7 +32,7 @@ objs: $(CUDAOBJS)
 lib: objs
 	$(AR) ../$(LIBNAME) $(CUDAOBJS)
 
-$(CUDAOBJS): psi_cuda_common.cuh psi_cuda_CopyCooToElg.cuh psi_cuda_CopyCooToHlg.cuh
+$(filter-out psi_cuda_d_sstep.o,$(CUDAOBJS)): psi_cuda_common.cuh psi_cuda_CopyCooToElg.cuh psi_cuda_CopyCooToHlg.cuh
 
 clean:
 	/bin/rm -f $(CUDAOBJS)

@@ -43,7 +43,7 @@ FOBJS=cusparse_mod.o base_cusparse_mod.o \
 	psb_d_cuda_hdiag_mat_mod.o psb_s_cuda_hdiag_mat_mod.o\
 	psb_s_cuda_dnsg_mat_mod.o psb_d_cuda_dnsg_mat_mod.o \
 	psb_c_cuda_dnsg_mat_mod.o psb_z_cuda_dnsg_mat_mod.o \
-	dnsdev_mod.o
+	dnsdev_mod.o psb_d_cuda_sstep_mod.o
 
 COBJS= elldev.o hlldev.o diagdev.o hdiagdev.o vectordev.o  ivectordev.o dnsdev.o\
 	svectordev.o dvectordev.o cvectordev.o zvectordev.o cuda_util.o \
@@ -110,6 +110,7 @@ dvectordev.o:  dvectordev.h vectordev.h
 cvectordev.o:  cvectordev.h vectordev.h
 zvectordev.o:  zvectordev.h vectordev.h
 psb_cuda_env_mod.o: base_cusparse_mod.o core_mod.o
+psb_d_cuda_sstep_mod.o: psb_d_cuda_vect_mod.o
 psb_cuda_mod.o:  psb_cuda_env_mod.o psb_i_cuda_vect_mod.o\
 	psb_d_cuda_vect_mod.o  psb_s_cuda_vect_mod.o\
 	psb_z_cuda_vect_mod.o  psb_c_cuda_vect_mod.o\

@@ -8,6 +8,7 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   use psb_pMPK_mod
 #if defined(PSB_HAVE_CUDA)
   use psb_cuda_mod
+  use psb_d_cuda_sstep_mod
 #endif
 
   implicit none
@@ -471,7 +472,9 @@ contains
   subroutine inner_dscg_v2()
     real(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :), B2(:, :), c0(:)
     integer(psb_ipk_), allocatable  :: pW(:)
-    logical :: rn2_fused
+    logical :: rn2_fused, use_fused, on_dev
+    character(len=8) :: env_val
+    integer :: env_len, env_stat
 
     ! With a 2-norm stopping criterion the residual norm is reduced together
     ! with the Gram data (column 2*s+2 of temp_fa): one global reduction per
@@ -479,6 +482,16 @@ contains
     ! same residual and with the same iteration count; on exit that MPK is
     ! wasted, X and R are not changed by it.
     rn2_fused = psb_conv_uses_rn2(stopdat)
+
+    ! Fused device kernels for the Gram data and the updates (CUDA vectors
+    ! only, s <= 16; each call falls back to the generic path when it cannot
+    ! be used). PSB_SSTEP_FUSED=0 disables them.
+    use_fused = .false.
+#if defined(PSB_HAVE_CUDA)
+    use_fused = .true.
+    call get_environment_variable('PSB_SSTEP_FUSED', env_val, env_len, env_stat)
+    if((env_stat == 0) .and. (env_len > 0)) use_fused = (env_val(1:1) /= '0')
+#endif
     allocate(alpha(s), beta(s, s), W(s, s), pW(s), temp_fa(s, 2*s + 2), B2(s, s), c0(s), aux_fa(4*n_col), stat = info)
     temp_fa = dzero
     ! First matrix power kernel
@@ -526,8 +539,14 @@ contains
 
       ! Update solution and residual
       if(doTiming) call psb_tic(timer_idx_axpby)
-      call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
-      call psb_geaxpby(V, -alpha, r, desc_a, info, upd_flag = .true.)
+      on_dev = .false.
+#if defined(PSB_HAVE_CUDA)
+      if(use_fused) on_dev = psb_d_cuda_sstep_xr(P, V, alpha, x, r, s, desc_a)
+#endif
+      if(.not. on_dev) then
+        call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
+        call psb_geaxpby(V, -alpha, r, desc_a, info, upd_flag = .true.)
+      end if
       if(doTiming) call psb_toc(timer_idx_axpby)
 
       ! Check convergence (here only without the fused residual norm)
@@ -544,10 +563,17 @@ contains
 
       ! Compute dot products
       if(doTiming) call psb_tic(timer_idx_dotloc)
-      call psb_gedots(P, Q, temp_fa(:, 1 : s), desc_a, info, global = .false.)
-      call psb_gedots(Z, Q, temp_fa(:, s+1 : 2*s), desc_a, info, global = .false.)
-      call psb_gedots(Z, r, temp_fa(:, 2*s + 1), desc_a, info, global = .false.)
-      if(rn2_fused) temp_fa(1, 2*s + 2) = psb_genrm2(r, desc_a, info, global = .false.)**2
+      on_dev = .false.
+#if defined(PSB_HAVE_CUDA)
+      ! One pass over [P Z r]^T [Q r], r . r included
+      if(use_fused) on_dev = psb_d_cuda_sstep_gram(P, Z, r, Q, s, desc_a, temp_fa)
+#endif
+      if(.not. on_dev) then
+        call psb_gedots(P, Q, temp_fa(:, 1 : s), desc_a, info, global = .false.)
+        call psb_gedots(Z, Q, temp_fa(:, s+1 : 2*s), desc_a, info, global = .false.)
+        call psb_gedots(Z, r, temp_fa(:, 2*s + 1), desc_a, info, global = .false.)
+        if(rn2_fused) temp_fa(1, 2*s + 2) = psb_genrm2(r, desc_a, info, global = .false.)**2
+      end if
       if(doTiming) call psb_toc(timer_idx_dotloc)
       if(doTiming) call psb_tic(timer_idx_dotred)
       call psb_sum(desc_a%get_context(), temp_fa)
@@ -577,9 +603,15 @@ contains
 
       ! Update P and V. Use of temp_mv in needed because internal dgemm constraint
       if(doTiming) call psb_tic(timer_idx_axpby)
-      call psb_geaxpby(P, beta, Z, desc_a, info, upd_flag = .true.)
+      on_dev = .false.
+#if defined(PSB_HAVE_CUDA)
+      if(use_fused) on_dev = psb_d_cuda_sstep_upd2(P, Z, V, Q, beta, s, desc_a)
+#endif
+      if(.not. on_dev) then
+        call psb_geaxpby(P, beta, Z, desc_a, info, upd_flag = .true.)
+        call psb_geaxpby(V, beta, Q, desc_a, info, upd_flag = .true.)
+      end if
       call psb_swap_multivect(P, Z, info) 
-      call psb_geaxpby(V, beta, Q, desc_a, info, upd_flag = .true.)
       call psb_swap_multivect(V, Q, info)
       if(doTiming) call psb_toc(timer_idx_axpby)
       
