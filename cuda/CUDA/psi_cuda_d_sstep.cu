@@ -45,8 +45,12 @@ struct sstepCoef {
 /* Gram: G(l, j) = L_l . R_j, L = [P Z r] (nL = 2s+1), R = [Q r] (nR = s+1) */
 /* ------------------------------------------------------------------------ */
 
+/* at least 3 resident blocks per SM for s <= 12, 2 above (register cap, no
+ * large spills); the grid is sized on the
+ * blocks actually resident, see gram_grid */
 template<int S>
-__global__ void sstep_gram_kernel(int nr, sstepCols cols, double *part)
+__global__ void __launch_bounds__(GRAM_THREADS, (S <= 12) ? 3 : 2)
+sstep_gram_kernel(int nr, sstepCols cols, double *part)
 {
   const int nL = 2 * S + 1;
   const int nR = S + 1;
@@ -145,18 +149,28 @@ __global__ void sstep_gram_final(int s, int nblocks, const double *part, double 
 static double *gram_part = NULL;
 static double *gram_res  = NULL;
 static size_t  gram_part_size = 0;
-static int     gram_nblocks = 0;
+static int     gram_nsm = 0;
+static int     gram_maxblocks = 0;   /* upper bound, sizes the partials */
 
+/* One wave: number of SMs times the resident blocks of the kernel for S */
+template<int S>
 static int gram_grid(int nr)
 {
-  if (gram_nblocks == 0) {
-    int dev, nsm;
+  static int resident = 0;
+  if (gram_nsm == 0) {
+    int dev;
     cudaGetDevice(&dev);
-    cudaDeviceGetAttribute(&nsm, cudaDevAttrMultiProcessorCount, dev);
-    gram_nblocks = 4 * nsm;
+    cudaDeviceGetAttribute(&gram_nsm, cudaDevAttrMultiProcessorCount, dev);
+    gram_maxblocks = 8 * gram_nsm;
   }
+  if (resident == 0) {
+    cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, sstep_gram_kernel<S>, GRAM_THREADS, 0);
+    if (resident < 1) resident = 1;
+    if (resident > 8) resident = 8;
+  }
+  int nb = resident * gram_nsm;
   int need = (nr + GRAM_TR - 1) / GRAM_TR;
-  return (need < gram_nblocks) ? (need > 0 ? need : 1) : gram_nblocks;
+  return (need < nb) ? (need > 0 ? need : 1) : nb;
 }
 
 #define SSTEP_DISPATCH(S_, CALL)                                         \
@@ -195,8 +209,11 @@ int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int nr, dou
 
   int nL = 2 * s + 1, nR = s + 1;
   int nres = s * (2 * s + 2);
-  int grid = gram_grid(nr);
-  size_t psize = (size_t) gram_nblocks * nL * nR;
+  int grid = 1;
+#define GRID_CALL(S) grid = gram_grid<S>(nr)
+  SSTEP_DISPATCH(s, GRID_CALL)
+#undef GRID_CALL
+  size_t psize = (size_t) gram_maxblocks * nL * nR;
   if (psize > gram_part_size) {
     if (gram_part) cudaFree(gram_part);
     if (gram_res)  cudaFree(gram_res);
