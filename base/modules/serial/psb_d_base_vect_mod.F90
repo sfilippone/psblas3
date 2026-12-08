@@ -1922,6 +1922,14 @@ module psb_d_base_multivect_mod
     procedure, pass(x) :: free_buffer  => d_base_mlv_free_buffer
     procedure, pass(x) :: new_comid    => d_base_mlv_new_comid
     procedure, pass(x) :: free_comid   => d_base_mlv_free_comid
+    !
+    ! Halo exchange on a device buffer (CUDA-aware MPI), as for the vectors
+    !
+    procedure, pass(x) :: dev_comm       => d_base_mlv_dev_comm
+    procedure, pass(x) :: comm_buf_ptr   => d_base_mlv_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy  => d_base_mlv_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => d_base_mlv_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => d_base_mlv_dev_comm_end
 
     !
     ! Gather/scatter. These are needed for MPI interfacing.
@@ -3092,5 +3100,44 @@ module psb_d_base_multivect_mod
   interface
     module subroutine d_base_mlv_device_wait()
     end subroutine d_base_mlv_device_wait
+  end interface
+
+  !
+  ! Halo exchange directly on a device buffer (CUDA-aware MPI): base versions
+  ! (host COMBUF), overridden by the device classes. See the implementation.
+  !
+  interface
+    module function d_base_mlv_dev_comm(x) result(res)
+      class(psb_d_base_multivect_type), intent(in) :: x
+      logical :: res
+    end function d_base_mlv_dev_comm
+  end interface
+
+  interface
+    module function d_base_mlv_comm_buf_ptr(x) result(res)
+      use iso_c_binding, only : c_ptr
+      class(psb_d_base_multivect_type), intent(in), target :: x
+      type(c_ptr) :: res
+    end function d_base_mlv_comm_buf_ptr
+  end interface
+
+  interface
+    module subroutine d_base_mlv_comm_buf_copy(x, dst, src, n)
+      class(psb_d_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                    :: dst, src, n
+    end subroutine d_base_mlv_comm_buf_copy
+  end interface
+
+  interface
+    module subroutine d_base_mlv_dev_comm_begin(x, n)
+      class(psb_d_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in)                    :: n
+    end subroutine d_base_mlv_dev_comm_begin
+  end interface
+
+  interface
+    module subroutine d_base_mlv_dev_comm_end(x)
+      class(psb_d_base_multivect_type), intent(inout) :: x
+    end subroutine d_base_mlv_dev_comm_end
   end interface
 end module psb_d_base_multivect_mod

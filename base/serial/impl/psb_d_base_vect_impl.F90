@@ -4178,4 +4178,70 @@ contains
   module subroutine d_base_mlv_device_wait()
     implicit none
   end subroutine d_base_mlv_device_wait
+
+  !
+  !> Function  base_mlv_dev_comm
+  !! \memberof  psb_d_base_multivect_type
+  !! \brief  Does the halo exchange of this multivector pass device buffers
+  !!         to MPI? Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  module function d_base_mlv_dev_comm(x) result(res)
+    implicit none
+    class(psb_d_base_multivect_type), intent(in) :: x
+    logical :: res
+
+    res = .false.
+  end function d_base_mlv_dev_comm
+
+  !
+  !> Function  base_mlv_comm_buf_ptr
+  !! \memberof  psb_d_base_multivect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  module function d_base_mlv_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_d_base_multivect_type), intent(in), target :: x
+    type(c_ptr) :: res
+
+    res = c_null_ptr
+    if(allocated(x%combuf)) then
+      if(size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function d_base_mlv_comm_buf_ptr
+
+  !
+  !> subroutine  base_mlv_comm_buf_copy
+  !! \memberof  psb_d_base_multivect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  module subroutine d_base_mlv_comm_buf_copy(x, dst, src, n)
+    implicit none
+    class(psb_d_base_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in)                    :: dst, src, n
+
+    if(n > 0) x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
+  end subroutine d_base_mlv_comm_buf_copy
+
+  !
+  !> subroutine  base_mlv_dev_comm_begin / base_mlv_dev_comm_end
+  !! \memberof  psb_d_base_multivect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  module subroutine d_base_mlv_dev_comm_begin(x, n)
+    implicit none
+    class(psb_d_base_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in)                    :: n
+  end subroutine d_base_mlv_dev_comm_begin
+
+  module subroutine d_base_mlv_dev_comm_end(x)
+    implicit none
+    class(psb_d_base_multivect_type), intent(inout) :: x
+  end subroutine d_base_mlv_dev_comm_end
 end submodule psb_d_base_multivect_impl
