@@ -471,8 +471,16 @@ contains
   subroutine inner_dscg_v2()
     real(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :), B2(:, :), c0(:)
     integer(psb_ipk_), allocatable  :: pW(:)
-  
-    allocate(alpha(s), beta(s, s), W(s, s), pW(s), temp_fa(s, 2*s + 1), B2(s, s), c0(s), aux_fa(4*n_col), stat = info)
+    logical :: rn2_fused
+
+    ! With a 2-norm stopping criterion the residual norm is reduced together
+    ! with the Gram data (column 2*s+2 of temp_fa): one global reduction per
+    ! block instead of two. The test is then done after the next MPK, on the
+    ! same residual and with the same iteration count; on exit that MPK is
+    ! wasted, X and R are not changed by it.
+    rn2_fused = psb_conv_uses_rn2(stopdat)
+    allocate(alpha(s), beta(s, s), W(s, s), pW(s), temp_fa(s, 2*s + 2), B2(s, s), c0(s), aux_fa(4*n_col), stat = info)
+    temp_fa = dzero
     ! First matrix power kernel
     if(doTiming) call psb_tic(timer_idx_mpk)
     call psb_pMPK(a, prec, r, P, V, s, desc_a, info, base_type = base_type_, &
@@ -522,8 +530,10 @@ contains
       call psb_geaxpby(V, -alpha, r, desc_a, info, upd_flag = .true.)
       if(doTiming) call psb_toc(timer_idx_axpby)
 
-      ! Check convergence
-      if(psb_check_conv(methdfullname, itidx, x, r, desc_a, stopdat, info)) exit
+      ! Check convergence (here only without the fused residual norm)
+      if(.not. rn2_fused) then
+        if(psb_check_conv(methdfullname, itidx, x, r, desc_a, stopdat, info)) exit
+      end if
 
       ! Matrix power kernel
       if(doTiming) call psb_tic(timer_idx_mpk)
@@ -537,10 +547,17 @@ contains
       call psb_gedots(P, Q, temp_fa(:, 1 : s), desc_a, info, global = .false.)
       call psb_gedots(Z, Q, temp_fa(:, s+1 : 2*s), desc_a, info, global = .false.)
       call psb_gedots(Z, r, temp_fa(:, 2*s + 1), desc_a, info, global = .false.)
+      if(rn2_fused) temp_fa(1, 2*s + 2) = psb_genrm2(r, desc_a, info, global = .false.)**2
       if(doTiming) call psb_toc(timer_idx_dotloc)
       if(doTiming) call psb_tic(timer_idx_dotred)
       call psb_sum(desc_a%get_context(), temp_fa)
       if(doTiming) call psb_toc(timer_idx_dotred)
+
+      ! Check convergence on the residual norm reduced with the Gram data
+      if(rn2_fused) then
+        if(psb_check_conv_rn2(methdfullname, itidx, sqrt(max(temp_fa(1, 2*s + 2), dzero)), &
+                            & desc_a, stopdat, info)) exit
+      end if
 
       !Compute new rhs for beta
       B2 = -temp_fa(:, 1 : s)

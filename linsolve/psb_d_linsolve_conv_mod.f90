@@ -43,7 +43,87 @@ module psb_d_linsolve_conv_mod
   interface psb_check_conv
     module procedure psb_d_check_conv, psb_d_check_conv_vect
   end interface
+
+  interface psb_check_conv_rn2
+    module procedure psb_d_check_conv_rn2
+  end interface
 contains
+  !
+  ! Stopping criterion test with the 2-norm of the residual RN2 already
+  ! available, e.g. reduced together with other dot products (s-step CG):
+  ! no global reduction here. Same test, trace and ITMAX handling as
+  ! psb_check_conv. Valid only for the 2-norm criteria (bn2, rn2_abs, rrn2):
+  ! with any other criterion INFO is an error and the caller must use
+  ! psb_check_conv (see psb_conv_uses_rn2).
+  !
+  function psb_d_check_conv_rn2(methdname, it, rn2, desc_a, stopdat, info) result(res)
+    use psb_base_mod
+    implicit none
+    character(len = *), intent(in)  :: methdname
+    integer(psb_ipk_), intent(in)   :: it
+    real(psb_dpk_), intent(in)      :: rn2
+    type(psb_desc_type), intent(in) :: desc_a
+    type(psb_itconv_type)           :: stopdat
+    integer(psb_ipk_), intent(out)  :: info
+    logical :: res
+
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_)   :: me, np
+
+    info = psb_success_
+    res  = .false.
+    ctxt = desc_a%get_context()
+    call psb_info(ctxt, me, np)
+
+    select case(stopdat%controls(psb_ik_stopc_))
+      case(psb_istop_bn2_)
+        stopdat%values(psb_ik_rn2_)    = rn2
+        stopdat%values(psb_ik_errnum_) = rn2
+        stopdat%values(psb_ik_errden_) = stopdat%values(psb_ik_bn2_)
+      case(psb_istop_rn2_abs_)
+        stopdat%values(psb_ik_rn2_abs_) = rn2
+        stopdat%values(psb_ik_errnum_)  = rn2
+        stopdat%values(psb_ik_errden_)  = done
+      case(psb_istop_rrn2_)
+        stopdat%values(psb_ik_rn2_)    = rn2
+        stopdat%values(psb_ik_errnum_) = rn2
+        stopdat%values(psb_ik_errden_) = stopdat%values(psb_ik_r0n2_)
+      case default
+        info = psb_err_internal_error_
+        call psb_errpush(info, 'psb_check_conv_rn2', a_err = "not a 2-norm stopping criterion")
+        return
+    end select
+
+    if(stopdat%values(psb_ik_errden_) == dzero) then
+      res = (stopdat%values(psb_ik_errnum_) <= stopdat%values(psb_ik_eps_))
+    else
+      res = (stopdat%values(psb_ik_errnum_) <= &
+           & stopdat%values(psb_ik_eps_) * stopdat%values(psb_ik_errden_))
+    end if
+
+    res = (res .or. (stopdat%controls(psb_ik_itmax_) <= it))
+
+    if((stopdat%controls(psb_ik_trace_) > 0) .and. &
+      & ((mod(it, stopdat%controls(psb_ik_trace_)) == 0) .or. res)) then
+      call log_conv(methdname, me, it, ione, stopdat%values(psb_ik_errnum_), &
+           & stopdat%values(psb_ik_errden_), stopdat%values(psb_ik_eps_))
+    end if
+  end function psb_d_check_conv_rn2
+
+  ! Is the stopping criterion in STOPDAT based on the 2-norm of the residual?
+  function psb_conv_uses_rn2(stopdat) result(res)
+    implicit none
+    type(psb_itconv_type), intent(in) :: stopdat
+    logical :: res
+
+    select case(stopdat%controls(psb_ik_stopc_))
+      case(psb_istop_bn2_, psb_istop_rn2_abs_, psb_istop_rrn2_)
+        res = .true.
+      case default
+        res = .false.
+    end select
+  end function psb_conv_uses_rn2
+
   subroutine psb_d_init_conv(methdname, stopc, trace, itmax, a, x, b, eps, &
                               & desc_a, stopdat, info)
     use psb_base_mod
