@@ -60,19 +60,41 @@ __global__ void sstep_gram_kernel(int nr, sstepCols cols, double *part)
   const int g = t / nL;
   const bool active = (g < G);
 
+  /* Tile loads per thread: all issued together (unrolled, into registers),
+   * and the next tile is loaded while the current one is processed. */
+  const int NLD = (nC * GRAM_TR + GRAM_THREADS - 1) / GRAM_THREADS;
+  double v[NLD];
+
   double acc[nR];
 #pragma unroll
   for (int j = 0; j < nR; j++) acc[j] = 0.0;
 
-  for (int row0 = blockIdx.x * GRAM_TR; row0 < nr; row0 += gridDim.x * GRAM_TR) {
-    int nt = min(GRAM_TR, nr - row0);
+  const int stride = gridDim.x * GRAM_TR;
+  int row0 = blockIdx.x * GRAM_TR;
+#pragma unroll
+  for (int u = 0; u < NLD; u++) {
+    int idx = t + u * GRAM_THREADS;
+    int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
+    v[u] = (idx < nC * GRAM_TR && row0 + i < nr) ? __ldg(cols.c[c] + row0 + i) : 0.0;
+  }
+  for (; row0 < nr; row0 += stride) {
     __syncthreads();
-    for (int idx = t; idx < nC * GRAM_TR; idx += GRAM_THREADS) {
-      int c = idx / GRAM_TR;
-      int i = idx - c * GRAM_TR;
-      sh[c * GRAM_LD + i] = (i < nt) ? cols.c[c][row0 + i] : 0.0;
+#pragma unroll
+    for (int u = 0; u < NLD; u++) {
+      int idx = t + u * GRAM_THREADS;
+      int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
+      if (idx < nC * GRAM_TR) sh[c * GRAM_LD + i] = v[u];
     }
     __syncthreads();
+    int next = row0 + stride;
+    if (next < nr) {
+#pragma unroll
+      for (int u = 0; u < NLD; u++) {
+        int idx = t + u * GRAM_THREADS;
+        int c = idx / GRAM_TR, i = idx - (idx / GRAM_TR) * GRAM_TR;
+        v[u] = (idx < nC * GRAM_TR && next + i < nr) ? __ldg(cols.c[c] + next + i) : 0.0;
+      }
+    }
     if (active) {
       for (int i = g; i < GRAM_TR; i += G) {
         double a = sh[l * GRAM_LD + i];
@@ -212,42 +234,54 @@ int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int nr, dou
 
 /* blockIdx.y = 0: Y1 += X1*C, blockIdx.y = 1: Y2 += X2*C (C is s x s, col major) */
 template<int S>
-__global__ void sstep_upd2_kernel(int nr, const double *X1, int ldx1, double *Y1, int ldy1,
-                                  const double *X2, int ldx2, double *Y2, int ldy2, sstepCoef C)
+__global__ void sstep_upd2_kernel(int nr, const double *__restrict__ X1, int ldx1,
+                                  double *__restrict__ Y1, int ldy1,
+                                  const double *__restrict__ X2, int ldx2,
+                                  double *__restrict__ Y2, int ldy2, sstepCoef C)
 {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= nr) return;
-  const double *X = (blockIdx.y == 0) ? X1 : X2;
-  double *Y       = (blockIdx.y == 0) ? Y1 : Y2;
-  size_t ldx      = (blockIdx.y == 0) ? ldx1 : ldx2;
-  size_t ldy      = (blockIdx.y == 0) ? ldy1 : ldy2;
-  double a[S];
+  const double *__restrict__ X = (blockIdx.y == 0) ? X1 : X2;
+  double *__restrict__ Y       = (blockIdx.y == 0) ? Y1 : Y2;
+  size_t ldx = (blockIdx.y == 0) ? ldx1 : ldx2;
+  size_t ldy = (blockIdx.y == 0) ? ldy1 : ldy2;
+  /* all 2*S loads first, so that they are in flight together */
+  double a[S], y[S];
 #pragma unroll
-  for (int k = 0; k < S; k++) a[k] = X[k * ldx + i];
+  for (int k = 0; k < S; k++) a[k] = __ldg(X + k * ldx + i);
+#pragma unroll
+  for (int j = 0; j < S; j++) y[j] = Y[j * ldy + i];
 #pragma unroll
   for (int j = 0; j < S; j++) {
-    double y = Y[j * ldy + i];
 #pragma unroll
-    for (int k = 0; k < S; k++) y = fma(a[k], C.c[j * S + k], y);
-    Y[j * ldy + i] = y;
+    for (int k = 0; k < S; k++) y[j] = fma(a[k], C.c[j * S + k], y[j]);
   }
+#pragma unroll
+  for (int j = 0; j < S; j++) Y[j * ldy + i] = y[j];
 }
 
 /* x += P*alpha, r -= V*alpha */
 template<int S>
-__global__ void sstep_xr_kernel(int nr, const double *P, int ldp, const double *V, int ldv,
-                                double *x, double *r, sstepCoef A)
+__global__ void sstep_xr_kernel(int nr, const double *__restrict__ P, int ldp,
+                                const double *__restrict__ V, int ldv,
+                                double *__restrict__ x, double *__restrict__ r, sstepCoef A)
 {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= nr) return;
-  double dx = 0.0, dr = 0.0;
+  double xi = x[i], ri = r[i];
+  double p[S], w[S];
 #pragma unroll
   for (int k = 0; k < S; k++) {
-    dx = fma(P[(size_t) k * ldp + i], A.c[k], dx);
-    dr = fma(V[(size_t) k * ldv + i], A.c[k], dr);
+    p[k] = __ldg(P + (size_t) k * ldp + i);
+    w[k] = __ldg(V + (size_t) k * ldv + i);
   }
-  x[i] += dx;
-  r[i] -= dr;
+#pragma unroll
+  for (int k = 0; k < S; k++) {
+    xi = fma(p[k], A.c[k], xi);
+    ri = fma(-w[k], A.c[k], ri);
+  }
+  x[i] = xi;
+  r[i] = ri;
 }
 
 extern "C" {
