@@ -472,7 +472,7 @@ contains
   subroutine inner_dscg_v2()
     real(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :), B2(:, :), c0(:)
     integer(psb_ipk_), allocatable  :: pW(:)
-    logical :: rn2_fused, use_fused, on_dev, early_checked
+    logical :: rn2_fused, use_fused, on_dev, early_checked, x_pending
     character(len=8) :: env_val
     integer :: env_len, env_stat
     real(psb_dpk_) :: rn_last, rn_prev, rn_pred, rn_target
@@ -499,7 +499,11 @@ contains
     ! Fused device kernels for the Gram data and the updates (CUDA vectors
     ! only, s <= 16; each call falls back to the generic path when it cannot
     ! be used). PSB_SSTEP_FUSED=0 disables them.
+    ! With the fused residual norm, x = x + P*alpha is deferred to the update
+    ! of P and V, where P is read anyway (x_pending, applied there or on exit
+    ! from the loop, P and alpha being unchanged in between).
     use_fused = .false.
+    x_pending = .false.
 #if defined(PSB_HAVE_CUDA)
     use_fused = .true.
     call get_environment_variable('PSB_SSTEP_FUSED', env_val, env_len, env_stat)
@@ -554,7 +558,12 @@ contains
       if(doTiming) call psb_tic(timer_idx_axpby)
       on_dev = .false.
 #if defined(PSB_HAVE_CUDA)
-      if(use_fused) on_dev = psb_d_cuda_sstep_xr(P, V, alpha, x, r, s, desc_a)
+      if(use_fused .and. rn2_fused) then
+        on_dev    = psb_d_cuda_sstep_r(V, alpha, r, s, desc_a)
+        x_pending = on_dev
+      else if(use_fused) then
+        on_dev = psb_d_cuda_sstep_xr(P, V, alpha, x, r, s, desc_a)
+      end if
 #endif
       if(.not. on_dev) then
         call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
@@ -633,9 +642,18 @@ contains
       if(doTiming) call psb_tic(timer_idx_axpby)
       on_dev = .false.
 #if defined(PSB_HAVE_CUDA)
-      if(use_fused) on_dev = psb_d_cuda_sstep_upd2(P, Z, V, Q, beta, s, desc_a)
+      if(use_fused .and. x_pending) then
+        on_dev = psb_d_cuda_sstep_upd2x(P, Z, V, Q, beta, x, alpha, s, desc_a)
+        if(on_dev) x_pending = .false.
+      else if(use_fused) then
+        on_dev = psb_d_cuda_sstep_upd2(P, Z, V, Q, beta, s, desc_a)
+      end if
 #endif
       if(.not. on_dev) then
+        if(x_pending) then
+          call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
+          x_pending = .false.
+        end if
         call psb_geaxpby(P, beta, Z, desc_a, info, upd_flag = .true.)
         call psb_geaxpby(V, beta, Q, desc_a, info, upd_flag = .true.)
       end if
@@ -652,6 +670,8 @@ contains
       !Compute new rhs for alpha
       alpha = temp_fa(:, 2*s + 1)
     end do
+    ! Deferred x update of the last block (exit after the residual update)
+    if(x_pending) call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
 
     deallocate(alpha, beta, W, pW, temp_fa, aux_fa, B2, c0, stat = info)
   end subroutine

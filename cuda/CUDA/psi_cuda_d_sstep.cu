@@ -5,6 +5,8 @@
  *                          vectors: [P Z r]^T [Q r], returned in the layout
  *                          of temp_fa(s, 2*s+2) (see psb_d_cuda_sstep_mod).
  *  psi_cuda_d_sstep_upd2 : Z = Z + P*beta and Q = Q + V*beta, one launch.
+ *  psi_cuda_d_sstep_upd2x: the same plus x = x + P*alpha, with P read once.
+ *  psi_cuda_d_sstep_r    : r = r - V*alpha (x is then updated by upd2x).
  *  psi_cuda_d_sstep_xr   : x = x + P*alpha and r = r - V*alpha, one launch.
  *
  * All vectors are MultiVectDevice structures (column major, pitch_). The
@@ -38,7 +40,8 @@ struct sstepCols {
 };
 
 struct sstepCoef {
-  double c[SSTEP_MAXS * SSTEP_MAXS];
+  double c[SSTEP_MAXS * SSTEP_MAXS];   /* beta (s x s, col major) or alpha */
+  double a[SSTEP_MAXS];                /* alpha for the x update in upd2  */
 };
 
 /* ------------------------------------------------------------------------ */
@@ -249,12 +252,15 @@ int psi_cuda_d_sstep_gram(void *P, void *Z, void *r, void *Q, int s, int nr, dou
 /* Updates                                                                  */
 /* ------------------------------------------------------------------------ */
 
-/* blockIdx.y = 0: Y1 += X1*C, blockIdx.y = 1: Y2 += X2*C (C is s x s, col major) */
+/* blockIdx.y = 0: Y1 += X1*C, blockIdx.y = 1: Y2 += X2*C (C is s x s, col
+ * major). With XV not null, also XV += X1*a in the blockIdx.y = 0 half, while
+ * X1 is in registers (the deferred x += P*alpha of the s-step CG). */
 template<int S>
 __global__ void sstep_upd2_kernel(int nr, const double *__restrict__ X1, int ldx1,
                                   double *__restrict__ Y1, int ldy1,
                                   const double *__restrict__ X2, int ldx2,
-                                  double *__restrict__ Y2, int ldy2, sstepCoef C)
+                                  double *__restrict__ Y2, int ldy2,
+                                  double *__restrict__ XV, sstepCoef C)
 {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= nr) return;
@@ -275,6 +281,12 @@ __global__ void sstep_upd2_kernel(int nr, const double *__restrict__ X1, int ldx
   }
 #pragma unroll
   for (int j = 0; j < S; j++) Y[j * ldy + i] = y[j];
+  if ((XV != NULL) && (blockIdx.y == 0)) {
+    double xi = XV[i];
+#pragma unroll
+    for (int k = 0; k < S; k++) xi = fma(a[k], C.a[k], xi);
+    XV[i] = xi;
+  }
 }
 
 /* x += P*alpha, r -= V*alpha */
@@ -301,25 +313,71 @@ __global__ void sstep_xr_kernel(int nr, const double *__restrict__ P, int ldp,
   r[i] = ri;
 }
 
+/* r -= V*alpha */
+template<int S>
+__global__ void sstep_r_kernel(int nr, const double *__restrict__ V, int ldv,
+                               double *__restrict__ r, sstepCoef A)
+{
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= nr) return;
+  double ri = r[i];
+  double w[S];
+#pragma unroll
+  for (int k = 0; k < S; k++) w[k] = __ldg(V + (size_t) k * ldv + i);
+#pragma unroll
+  for (int k = 0; k < S; k++) ri = fma(-w[k], A.c[k], ri);
+  r[i] = ri;
+}
+
 extern "C" {
 
-/* Z = Z + P*beta, Q = Q + V*beta; beta host array (s, s) col major */
-int psi_cuda_d_sstep_upd2(void *P, void *Z, void *V, void *Q, const double *beta, int s, int nr)
+/* Z = Z + P*beta, Q = Q + V*beta and, with x not null, x = x + P*alpha;
+ * beta host array (s, s) col major, alpha host array (s) */
+int psi_cuda_d_sstep_upd2x(void *P, void *Z, void *V, void *Q, const double *beta,
+                           void *x, const double *alpha, int s, int nr)
 {
   if (s < 1 || s > SSTEP_MAXS) return -1;
   if (!mv_ok(P, s, nr) || !mv_ok(Z, s, nr) || !mv_ok(V, s, nr) || !mv_ok(Q, s, nr)) return -1;
+  if ((x != NULL) && !mv_ok(x, 1, nr)) return -1;
   if (nr <= 0) return 0;
   cudaStream_t stream = psb_cudaGetHandle()->currentStream;
   sstepCoef C;
   for (int k = 0; k < s * s; k++) C.c[k] = beta[k];
+  for (int k = 0; k < s; k++) C.a[k] = (x != NULL) ? alpha[k] : 0.0;
+  double *xv = (x != NULL) ? mv_col(x, 0) : NULL;
   struct MultiVectDevice *dP = (struct MultiVectDevice *) P, *dZ = (struct MultiVectDevice *) Z;
   struct MultiVectDevice *dV = (struct MultiVectDevice *) V, *dQ = (struct MultiVectDevice *) Q;
   dim3 grid((nr + UPD_THREADS - 1) / UPD_THREADS, 2);
 #define UPD_CALL(S) sstep_upd2_kernel<S><<<grid, UPD_THREADS, 0, stream>>>(nr,             \
       (const double *) dP->v_, dP->pitch_, (double *) dZ->v_, dZ->pitch_,                   \
-      (const double *) dV->v_, dV->pitch_, (double *) dQ->v_, dQ->pitch_, C)
+      (const double *) dV->v_, dV->pitch_, (double *) dQ->v_, dQ->pitch_, xv, C)
   SSTEP_DISPATCH(s, UPD_CALL)
 #undef UPD_CALL
+  cudaError_t err = cudaGetLastError();
+  return (err == cudaSuccess) ? 0 : (int) err;
+}
+
+/* Z = Z + P*beta, Q = Q + V*beta */
+int psi_cuda_d_sstep_upd2(void *P, void *Z, void *V, void *Q, const double *beta, int s, int nr)
+{
+  return psi_cuda_d_sstep_upd2x(P, Z, V, Q, beta, NULL, NULL, s, nr);
+}
+
+/* r = r - V*alpha; alpha host array (s) */
+int psi_cuda_d_sstep_r(void *V, const double *alpha, void *r, int s, int nr)
+{
+  if (s < 1 || s > SSTEP_MAXS) return -1;
+  if (!mv_ok(V, s, nr) || !mv_ok(r, 1, nr)) return -1;
+  if (nr <= 0) return 0;
+  cudaStream_t stream = psb_cudaGetHandle()->currentStream;
+  sstepCoef A;
+  for (int k = 0; k < s; k++) A.c[k] = alpha[k];
+  struct MultiVectDevice *dV = (struct MultiVectDevice *) V;
+  int grid = (nr + UPD_THREADS - 1) / UPD_THREADS;
+#define R_CALL(S) sstep_r_kernel<S><<<grid, UPD_THREADS, 0, stream>>>(nr,                   \
+      (const double *) dV->v_, dV->pitch_, (double *) mv_col(r, 0), A)
+  SSTEP_DISPATCH(s, R_CALL)
+#undef R_CALL
   cudaError_t err = cudaGetLastError();
   return (err == cudaSuccess) ? 0 : (int) err;
 }
