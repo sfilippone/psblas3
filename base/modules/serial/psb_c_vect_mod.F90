@@ -1077,18 +1077,18 @@ module psb_c_multivect_mod
     end subroutine c_mvect_set_remote_build
   end interface
 
-  interface 
+  interface psb_set_multivect_default
     module subroutine psb_c_set_multivect_default(v)
       class(psb_c_base_multivect_type), intent(in) :: v
     end subroutine psb_c_set_multivect_default
-  end interface
+  end interface psb_set_multivect_default
 
-  interface 
+  interface psb_get_multivect_default
     module function psb_c_get_multivect_default(v) result(res)
       class(psb_c_multivect_type), intent(in) :: v
       class(psb_c_base_multivect_type), pointer :: res
     end function psb_c_get_multivect_default
-  end interface
+  end interface psb_get_multivect_default
 
   interface 
     module function psb_c_get_base_multivect_default() result(res)
@@ -1285,8 +1285,7 @@ module psb_c_multivect_mod
   end interface
 
   interface 
-    module function c_mvect_get_ncfs(n, x) result(res)
-      integer(psb_ipk_)                           :: n
+    module function c_mvect_get_ncfs(x) result(res)
       class(psb_c_multivect_type), intent(inout)  :: x
       integer(psb_ipk_) :: res
     end function c_mvect_get_ncfs
@@ -1294,15 +1293,15 @@ module psb_c_multivect_mod
 
   interface 
     module function c_mvect_get_dupl(x) result(res)
-      class(psb_c_multivect_type), intent(in) :: x
+      class(psb_c_multivect_type), intent(inout) :: x
       integer(psb_ipk_) :: res
     end function c_mvect_get_dupl
   end interface
 
   interface 
-    module subroutine c_mvect_set_dupl(x, val)
+    module subroutine c_mvect_set_dupl(n, x)
+      integer(psb_ipk_)                           :: n
       class(psb_c_multivect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(in), optional :: val
     end subroutine c_mvect_set_dupl
   end interface
 

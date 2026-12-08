@@ -932,6 +932,15 @@ contains
     end if
   end subroutine l_mvect_free
   
+  module subroutine l_mvect_reinit(x, info)
+    class(psb_l_multivect_type), intent(inout)  :: x
+    integer(psb_ipk_), intent(out)              :: info
+
+    info = psb_success_
+    if(allocated(x%v)) call x%v%reinit(info)
+    if(info == psb_success_) call x%set_upd()
+  end subroutine l_mvect_reinit
+
   module subroutine l_mvect_set_ncfs(n, x)
     integer(psb_ipk_)                           :: n
     class(psb_l_multivect_type), intent(inout)  :: x
@@ -939,7 +948,7 @@ contains
     if(allocated(x%v)) call x%v%set_ncfs(n)
   end subroutine l_mvect_set_ncfs
 
-  function l_mvect_get_ncfs(n, x) result(res)
+  module function l_mvect_get_ncfs(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_) :: res
 
@@ -953,7 +962,7 @@ contains
     if(allocated(x%v)) call x%v%set_dupl(n)
   end subroutine l_mvect_set_dupl
 
-  function l_mvect_get_dupl(x) result(res)
+  module function l_mvect_get_dupl(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_) :: res
 
@@ -967,7 +976,7 @@ contains
     if(allocated(x%v)) call x%v%set_state(n)
   end subroutine l_mvect_set_state
 
-  function l_mvect_get_state(n, x) result(res)
+  module function l_mvect_get_state(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_) :: res
 
@@ -980,7 +989,7 @@ contains
     if(allocated(x%v)) call x%v%set_null()
   end subroutine l_mvect_set_null
 
-  function l_mvect_is_null(x) result(res)
+  module function l_mvect_is_null(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     logical :: res
 
@@ -994,7 +1003,7 @@ contains
     if(allocated(x%v)) call x%v%set_bld()
   end subroutine l_mvect_set_bld
 
-  function l_mvect_is_bld(x) result(res)
+  module function l_mvect_is_bld(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     logical :: res
 
