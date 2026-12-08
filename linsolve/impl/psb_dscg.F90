@@ -37,16 +37,28 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   character(len=*), parameter :: methdbasename = 'sStepCG'
   character(len=20)           :: methdfullname
 
-  type(psb_d_vect_type)           :: r  
-  type(psb_d_multivect_type)      :: Z, Q, P, V, temp_mv
+  type(psb_d_vect_type), pointer      :: r
+  type(psb_d_multivect_type), pointer :: Z, Q, P, V, aux_mv
   real(psb_dpk_)                  :: cheb_coeff(3)
   integer(psb_ipk_)               :: itidx
-  
+
   type(psb_itconv_type)         :: stopdat
   real(psb_dpk_)                :: derr
 
-  type(psb_d_multivect_type), target  :: aux_mv
   real(psb_dpk_), allocatable, target :: aux_fa(:)
+
+  ! Work space (r, the s-column multivectors Z, Q, P, V and the 3-column
+  ! aux_mv). The saved one is kept between calls and rebuilt only when s, the
+  ! number of local columns or the storage type change; a nested call, which
+  ! finds it in use, or PSB_KRYLOV_KEEP_WORK=0 works on a local one, freed on
+  ! exit. See get_work.
+  type(psb_d_vect_type), save, target      :: ws_r
+  type(psb_d_multivect_type), save, target :: ws_Z, ws_Q, ws_P, ws_V, ws_aux
+  integer(psb_ipk_), save :: ws_s = -1, ws_ncol = -1
+  logical, save           :: ws_busy = .false.
+  type(psb_d_vect_type), target      :: lc_r
+  type(psb_d_multivect_type), target :: lc_Z, lc_Q, lc_P, lc_V, lc_aux
+  logical :: use_ws
 
   character(len=3), parameter   :: forwardGS = "FGS"
   character(len=3), parameter   :: lapackLU = "LLU"
@@ -71,6 +83,7 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
                             & timer_idx_GEMM, timer_idx_gramfact, timer_idx_gramsolve
 
   info = psb_success_
+  use_ws = .false.
   call psb_erractionsave(err_act)
 
   if(doTiming) then
@@ -171,21 +184,10 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   vect_mold  => vect_base
 #endif
   
-  !Allocate and assembly data structure
-  if(info == psb_success_) call psb_geall(r, desc_a, info)
-  if(info == psb_success_) call psb_geall(Z, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(Q, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(P, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(V, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(aux_mv, desc_a, info, n = 3)
-  if(info == psb_success_) call psb_geasb(r, desc_a, info, mold = vect_mold)
-  if(info == psb_success_) call psb_geasb(Z, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(Q, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(P, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold)
+  ! Work space, zeroed as the previous geall/geasb left it
+  call get_work()
 
-  if(info /= psb_success_) then 
+  if(info /= psb_success_) then
     info = psb_err_from_subroutine_ 
     call psb_errpush(info, name)
     goto 9999
@@ -246,12 +248,7 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   if(present(err)) err = derr
   if(present(iter)) iter = iter * s
 
-  if(info == psb_success_) call psb_gefree(r, desc_a, info)
-  if(info == psb_success_) call psb_gefree(Z, desc_a, info)
-  if(info == psb_success_) call psb_gefree(Q, desc_a, info)
-  if(info == psb_success_) call psb_gefree(P, desc_a, info)
-  if(info == psb_success_) call psb_gefree(V, desc_a, info)
-  if(info == psb_success_) call psb_gefree(aux_mv, desc_a, info)
+  call release_work()
 
   if(info /= psb_success_) then
     call psb_errpush(info,name)
@@ -266,10 +263,117 @@ subroutine psb_dscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   call psb_erractionrestore(err_act)
   return
 
-9999 call psb_error_handler(err_act)
+9999 call release_work()
+  call psb_error_handler(err_act)
   return
 
-contains 
+contains
+  !
+  ! Point r, Z, Q, P, V, aux_mv to the saved work space (rebuilt if it does not
+  ! fit this call) or, when that is in use or disabled, to a local one. The
+  ! objects are built directly with the molds (geasb with scratch: no host
+  ! copy and no halo exchange) and zeroed on every call.
+  !
+  subroutine get_work()
+    use_ws = keep_work() .and. (.not. ws_busy)
+    if(use_ws) then
+      ws_busy = .true.
+      if(.not. ws_fits()) then
+        call free_ws()
+        call build_work(ws_r, ws_Z, ws_Q, ws_P, ws_V, ws_aux)
+        if(info == psb_success_) then
+          ws_s    = s
+          ws_ncol = n_col
+        end if
+      end if
+      r => ws_r
+      Z => ws_Z
+      Q => ws_Q
+      P => ws_P
+      V => ws_V
+      aux_mv => ws_aux
+    else
+      if(.not. ws_busy) call free_ws()
+      call build_work(lc_r, lc_Z, lc_Q, lc_P, lc_V, lc_aux)
+      r => lc_r
+      Z => lc_Z
+      Q => lc_Q
+      P => lc_P
+      V => lc_V
+      aux_mv => lc_aux
+    end if
+    if(info == psb_success_) then
+      call r%zero()
+      call Z%zero()
+      call Q%zero()
+      call P%zero()
+      call V%zero()
+      call aux_mv%zero()
+    end if
+  end subroutine get_work
+
+  subroutine build_work(wr, wz, wq, wp, wv, wa)
+    type(psb_d_vect_type), intent(inout)      :: wr
+    type(psb_d_multivect_type), intent(inout) :: wz, wq, wp, wv, wa
+
+    call psb_geasb(wr, desc_a, info, mold = vect_mold, scratch = .true.)
+    if(info == psb_success_) call psb_geasb(wz, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(wq, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(wp, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(wv, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(wa, desc_a, info, mold = mvect_mold, scratch = .true., n = 3)
+  end subroutine build_work
+
+  logical function ws_fits()
+    ws_fits = (ws_s == s) .and. (ws_ncol == n_col)
+    if(ws_fits) ws_fits = allocated(ws_r%v) .and. allocated(ws_Z%v) .and. allocated(ws_Q%v) &
+                       & .and. allocated(ws_P%v) .and. allocated(ws_V%v) .and. allocated(ws_aux%v)
+    if(ws_fits) ws_fits = same_type_as(ws_r%v, vect_mold) .and. same_type_as(ws_Z%v, mvect_mold)
+  end function ws_fits
+
+  subroutine free_ws()
+    integer(psb_ipk_) :: linfo
+    if(allocated(ws_r%v))   call ws_r%free(linfo)
+    if(allocated(ws_Z%v))   call ws_Z%free(linfo)
+    if(allocated(ws_Q%v))   call ws_Q%free(linfo)
+    if(allocated(ws_P%v))   call ws_P%free(linfo)
+    if(allocated(ws_V%v))   call ws_V%free(linfo)
+    if(allocated(ws_aux%v)) call ws_aux%free(linfo)
+    ws_s    = -1
+    ws_ncol = -1
+  end subroutine free_ws
+
+  ! End of the solve (or error): the saved work space stays allocated and
+  ! becomes free for the next call, a local one is released
+  subroutine release_work()
+    integer(psb_ipk_) :: linfo
+    if(use_ws) then
+      ws_busy = .false.
+      use_ws  = .false.
+    else
+      if(allocated(lc_r%v))   call lc_r%free(linfo)
+      if(allocated(lc_Z%v))   call lc_Z%free(linfo)
+      if(allocated(lc_Q%v))   call lc_Q%free(linfo)
+      if(allocated(lc_P%v))   call lc_P%free(linfo)
+      if(allocated(lc_V%v))   call lc_V%free(linfo)
+      if(allocated(lc_aux%v)) call lc_aux%free(linfo)
+    end if
+  end subroutine release_work
+
+  ! PSB_KRYLOV_KEEP_WORK=0 (or n/N/f/F) frees the work space at every call
+  ! instead of keeping it; read once
+  logical function keep_work()
+    logical, save     :: done = .false., keep = .true.
+    character(len=8)  :: val
+    integer           :: ln, st
+    if(.not. done) then
+      call get_environment_variable('PSB_KRYLOV_KEEP_WORK', val, length = ln, status = st)
+      if((st == 0) .and. (ln > 0)) keep = (index('0nNfF', val(1:1)) == 0)
+      done = .true.
+    end if
+    keep_work = keep
+  end function keep_work
+
   subroutine inner_dscg_v1()
     real(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :)
     integer(psb_ipk_), allocatable  :: pW(:)

@@ -119,6 +119,14 @@ subroutine psb_dcg_vect(a, prec, b, x, eps, desc_a, info, &
   integer(psb_mpk_), allocatable              :: ibl(:), ispl(:), iwrk(:)
   type(psb_d_vect_type), allocatable, target  :: wwrk(:)
   type(psb_d_vect_type), pointer              :: q, p, r, z, w
+  ! Work vectors kept between calls (see get_work): rebuilt only when the
+  ! number of local columns or the storage type of X change. A nested call,
+  ! which finds them in use, or PSB_KRYLOV_KEEP_WORK=0 uses WWRK, freed on exit.
+  type(psb_d_vect_type), allocatable, save, target :: ws_wwrk(:)
+  integer(psb_ipk_), save                     :: ws_ncol = -1
+  logical, save                               :: ws_busy = .false.
+  type(psb_d_vect_type), pointer              :: wk(:)
+  logical                                     :: use_ws
   real(psb_dpk_)                              :: alpha, beta, rho, rho_old, sigma, alpha_old, beta_old
   integer(psb_ipk_)     :: itmax_, istop_, naux, it, itx, itrace_, &
                           & n_col, n_row, err_act, ieg, nspl, istebz
@@ -138,6 +146,7 @@ subroutine psb_dcg_vect(a, prec, b, x, eps, desc_a, info, &
   integer(psb_ipk_), save :: timer_idx_axpby, timer_idx_papply, timer_idx_spmv, timer_idx_dot
 
   info = psb_success_
+  use_ws = .false.
   name = 'psb_dcg'
 
   if(doTiming) then
@@ -208,19 +217,18 @@ subroutine psb_dcg_vect(a, prec, b, x, eps, desc_a, info, &
 
   naux = 4*n_col
   allocate(aux(naux), stat = info)
-  if(info == psb_success_) call psb_geall(wwrk, desc_a, info, n = 5_psb_ipk_)
-  if(info == psb_success_) call psb_geasb(wwrk, desc_a, info, mold = x%v, scratch = .true.)  
+  if(info == psb_success_) call get_work()
   if(info /= psb_success_) then 
     info = psb_err_from_subroutine_non_
     call psb_errpush(info, name)
     goto 9999
   end if
 
-  p => wwrk(1)
-  q => wwrk(2)
-  r => wwrk(3)
-  z => wwrk(4) 
-  w => wwrk(5)
+  p => wk(1)
+  q => wk(2)
+  r => wk(3)
+  z => wk(4)
+  w => wk(5)
 
   if(present(itmax)) then 
     itmax_ = itmax
@@ -358,7 +366,7 @@ subroutine psb_dcg_vect(a, prec, b, x, eps, desc_a, info, &
   call psb_end_conv(methdname, itx, desc_a, stopdat, info, derr, iter)
   if(present(err)) err = derr
 
-  if(info == psb_success_) call psb_gefree(wwrk, desc_a, info)
+  call release_work()
   if(info == psb_success_) deallocate(aux, stat = info)
   if(info /= psb_success_) then
     call psb_errpush(info, name)
@@ -373,6 +381,98 @@ subroutine psb_dcg_vect(a, prec, b, x, eps, desc_a, info, &
   call psb_erractionrestore(err_act)
   return
 
-9999 call psb_error_handler(err_act)
+9999 call release_work()
+  call psb_error_handler(err_act)
   return
+
+contains
+  !
+  ! Point WK to the saved work vectors (rebuilt if they do not fit this call)
+  ! or, when they are in use or disabled, to WWRK. The vectors are built
+  ! directly with the mold of X (geasb with scratch, no geall: no host copy)
+  ! and zeroed on every call.
+  !
+  subroutine get_work()
+    integer(psb_ipk_) :: i
+    use_ws = keep_work() .and. (.not. ws_busy)
+    if(use_ws) then
+      ws_busy = .true.
+      if(.not. ws_fits()) then
+        call free_ws()
+        allocate(ws_wwrk(5), stat = info)
+        if(info == psb_success_) call psb_geasb(ws_wwrk, desc_a, info, mold = x%v, scratch = .true.)
+        if(info == psb_success_) ws_ncol = n_col
+      end if
+      wk => ws_wwrk
+    else
+      if(.not. ws_busy) call free_ws()
+      allocate(wwrk(5), stat = info)
+      if(info == psb_success_) call psb_geasb(wwrk, desc_a, info, mold = x%v, scratch = .true.)
+      wk => wwrk
+    end if
+    if(info == psb_success_) then
+      do i = 1, size(wk)
+        call wk(i)%zero()
+      end do
+    end if
+  end subroutine get_work
+
+  logical function ws_fits()
+    integer(psb_ipk_) :: i
+    ws_fits = (ws_ncol == n_col) .and. allocated(ws_wwrk)
+    if(ws_fits) ws_fits = (size(ws_wwrk) == 5)
+    if(ws_fits) then
+      do i = 1, 5
+        if(.not. allocated(ws_wwrk(i)%v)) then
+          ws_fits = .false.
+          exit
+        end if
+        if(.not. same_type_as(ws_wwrk(i)%v, x%v)) then
+          ws_fits = .false.
+          exit
+        end if
+      end do
+    end if
+  end function ws_fits
+
+  subroutine free_ws()
+    integer(psb_ipk_) :: i, linfo
+    if(allocated(ws_wwrk)) then
+      do i = 1, size(ws_wwrk)
+        if(allocated(ws_wwrk(i)%v)) call ws_wwrk(i)%free(linfo)
+      end do
+      deallocate(ws_wwrk, stat = linfo)
+    end if
+    ws_ncol = -1
+  end subroutine free_ws
+
+  ! End of the solve (or error): the saved vectors stay allocated and become
+  ! free for the next call, the local ones are released
+  subroutine release_work()
+    integer(psb_ipk_) :: i, linfo
+    if(use_ws) then
+      ws_busy = .false.
+      use_ws  = .false.
+    else if(allocated(wwrk)) then
+      do i = 1, size(wwrk)
+        if(allocated(wwrk(i)%v)) call wwrk(i)%free(linfo)
+      end do
+      deallocate(wwrk, stat = linfo)
+    end if
+  end subroutine release_work
+
+  ! PSB_KRYLOV_KEEP_WORK=0 (or n/N/f/F) frees the work vectors at every call
+  ! instead of keeping them; read once
+  logical function keep_work()
+    logical, save     :: done = .false., keep = .true.
+    character(len=8)  :: val
+    integer           :: ln, st
+    if(.not. done) then
+      call get_environment_variable('PSB_KRYLOV_KEEP_WORK', val, length = ln, status = st)
+      if((st == 0) .and. (ln > 0)) keep = (index('0nNfF', val(1:1)) == 0)
+      done = .true.
+    end if
+    keep_work = keep
+  end function keep_work
+
 end subroutine psb_dcg_vect
