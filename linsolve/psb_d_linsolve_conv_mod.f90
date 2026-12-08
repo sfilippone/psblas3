@@ -110,6 +110,28 @@ contains
     end if
   end function psb_d_check_conv_rn2
 
+  ! Value of the residual 2-norm below which psb_check_conv_rn2 reports
+  ! convergence (valid only when psb_conv_uses_rn2(stopdat) is true; the
+  ! denominators are set by psb_init_conv).
+  function psb_conv_target_rn2(stopdat) result(res)
+    implicit none
+    type(psb_itconv_type), intent(in) :: stopdat
+    real(psb_dpk_) :: res
+
+    real(psb_dpk_) :: den
+
+    select case(stopdat%controls(psb_ik_stopc_))
+      case(psb_istop_bn2_)
+        den = stopdat%values(psb_ik_bn2_)
+      case(psb_istop_rrn2_)
+        den = stopdat%values(psb_ik_r0n2_)
+      case default
+        den = done
+    end select
+    if(den == dzero) den = done
+    res = stopdat%values(psb_ik_eps_) * den
+  end function psb_conv_target_rn2
+
   ! Is the stopping criterion in STOPDAT based on the 2-norm of the residual?
   function psb_conv_uses_rn2(stopdat) result(res)
     implicit none

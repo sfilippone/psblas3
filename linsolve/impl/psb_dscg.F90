@@ -472,9 +472,13 @@ contains
   subroutine inner_dscg_v2()
     real(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :), B2(:, :), c0(:)
     integer(psb_ipk_), allocatable  :: pW(:)
-    logical :: rn2_fused, use_fused, on_dev
+    logical :: rn2_fused, use_fused, on_dev, early_checked
     character(len=8) :: env_val
     integer :: env_len, env_stat
+    real(psb_dpk_) :: rn_last, rn_prev, rn_pred, rn_target
+    ! An explicit test before the MPK when the predicted residual norm is
+    ! below early_fac times the target (see below)
+    real(psb_dpk_), parameter :: early_fac = 2.0_psb_dpk_
 
     ! With a 2-norm stopping criterion the residual norm is reduced together
     ! with the Gram data (column 2*s+2 of temp_fa): one global reduction per
@@ -482,6 +486,15 @@ contains
     ! same residual and with the same iteration count; on exit that MPK is
     ! wasted, X and R are not changed by it.
     rn2_fused = psb_conv_uses_rn2(stopdat)
+    ! To avoid most of the wasted MPK, the residual norm of the next block is
+    ! predicted from the last two (geometric decrease); when the prediction
+    ! is close to the target, or at ITMAX, the residual is tested before the
+    ! MPK with an explicit norm (one more global reduction, in those blocks
+    ! only), and the fused test is skipped in that block.
+    rn_last   = -done
+    rn_prev   = -done
+    rn_target = dzero
+    if(rn2_fused) rn_target = psb_conv_target_rn2(stopdat)
 
     ! Fused device kernels for the Gram data and the updates (CUDA vectors
     ! only, s <= 16; each call falls back to the generic path when it cannot
@@ -554,6 +567,18 @@ contains
         if(psb_check_conv(methdfullname, itidx, x, r, desc_a, stopdat, info)) exit
       end if
 
+      ! Early test with the fused residual norm, see above
+      early_checked = .false.
+      if(rn2_fused) then
+        rn_pred = huge(done)
+        if((rn_last > dzero) .and. (rn_prev > dzero)) rn_pred = rn_last * (rn_last / rn_prev)
+        if((rn_pred <= early_fac * rn_target) .or. (itidx >= itmax_)) then
+          early_checked = .true.
+          if(psb_check_conv_rn2(methdfullname, itidx, psb_genrm2(r, desc_a, info), &
+                              & desc_a, stopdat, info)) exit
+        end if
+      end if
+
       ! Matrix power kernel
       if(doTiming) call psb_tic(timer_idx_mpk)
       call psb_pMPK(a, prec, r, Z, Q, s, desc_a, info, base_type = base_type_, &
@@ -581,8 +606,11 @@ contains
 
       ! Check convergence on the residual norm reduced with the Gram data
       if(rn2_fused) then
-        if(psb_check_conv_rn2(methdfullname, itidx, sqrt(max(temp_fa(1, 2*s + 2), dzero)), &
-                            & desc_a, stopdat, info)) exit
+        rn_prev = rn_last
+        rn_last = sqrt(max(temp_fa(1, 2*s + 2), dzero))
+        if(.not. early_checked) then
+          if(psb_check_conv_rn2(methdfullname, itidx, rn_last, desc_a, stopdat, info)) exit
+        end if
       end if
 
       !Compute new rhs for beta
