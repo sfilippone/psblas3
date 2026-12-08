@@ -1297,6 +1297,35 @@ contains
   !! \param z     The class(base_vect) to be added
   !! \param info   return code
   !!
+  !
+  !> Function  base_addmlt
+  !! \memberof  psb_d_base_vect_type
+  !! \brief ADDMLT y = y + d*(x + w), entrywise
+  !!
+  module subroutine d_base_addmlt(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)               :: m
+    class(psb_d_base_vect_type), intent(inout)  :: d, x, w, y
+    integer(psb_ipk_), intent(out)              :: info
+
+    integer(psb_ipk_) :: i
+
+    info = psb_success_
+    if(d%is_dev()) call d%sync()
+    if(x%is_dev()) call x%sync()
+    if(w%is_dev()) call w%sync()
+    if(y%is_dev()) call y%sync()
+    if((size(d%v) < m) .or. (size(x%v) < m) .or. (size(w%v) < m) .or. (size(y%v) < m)) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, 'd_base_addmlt')
+      return
+    end if
+    do i = 1, m
+      y%v(i) = y%v(i) + d%v(i) * (x%v(i) + w%v(i))
+    end do
+    call y%set_host()
+  end subroutine d_base_addmlt
+
   module subroutine d_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
     implicit none
     integer(psb_ipk_), intent(in)               :: m

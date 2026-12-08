@@ -209,6 +209,7 @@ module psb_d_base_vect_mod
     ! to handle multiple requirements from preconditioners
     !
     procedure, pass(y) :: mlt_v    => d_base_mlt_v
+    procedure, pass(y) :: addmlt   => d_base_addmlt
     procedure, pass(y) :: mlt_a    => d_base_mlt_a
     procedure, pass(z) :: mlt_a_2  => d_base_mlt_a_2
     procedure, pass(z) :: mlt_v_2  => d_base_mlt_v_2
@@ -1052,6 +1053,25 @@ module psb_d_base_vect_mod
   !! \param z     The class(base_vect) to be added
   !! \param info   return code
   !!
+  !
+  !> Function  base_addmlt
+  !! \memberof  psb_d_base_vect_type
+  !! \brief ADDMLT y = y + d*(x + w), entrywise (one pass; e.g. a Jacobi
+  !!        sweep y = y + D^-1 (b - A y) with w = -A y and d = D^-1)
+  !! \param m    Number of entries to be considered
+  !! \param d    The class(base_vect) with the entrywise factors
+  !! \param x    The class(base_vect) to be added
+  !! \param w    The class(base_vect) to be added
+  !! \param info return code
+  !!
+  interface
+    module subroutine d_base_addmlt(m, d, x, w, y, info)
+      integer(psb_ipk_), intent(in)               :: m
+      class(psb_d_base_vect_type), intent(inout)  :: d, x, w, y
+      integer(psb_ipk_), intent(out)              :: info
+    end subroutine d_base_addmlt
+  end interface
+  !
   interface
     module subroutine d_base_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
       integer(psb_ipk_), intent(in)               :: m

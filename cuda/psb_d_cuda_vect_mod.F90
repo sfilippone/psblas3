@@ -106,6 +106,7 @@ module psb_d_cuda_vect_mod
     procedure, pass(y) :: axpby_a  => d_cuda_axpby_a
     procedure, pass(z) :: upd_xyz  => d_cuda_upd_xyz
     procedure, pass(y) :: mlt_v    => d_cuda_mlt_v
+    procedure, pass(y) :: addmlt   => d_cuda_addmlt
     procedure, pass(y) :: mlt_a    => d_cuda_mlt_a
     procedure, pass(z) :: mlt_a_2  => d_cuda_mlt_a_2
     procedure, pass(z) :: mlt_v_2  => d_cuda_mlt_v_2
@@ -124,6 +125,16 @@ module psb_d_cuda_vect_mod
   interface psb_d_vect_cuda_
     module procedure constructor
   end interface psb_d_vect_cuda_
+
+  ! y = y + d*(x + w) on the device (cuda/CUDA/psi_cuda_d_vect_ops.cu)
+  interface
+    function psi_cuda_d_addmlt(n, d, x, w, y) result(res) bind(c, name='psi_cuda_d_addmlt')
+      use iso_c_binding
+      integer(c_int), value :: n
+      type(c_ptr), value    :: d, x, w, y
+      integer(c_int)        :: res
+    end function psi_cuda_d_addmlt
+  end interface
 
 contains
   function constructor(x) result(this)
@@ -1189,6 +1200,40 @@ contains
       call z%axpby(m, gamma, y, delta, info)
     end if
   end subroutine d_cuda_upd_xyz
+
+  subroutine d_cuda_addmlt(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)               :: m
+    class(psb_d_base_vect_type), intent(inout)  :: d, x, w
+    class(psb_d_vect_cuda), intent(inout)       :: y
+    integer(psb_ipk_), intent(out)              :: info
+
+    info = psb_success_
+    select type(dd => d)
+    type is (psb_d_vect_cuda)
+      select type(xx => x)
+      type is (psb_d_vect_cuda)
+        select type(ww => w)
+        type is (psb_d_vect_cuda)
+          if(dd%is_host()) call dd%sync()
+          if(xx%is_host()) call xx%sync()
+          if(ww%is_host()) call ww%sync()
+          if(y%is_host())  call y%sync()
+          info = psi_cuda_d_addmlt(m, dd%deviceVect, xx%deviceVect, ww%deviceVect, y%deviceVect)
+          if(info == 0) then
+            call y%set_dev()
+            return
+          end if
+          info = psb_success_
+        end select
+      end select
+    end select
+    ! Generic path (host). The parent component has the base dynamic type,
+    ! so the state of Y is handled here, not in the base method.
+    if(y%is_dev()) call y%sync()
+    call y%psb_d_base_vect_type%addmlt(m, d, x, w, info)
+    call y%set_host()
+  end subroutine d_cuda_addmlt
 
   subroutine d_cuda_xyzw(m, a, b, c, d, e, f, x, y, z, w, info)
     use psi_serial_mod

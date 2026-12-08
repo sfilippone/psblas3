@@ -731,6 +731,20 @@ contains
     if(allocated(z%v)) call z%v%axpby(m, alpha, x, beta, y, info)
   end subroutine d_vect_axpby_a2
 
+  module subroutine d_vect_addmlt(m, d, x, w, y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)         :: m
+    class(psb_d_vect_type), intent(inout) :: d, x, w, y
+    integer(psb_ipk_), intent(out)        :: info
+
+    info = psb_success_
+    if(allocated(y%v) .and. allocated(d%v) .and. allocated(x%v) .and. allocated(w%v)) then
+      call y%v%addmlt(m, d%v, x%v, w%v, info)
+    else
+      info = psb_err_invalid_vect_state_
+    end if
+  end subroutine d_vect_addmlt
+
   module subroutine d_vect_upd_xyz(m, alpha, beta, gamma, delta, x, y, z, info)
     implicit none
     integer(psb_ipk_), intent(in)         :: m
