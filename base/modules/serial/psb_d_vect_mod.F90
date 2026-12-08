@@ -1087,6 +1087,8 @@ module psb_d_multivect_mod
     ! Element wise multiplication operations with externel vector output
     procedure, pass(y) :: mlt_vm_e    => d_mvect_mlt_vm_ext
     procedure, pass(y) :: mlt_mm_e    => d_mvect_mlt_mm_ext
+    ! Column IDX_Y of Y plus D times the sum of column IDX_X of X and W
+    procedure, pass(y) :: add_scaled_sum => d_mvect_add_scaled_sum
     ! All procedures exported as mlt
     generic, public    :: mlt         => mlt_v_f, mlt_v_i, &
                                           mlt_m_f, mlt_m_i, &
@@ -1714,6 +1716,16 @@ module psb_d_multivect_mod
       integer(psb_ipk_), intent(out)              :: info
       character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
     end subroutine d_mvect_mlt_vm_ext
+  end interface
+
+  ! Column idx_y of y plus d*(column idx_x of x + w), entrywise
+  interface
+    module subroutine d_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+      integer(psb_ipk_), intent(in)              :: m, idx_x, idx_y
+      class(psb_d_vect_type), intent(inout)      :: d, w
+      class(psb_d_multivect_type), intent(inout) :: x, y
+      integer(psb_ipk_), intent(out)             :: info
+    end subroutine d_mvect_add_scaled_sum
   end interface
     
   interface 

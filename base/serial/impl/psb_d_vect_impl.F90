@@ -2340,6 +2340,29 @@ contains
 
     call y%v%mlt(m, alpha, x%v, idx_y, beta, z%v, info, conjgx, conjgy)
   end subroutine d_mvect_mlt_vm_ext
+
+  module subroutine d_mvect_add_scaled_sum(m, d, x, idx_x, w, y, idx_y, info)
+    implicit none
+    integer(psb_ipk_), intent(in)              :: m, idx_x, idx_y
+    class(psb_d_vect_type), intent(inout)      :: d, w
+    class(psb_d_multivect_type), intent(inout) :: x, y
+    integer(psb_ipk_), intent(out)             :: info
+
+    info = psb_success_
+    if((.not. allocated(d%v)) .or. (.not. allocated(w%v))) then
+      info = psb_err_invalid_vect_state_
+      return
+    end if
+    if((.not. allocated(x%v)) .or. (.not. allocated(y%v))) then
+      info = psb_err_invalid_mvect_state_
+      return
+    end if
+    if((idx_x < 1) .or. (idx_x > x%get_ncols()) .or. (idx_y < 1) .or. (idx_y > y%get_ncols())) then
+      info = psb_err_entry_out_of_bounds_
+      return
+    end if
+    call y%v%add_scaled_sum(m, d%v, x%v, idx_x, w%v, idx_y, info)
+  end subroutine d_mvect_add_scaled_sum
   
   module subroutine d_mvect_mlt_mm_ext(m, alpha, x, idx_x, y, idx_y, beta, z, info, conjgx, conjgy)
     implicit none
