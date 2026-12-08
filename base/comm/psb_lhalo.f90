@@ -205,9 +205,11 @@ end subroutine psb_lhalo_vect
 !                                       psb_comm_ext_     use ext_index 
 !                                       psb_comm_ovrl_    use ovrl_index
 !                                       psb_comm_mov_     use ovr_mst_idx
+!   col       -  integer(optional).            Exchange only this column of the multivector
+!                                       (tran = 'N' only); default all columns
 !
 !
-subroutine  psb_lhalo_multivect(x,desc_a,info,work,tran,mode,data)
+subroutine  psb_lhalo_multivect(x,desc_a,info,work,tran,mode,data,col)
   use psb_base_mod, psb_protect_name => psb_lhalo_multivect
   use psi_mod
   implicit none
@@ -217,6 +219,7 @@ subroutine  psb_lhalo_multivect(x,desc_a,info,work,tran,mode,data)
   integer(psb_ipk_), intent(out)                    :: info
   integer(psb_lpk_), target, optional, intent(inout)  :: work(:)
   integer(psb_ipk_), intent(in), optional           :: mode,data
+  integer(psb_ipk_), intent(in), optional           :: col
   character, intent(in), optional         :: tran
 
   ! locals
@@ -314,8 +317,13 @@ subroutine  psb_lhalo_multivect(x,desc_a,info,work,tran,mode,data)
   ! exchange halo elements
   if(tran_ == 'N') then
     call psi_swapdata(imode,lzero,x%v,&
-         & desc_a,iwork,info,data=data_)
+         & desc_a,iwork,info,data=data_,col=col)
   else if((tran_ == 'T').or.(tran_ == 'C')) then
+    if (present(col)) then
+      info = psb_err_internal_error_
+      call psb_errpush(info,name,a_err='col with transpose exchange')
+      goto 9999
+    end if
     call psi_swaptran(imode,lone,x%v,&
          & desc_a,iwork,info)
   else

@@ -68,7 +68,7 @@ module psb_c_comm_mod
       integer(psb_ipk_), intent(in), optional           :: mode,data
       character, intent(in), optional         :: tran
     end subroutine psb_chalo_vect
-    subroutine psb_chalo_multivect(x,desc_a,info,work,tran,mode,data)
+    subroutine psb_chalo_multivect(x,desc_a,info,work,tran,mode,data,col)
       import
       implicit none
       type(psb_c_multivect_type), intent(inout)   :: x
@@ -76,6 +76,7 @@ module psb_c_comm_mod
       integer(psb_ipk_), intent(out)                    :: info
       complex(psb_spk_), target, optional, intent(inout) :: work(:)
       integer(psb_ipk_), intent(in), optional           :: mode,data
+      integer(psb_ipk_), intent(in), optional           :: col
       character, intent(in), optional         :: tran
     end subroutine psb_chalo_multivect
   end interface psb_halo
