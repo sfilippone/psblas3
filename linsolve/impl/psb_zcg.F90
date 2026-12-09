@@ -119,6 +119,14 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
   integer(psb_mpk_), allocatable              :: ibl(:), ispl(:), iwrk(:)
   type(psb_z_vect_type), allocatable, target  :: wwrk(:)
   type(psb_z_vect_type), pointer              :: q, p, r, z, w
+  ! Work vectors kept between calls (see get_work), rebuilt only when the
+  ! number of local columns or the storage type of X change. A nested call,
+  ! which finds them in use, or PSB_KRYLOV_KEEP_WORK=0 uses WWRK, freed on exit.
+  type(psb_z_vect_type), allocatable, save, target :: saved_work(:)
+  integer(psb_ipk_), save                     :: saved_num_cols = -1
+  logical, save                               :: saved_work_in_use = .false.
+  type(psb_z_vect_type), pointer              :: work_vectors(:)
+  logical                                     :: using_saved_work
   complex(psb_dpk_)                              :: alpha, beta, rho, rho_old, sigma, alpha_old, beta_old
   integer(psb_ipk_)     :: itmax_, istop_, naux, it, itx, itrace_, &
                           & n_col, n_row, err_act, ieg, nspl, istebz
@@ -138,6 +146,7 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
   integer(psb_ipk_), save :: timer_idx_axpby, timer_idx_papply, timer_idx_spmv, timer_idx_dot
 
   info = psb_success_
+  using_saved_work = .false.
   name = 'psb_zcg'
 
   if(doTiming) then
@@ -208,19 +217,18 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
 
   naux = 4*n_col
   allocate(aux(naux), stat = info)
-  if(info == psb_success_) call psb_geall(wwrk, desc_a, info, n = 5_psb_ipk_)
-  if(info == psb_success_) call psb_geasb(wwrk, desc_a, info, mold = x%v, scratch = .true.)  
+  if(info == psb_success_) call get_work()
   if(info /= psb_success_) then 
     info = psb_err_from_subroutine_non_
     call psb_errpush(info, name)
     goto 9999
   end if
 
-  p => wwrk(1)
-  q => wwrk(2)
-  r => wwrk(3)
-  z => wwrk(4) 
-  w => wwrk(5)
+  p => work_vectors(1)
+  q => work_vectors(2)
+  r => work_vectors(3)
+  z => work_vectors(4)
+  w => work_vectors(5)
 
   if(present(itmax)) then 
     itmax_ = itmax
@@ -326,7 +334,7 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
   call psb_end_conv(methdname, itx, desc_a, stopdat, info, derr, iter)
   if(present(err)) err = derr
 
-  if(info == psb_success_) call psb_gefree(wwrk, desc_a, info)
+  call release_work()
   if(info == psb_success_) deallocate(aux, stat = info)
   if(info /= psb_success_) then
     call psb_errpush(info, name)
@@ -341,6 +349,98 @@ subroutine psb_zcg_vect(a, prec, b, x, eps, desc_a, info, &
   call psb_erractionrestore(err_act)
   return
 
-9999 call psb_error_handler(err_act)
+9999 call release_work()
+  call psb_error_handler(err_act)
   return
+
+contains
+  !
+  ! Point WORK_VECTORS to the saved work vectors (rebuilt if they do not fit this call)
+  ! or, when they are in use or disabled, to WWRK. The vectors are built
+  ! directly with the mold of X (geasb with scratch and no geall, so there is
+  ! no host copy) and zeroed on every call.
+  !
+  subroutine get_work()
+    integer(psb_ipk_) :: vector_index
+    using_saved_work = keep_work() .and. (.not. saved_work_in_use)
+    if(using_saved_work) then
+      saved_work_in_use = .true.
+      if(.not. saved_work_fits()) then
+        call free_saved_work()
+        allocate(saved_work(5), stat = info)
+        if(info == psb_success_) call psb_geasb(saved_work, desc_a, info, mold = x%v, scratch = .true.)
+        if(info == psb_success_) saved_num_cols = n_col
+      end if
+      work_vectors => saved_work
+    else
+      if(.not. saved_work_in_use) call free_saved_work()
+      allocate(wwrk(5), stat = info)
+      if(info == psb_success_) call psb_geasb(wwrk, desc_a, info, mold = x%v, scratch = .true.)
+      work_vectors => wwrk
+    end if
+    if(info == psb_success_) then
+      do vector_index = 1, size(work_vectors)
+        call work_vectors(vector_index)%zero()
+      end do
+    end if
+  end subroutine get_work
+
+  logical function saved_work_fits()
+    integer(psb_ipk_) :: vector_index
+    saved_work_fits = (saved_num_cols == n_col) .and. allocated(saved_work)
+    if(saved_work_fits) saved_work_fits = (size(saved_work) == 5)
+    if(saved_work_fits) then
+      do vector_index = 1, 5
+        if(.not. allocated(saved_work(vector_index)%v)) then
+          saved_work_fits = .false.
+          exit
+        end if
+        if(.not. same_type_as(saved_work(vector_index)%v, x%v)) then
+          saved_work_fits = .false.
+          exit
+        end if
+      end do
+    end if
+  end function saved_work_fits
+
+  subroutine free_saved_work()
+    integer(psb_ipk_) :: vector_index, free_info
+    if(allocated(saved_work)) then
+      do vector_index = 1, size(saved_work)
+        if(allocated(saved_work(vector_index)%v)) call saved_work(vector_index)%free(free_info)
+      end do
+      deallocate(saved_work, stat = free_info)
+    end if
+    saved_num_cols = -1
+  end subroutine free_saved_work
+
+  ! At the end of the solve (or on error) the saved vectors stay allocated and
+  ! become free for the next call, the local ones are released
+  subroutine release_work()
+    integer(psb_ipk_) :: vector_index, free_info
+    if(using_saved_work) then
+      saved_work_in_use = .false.
+      using_saved_work  = .false.
+    else if(allocated(wwrk)) then
+      do vector_index = 1, size(wwrk)
+        if(allocated(wwrk(vector_index)%v)) call wwrk(vector_index)%free(free_info)
+      end do
+      deallocate(wwrk, stat = free_info)
+    end if
+  end subroutine release_work
+
+  ! PSB_KRYLOV_KEEP_WORK=0 (or n/N/f/F) frees the work vectors at every call
+  ! instead of keeping them, the variable is read once
+  logical function keep_work()
+    logical, save     :: env_read = .false., keep_enabled = .true.
+    character(len=8)  :: env_value
+    integer           :: env_length, env_status
+    if(.not. env_read) then
+      call get_environment_variable('PSB_KRYLOV_KEEP_WORK', env_value, length = env_length, status = env_status)
+      if((env_status == 0) .and. (env_length > 0)) keep_enabled = (index('0nNfF', env_value(1:1)) == 0)
+      env_read = .true.
+    end if
+    keep_work = keep_enabled
+  end function keep_work
+
 end subroutine psb_zcg_vect
