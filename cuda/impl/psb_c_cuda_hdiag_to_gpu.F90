@@ -69,7 +69,7 @@ subroutine psb_c_cuda_hdiag_to_gpu(a,info)
   endif
 
   info = FAllocHdiagDevice(a%deviceMat,nr,nc,&
-       & allocheight,hacksize,hackCount,spgpu_type_double)
+       & allocheight,hacksize,hackCount,spgpu_type_complex_float)
   if (info == 0) info = &
        & writeHdiagDevice(a%deviceMat,a%val,a%diaOffsets,a%hackOffsets)
 

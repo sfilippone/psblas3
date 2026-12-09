@@ -58,7 +58,7 @@ subroutine psb_z_cuda_mv_elg_from_fmt(a,b,info)
     m   = b%get_nrows()
     nc  = b%get_ncols()
     nza = b%get_nzeros()
-    gpu_parms = FgetEllDeviceParams(m,nzm,nza,nc,spgpu_type_double,1)
+    gpu_parms = FgetEllDeviceParams(m,nzm,nza,nc,spgpu_type_complex_double,1)
     ld  = gpu_parms%pitch
     nzm = gpu_parms%maxRowSize
     a%psb_z_base_sparse_mat = b%psb_z_base_sparse_mat

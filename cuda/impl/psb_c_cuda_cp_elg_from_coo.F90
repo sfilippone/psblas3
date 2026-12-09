@@ -66,7 +66,7 @@ subroutine psb_c_cuda_cp_elg_from_coo(a,b,info)
     nr   = b%get_nrows()
     nc   = b%get_ncols()
     nza  = b%get_nzeros()
-    info = FallocEllDevice(a%deviceMat,nr,nzm,nza,nc,spgpu_type_double,1)
+    info = FallocEllDevice(a%deviceMat,nr,nzm,nza,nc,spgpu_type_complex_float,1)
 
     if (info == 0) info = psi_CopyCooToElg(nr,nc,nza, hacksize,ldv,nzm, &
          & a%irn,idisp,b%ja,b%val, a%deviceMat)
@@ -83,7 +83,7 @@ subroutine psb_c_cuda_cp_elg_from_coo(a,b,info)
     nr   = b%get_nrows()
     nc   = b%get_ncols()
     nza  = b%get_nzeros()
-    info = FallocEllDevice(a%deviceMat,nr,nzm,nza,nc,spgpu_type_double,1)
+    info = FallocEllDevice(a%deviceMat,nr,nzm,nza,nc,spgpu_type_complex_float,1)
 
     if (info == 0) info = psi_CopyCooToElg(nr,nc,nza, hacksize,ldv,nzm, &
          & a%irn,idisp,tmp%ja,tmp%val, a%deviceMat)

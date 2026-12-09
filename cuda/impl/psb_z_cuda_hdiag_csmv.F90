@@ -96,13 +96,13 @@ subroutine psb_z_cuda_hdiag_csmv(alpha,a,x,beta,y,info,trans)
     ! Just to test, move X/Y to/from the GPU.
     ! 
     if (info == 0) &
-         & info = FallocMultiVecDevice(gpX,1,size(x,1),spgpu_type_double)
+         & info = FallocMultiVecDevice(gpX,1,size(x,1),spgpu_type_complex_double)
     if (alpha /= dzero) then 
       if (info == 0) &
            & info = writeMultiVecDevice(gpX,x)
     end if
     if (info == 0) &
-         & info = FallocMultiVecDevice(gpY,1,size(y,1),spgpu_type_double)
+         & info = FallocMultiVecDevice(gpY,1,size(y,1),spgpu_type_complex_double)
     if (beta /= dzero) then 
       if (info == 0) &
            & info = writeMultiVecDevice(gpY,y)
