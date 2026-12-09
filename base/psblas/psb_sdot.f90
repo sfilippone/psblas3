@@ -412,6 +412,7 @@ subroutine psb_sdot_mvect(x, y, xty, desc_a, info, global)
 
   integer(psb_ipk_)           :: ovrlap_size, outm, outn
   real(psb_spk_), allocatable :: ovrlap_xval(:), ovrlap_yval(:)
+  real(psb_spk_)             :: ovrlap_factor
 
   name = 'psb_sdot_mvect'
   xty = szero
@@ -497,7 +498,8 @@ subroutine psb_sdot_mvect(x, y, xty, desc_a, info, global)
         ndm = desc_a%ovrlap_elem(i, 2)  
         ovrlap_xval = (x%v%v(idx, :))
         ovrlap_yval = y%v%v(idx, :)
-        call sger(outm, outn, real(1-ndm)/real(ndm), ovrlap_xval, 1, ovrlap_yval, 1, xty, outm)
+        ovrlap_factor = real(1-ndm, psb_spk_)/real(ndm, psb_spk_)
+        call sger(outm, outn, ovrlap_factor, ovrlap_xval, 1, ovrlap_yval, 1, xty, outm)
       end do
 
       deallocate(ovrlap_xval, ovrlap_yval)
@@ -533,6 +535,7 @@ subroutine psb_sdot_mvect_vect(x, y, xty, desc_a, info, global)
 
   integer(psb_ipk_)           :: ovrlap_size, outm
   real(psb_spk_), allocatable :: ovrlap_xval(:)
+  real(psb_spk_)             :: ovrlap_factor
 
   name = 'psb_sdot_mvect_vect'
   xty = szero
@@ -620,7 +623,8 @@ subroutine psb_sdot_mvect_vect(x, y, xty, desc_a, info, global)
         idx = desc_a%ovrlap_elem(i, 1)
         ndm = desc_a%ovrlap_elem(i, 2)  
         ovrlap_xval = (x%v%v(idx, :))
-        call saxpy(outm, real(1-ndm)/real(ndm) * y%v%v(idx), ovrlap_xval, 1, xty, 1)
+        ovrlap_factor = real(1-ndm, psb_spk_)/real(ndm, psb_spk_) * y%v%v(idx)
+        call saxpy(outm, ovrlap_factor, ovrlap_xval, 1, xty, 1)
       end do
 
       deallocate(ovrlap_xval)
