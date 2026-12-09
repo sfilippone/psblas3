@@ -243,7 +243,7 @@ module hlldev_mod
     end function spmvHllDeviceFloatMV
 
     function spmvHllDeviceFloatVM(deviceMat, alpha, x, idx_x, beta, y) result(res) &
-        & bind(c, name = 'spmvHllDeviceDoubleVM')
+        & bind(c, name = 'spmvHllDeviceFloatVM')
       use iso_c_binding
       type(c_ptr), value    :: deviceMat, x, y
       real(c_float), value  :: alpha, beta
@@ -252,7 +252,7 @@ module hlldev_mod
     end function spmvHllDeviceFloatVM
 
     function spmvHllDeviceFloatMMi(deviceMat, alpha, x, idx_x, beta, y, idx_y) result(res) &
-        & bind(c, name = 'spmvHllDeviceDoubleMMi')
+        & bind(c, name = 'spmvHllDeviceFloatMMi')
       use iso_c_binding
       type(c_ptr), value    :: deviceMat, x, y
       real(c_float), value  :: alpha, beta
