@@ -221,20 +221,19 @@ The files will be organized into the lib, include, and modules subdirectories wi
 
  | Compiler  |  Version  |      mpich |      openmpi |
  |-----------|-----------|------------|--------------|
- | gnu       | 14.3.0, 14.4.0 15.2.0 15.3.0 | 4.3.0, 4.3.0, 5.0.2| 4.1.8, 5.0.6, 5.0.8, 5.0.9, 5.0.10, 5.0.11 |
- |           | 16.2.0    | 4.3.0 4.3.2 5.0.2 | 4.1.8 5.0.11 |
- | llvm      | 20.1.0    | 5.0.2      | 5.0.10 5.0.11       |
- |           | 21.1.0    | 4.3.0, 4.3.0, 5.0.2| 5.0.6, 5.0.8, 5.0.9|
- |           | 22.1.8    | 4.3.0, 4.3.0, 5.0.2| 5.0.6, 5.0.8, 5.0.9, 5.0.10, 5.0.11 |
- |           | 23.1.3    | 4.3.0, 4.3.0, 5.0.2| 4.1.8 5.0.6, 5.0.8, 5.0.9 5.0.10 5.0.11|
+ | gnu       | 12.5.0 14.3.0 14.4.0 15.2.0 15.3.0 | 4.3.0, 4.3.2, 5.0.2| 4.1.8, 5.0.6, 5.0.8, 5.0.9, 5.0.10, 5.0.11 |
+ |           | 16.2.0          | 4.3.0 4.3.2 5.0.2 | 4.1.8 5.0.11 |
+ | llvm      | 20.1.0          | 5.0.2      | 5.0.6 5.0.10 5.0.11       |
+ |           | 21.1.0 22.1.8   | 4.3.0 4.3.0 5.0.2| 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11 |
+ |           | 23.1.3    | 4.3.0 4.3.0 5.0.2| 4.1.8 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11|
  | Intel  OneAPI | 2025.2 |  |  |
  |               | 2025.3 |  |  |
  |               | 2026.1 |  |  |
- | NVIDIA NVHPC -| 26.11ng-beta | | |
+ | NVIDIA NVHPC  | 26.11ng-beta | | |
 
 
- Previous versions of the NVIDIA compiler are not suitable.
- Cray, IBM and NAg compilers have been used for testing in the past, but not on this version. 
+ Other combinations of compiler/MPI implementations may also work. 
+ Cray, IBM and NAg compilers have been used for testing in the past, but not recenlty
  			   
 ## Documentation
 
