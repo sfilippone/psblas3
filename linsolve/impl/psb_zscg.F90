@@ -41,7 +41,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   type(psb_z_multivect_type)      :: Z, Q, P, V, temp_mv
   complex(psb_dpk_)                  :: cheb_coeff(3)
   integer(psb_ipk_)               :: itidx
-  
+
   type(psb_itconv_type)         :: stopdat
   real(psb_dpk_)                :: derr
 
@@ -185,7 +185,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold)
   if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold)
 
-  if(info /= psb_success_) then 
+  if(info /= psb_success_) then
     info = psb_err_from_subroutine_ 
     call psb_errpush(info, name)
     goto 9999

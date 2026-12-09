@@ -700,7 +700,7 @@ contains
       if(debug) write(*, *) me, ' free buffer'
       call y%maybe_free_buffer(info)
       if(info == 0) call y%free_comid(info)
-      if(info /= 0) then 
+      if(info /= 0) then
         call psb_errpush(psb_err_alloc_dealloc_, name)
         goto 9999
       end if
