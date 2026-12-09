@@ -412,6 +412,7 @@ subroutine psb_cdot_mvect(x, y, xty, desc_a, info, global)
 
   integer(psb_ipk_)           :: ovrlap_size, outm, outn
   complex(psb_spk_), allocatable :: ovrlap_xval(:), ovrlap_yval(:)
+  complex(psb_spk_)             :: ovrlap_factor
 
   name = 'psb_cdot_mvect'
   xty = czero
@@ -497,7 +498,9 @@ subroutine psb_cdot_mvect(x, y, xty, desc_a, info, global)
         ndm = desc_a%ovrlap_elem(i, 2)  
         ovrlap_xval = conjg(x%v%v(idx, :))
         ovrlap_yval = y%v%v(idx, :)
-        call cger(outm, outn, real(1-ndm)/real(ndm), ovrlap_xval, 1, ovrlap_yval, 1, xty, outm)
+        ovrlap_factor = real(1-ndm, psb_spk_)/real(ndm, psb_spk_)
+        ! x is already conjugated, so the unconjugated rank one update is needed
+        call cgeru(outm, outn, ovrlap_factor, ovrlap_xval, 1, ovrlap_yval, 1, xty, outm)
       end do
 
       deallocate(ovrlap_xval, ovrlap_yval)
@@ -533,6 +536,7 @@ subroutine psb_cdot_mvect_vect(x, y, xty, desc_a, info, global)
 
   integer(psb_ipk_)           :: ovrlap_size, outm
   complex(psb_spk_), allocatable :: ovrlap_xval(:)
+  complex(psb_spk_)             :: ovrlap_factor
 
   name = 'psb_cdot_mvect_vect'
   xty = czero
@@ -620,7 +624,8 @@ subroutine psb_cdot_mvect_vect(x, y, xty, desc_a, info, global)
         idx = desc_a%ovrlap_elem(i, 1)
         ndm = desc_a%ovrlap_elem(i, 2)  
         ovrlap_xval = conjg(x%v%v(idx, :))
-        call caxpy(outm, real(1-ndm)/real(ndm) * y%v%v(idx), ovrlap_xval, 1, xty, 1)
+        ovrlap_factor = real(1-ndm, psb_spk_)/real(ndm, psb_spk_) * y%v%v(idx)
+        call caxpy(outm, ovrlap_factor, ovrlap_xval, 1, xty, 1)
       end do
 
       deallocate(ovrlap_xval)
