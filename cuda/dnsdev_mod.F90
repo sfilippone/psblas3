@@ -83,7 +83,7 @@ module dnsdev_mod
     end function writeDnsDeviceDouble
 
     function writeDnsDeviceFloatComplex(deviceMat, val, lda, nc) result(res) &
-        & bind(c, name = 'writeDnsDeviceFloatComple')
+        & bind(c, name = 'writeDnsDeviceFloatComplex')
       use iso_c_binding
       type(c_ptr), value        :: deviceMat
       complex(c_float_complex)  :: val(lda, *)
@@ -121,7 +121,7 @@ module dnsdev_mod
     end function readDnsDeviceDouble
 
     function readDnsDeviceFloatComplex(deviceMat, val, lda, nc) result(res) &
-        & bind(c, name = 'readDnsDeviceFloatComple')
+        & bind(c, name = 'readDnsDeviceFloatComplex')
       use iso_c_binding
       type(c_ptr), value        :: deviceMat
       complex(c_float_complex)  :: val(lda, *)
