@@ -75,7 +75,7 @@ subroutine psb_c_cuda_cp_hlg_from_coo(a,b,info)
     if (c_associated(a%deviceMat)) then 
       call freeHllDevice(a%deviceMat)
     endif
-    info = FallochllDevice(a%deviceMat,hksz,nr,nza,isz,spgpu_type_double,1)
+    info = FallochllDevice(a%deviceMat,hksz,nr,nza,isz,spgpu_type_complex_float,1)
     if (info == 0) info = psi_CopyCooToHlg(nr,nc,nza, hksz,noffs,isz,&
          &  a%irn,a%hkoffs,idisp,b%ja, b%val, a%deviceMat)
     call a%set_dev()
@@ -98,7 +98,7 @@ subroutine psb_c_cuda_cp_hlg_from_coo(a,b,info)
     if (c_associated(a%deviceMat)) then 
       call freeHllDevice(a%deviceMat)
     endif
-    info = FallochllDevice(a%deviceMat,hksz,nr,nza,isz,spgpu_type_double,1)
+    info = FallochllDevice(a%deviceMat,hksz,nr,nza,isz,spgpu_type_complex_float,1)
     if (info == 0) info = psi_CopyCooToHlg(nr,nc,nza, hksz,noffs,isz,&
          &  a%irn,a%hkoffs,idisp,tmp%ja, tmp%val, a%deviceMat)
 
