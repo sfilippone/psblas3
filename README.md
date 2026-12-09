@@ -233,7 +233,7 @@ The files will be organized into the lib, include, and modules subdirectories wi
 
 
  Other combinations of compiler/MPI implementations may also work. 
- Cray, IBM and NAg compilers have been used for testing in the past, but not recenlty
+ Cray, IBM and NAg compilers have been used for testing in the past, but not recently.
  			   
 ## Documentation
 
