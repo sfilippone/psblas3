@@ -470,7 +470,8 @@ contains
       !Compute new Gram matrix
       W = temp_fa(:, s+1 : 2*s)
       if(doTiming) call psb_tic(timer_idx_GEMM)
-      call sgemm('T', 'N', s, s, s, -sone, beta, s, B2, s, sone, W, s)
+      ! W = W - beta^H B2, conjugate transpose for the complex types
+      call sgemm('C', 'N', s, s, s, -sone, beta, s, B2, s, sone, W, s)
       if(doTiming) call psb_toc(timer_idx_GEMM)
       
       !Compute new rhs for alpha

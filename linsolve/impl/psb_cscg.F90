@@ -470,7 +470,8 @@ contains
       !Compute new Gram matrix
       W = temp_fa(:, s+1 : 2*s)
       if(doTiming) call psb_tic(timer_idx_GEMM)
-      call cgemm('T', 'N', s, s, s, -cone, beta, s, B2, s, cone, W, s)
+      ! W = W - beta^H B2, conjugate transpose for the complex types
+      call cgemm('C', 'N', s, s, s, -cone, beta, s, B2, s, cone, W, s)
       if(doTiming) call psb_toc(timer_idx_GEMM)
       
       !Compute new rhs for alpha
@@ -498,6 +499,8 @@ contains
       lambda_max = eigext(2)
     else 
       call psb_powermethod(a, prec, lambda_max, desc, info)
+      ! A is Hermitian, the imaginary part of the Rayleigh quotient is only rounding
+      lambda_max = cmplx(real(lambda_max), szero, psb_spk_)
       lambda_min = czero
     end if
 
