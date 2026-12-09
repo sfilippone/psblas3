@@ -231,7 +231,7 @@ The files will be organized into the lib, include, and modules subdirectories wi
  |               | 2026.1 |  |  |
  | NVIDIA NVHPC  | 26.11ng-beta | | |
 
-
+The Intel OneAPI and NVIDIA compilers were tested using their own implementation of MPI. 
  Other combinations of compiler/MPI implementations may also work. 
  Cray, IBM and NAg compilers have been used for testing in the past, but not recently.
  			   
