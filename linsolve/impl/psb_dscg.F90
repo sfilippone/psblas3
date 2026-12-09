@@ -600,7 +600,7 @@ contains
       if(doTiming) call psb_tic(timer_idx_dotloc)
       done_on_device = .false.
 #if defined(PSB_HAVE_CUDA)
-      ! One pass over [P Z r]^T [Q r], r . r included
+      ! One pass over [P Z r]^H [Q r], r . r included
       if(use_fused_kernels) done_on_device = psb_d_cuda_sstep_gram(P, Z, r, Q, s, desc_a, temp_fa)
 #endif
       if(.not. done_on_device) then
@@ -617,7 +617,7 @@ contains
       ! Check convergence on the residual norm reduced with the Gram data
       if(fused_residual_norm) then
         residual_norm_previous = residual_norm_last
-        residual_norm_last = sqrt(max(temp_fa(1, 2*s + 2), dzero))
+        residual_norm_last = sqrt(max(real(temp_fa(1, 2*s + 2), psb_dpk_), dzero))
         if(.not. early_test_done) then
           if(psb_check_conv_rn2(methdfullname, itidx, residual_norm_last, desc_a, stopdat, info)) exit
         end if
@@ -665,7 +665,8 @@ contains
       !Compute new Gram matrix
       W = temp_fa(:, s+1 : 2*s)
       if(doTiming) call psb_tic(timer_idx_GEMM)
-      call dgemm('T', 'N', s, s, s, -done, beta, s, B2, s, done, W, s)
+      ! W = Z^H Q - beta^H B2, conjugate transpose for the complex types
+      call dgemm('C', 'N', s, s, s, -done, beta, s, B2, s, done, W, s)
       if(doTiming) call psb_toc(timer_idx_GEMM)
       
       !Compute new rhs for alpha

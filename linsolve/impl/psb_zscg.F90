@@ -8,6 +8,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   use psb_pMPK_mod
 #if defined(PSB_HAVE_CUDA)
   use psb_cuda_mod
+  use psb_z_cuda_sstep_mod
 #endif
 
   implicit none
@@ -37,16 +38,28 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   character(len=*), parameter :: methdbasename = 'sStepCG'
   character(len=20)           :: methdfullname
 
-  type(psb_z_vect_type)           :: r  
-  type(psb_z_multivect_type)      :: Z, Q, P, V, temp_mv
+  type(psb_z_vect_type), pointer      :: r
+  type(psb_z_multivect_type), pointer :: Z, Q, P, V, aux_mv
   complex(psb_dpk_)                  :: cheb_coeff(3)
   integer(psb_ipk_)               :: itidx
 
   type(psb_itconv_type)         :: stopdat
   real(psb_dpk_)                :: derr
 
-  type(psb_z_multivect_type), target  :: aux_mv
   complex(psb_dpk_), allocatable, target :: aux_fa(:)
+
+  ! Work space (r, the s-column multivectors Z, Q, P, V and the 3-column
+  ! aux_mv). The saved one is kept between calls and rebuilt only when s, the
+  ! number of local columns or the storage type change. A nested call, which
+  ! finds it in use, or PSB_KRYLOV_KEEP_WORK=0 works on a local one, freed on
+  ! exit. See get_work.
+  type(psb_z_vect_type), save, target      :: saved_r
+  type(psb_z_multivect_type), save, target :: saved_Z, saved_Q, saved_P, saved_V, saved_aux_mv
+  integer(psb_ipk_), save :: saved_s = -1, saved_num_cols = -1
+  logical, save           :: saved_work_in_use = .false.
+  type(psb_z_vect_type), target      :: local_r
+  type(psb_z_multivect_type), target :: local_Z, local_Q, local_P, local_V, local_aux_mv
+  logical :: using_saved_work
 
   character(len=3), parameter   :: forwardGS = "FGS"
   character(len=3), parameter   :: lapackLU = "LLU"
@@ -71,6 +84,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
                             & timer_idx_GEMM, timer_idx_gramfact, timer_idx_gramsolve
 
   info = psb_success_
+  using_saved_work = .false.
   call psb_erractionsave(err_act)
 
   if(doTiming) then
@@ -171,19 +185,8 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   vect_mold  => vect_base
 #endif
   
-  !Allocate and assembly data structure
-  if(info == psb_success_) call psb_geall(r, desc_a, info)
-  if(info == psb_success_) call psb_geall(Z, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(Q, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(P, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(V, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(aux_mv, desc_a, info, n = 3)
-  if(info == psb_success_) call psb_geasb(r, desc_a, info, mold = vect_mold)
-  if(info == psb_success_) call psb_geasb(Z, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(Q, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(P, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold)
+  ! Work space, zeroed as the previous geall/geasb left it
+  call get_work()
 
   if(info /= psb_success_) then
     info = psb_err_from_subroutine_ 
@@ -246,12 +249,7 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   if(present(err)) err = derr
   if(present(iter)) iter = iter * s
 
-  if(info == psb_success_) call psb_gefree(r, desc_a, info)
-  if(info == psb_success_) call psb_gefree(Z, desc_a, info)
-  if(info == psb_success_) call psb_gefree(Q, desc_a, info)
-  if(info == psb_success_) call psb_gefree(P, desc_a, info)
-  if(info == psb_success_) call psb_gefree(V, desc_a, info)
-  if(info == psb_success_) call psb_gefree(aux_mv, desc_a, info)
+  call release_work()
 
   if(info /= psb_success_) then
     call psb_errpush(info,name)
@@ -266,10 +264,117 @@ subroutine psb_zscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   call psb_erractionrestore(err_act)
   return
 
-9999 call psb_error_handler(err_act)
+9999 call release_work()
+  call psb_error_handler(err_act)
   return
 
-contains 
+contains
+  !
+  ! Point r, Z, Q, P, V, aux_mv to the saved work space (rebuilt if it does not
+  ! fit this call) or, when that is in use or disabled, to a local one. The
+  ! objects are built directly with the molds (geasb with scratch, so there is
+  ! no host copy and no halo exchange) and zeroed on every call.
+  !
+  subroutine get_work()
+    using_saved_work = keep_work() .and. (.not. saved_work_in_use)
+    if(using_saved_work) then
+      saved_work_in_use = .true.
+      if(.not. saved_work_fits()) then
+        call free_saved_work()
+        call build_work(saved_r, saved_Z, saved_Q, saved_P, saved_V, saved_aux_mv)
+        if(info == psb_success_) then
+          saved_s    = s
+          saved_num_cols = n_col
+        end if
+      end if
+      r => saved_r
+      Z => saved_Z
+      Q => saved_Q
+      P => saved_P
+      V => saved_V
+      aux_mv => saved_aux_mv
+    else
+      if(.not. saved_work_in_use) call free_saved_work()
+      call build_work(local_r, local_Z, local_Q, local_P, local_V, local_aux_mv)
+      r => local_r
+      Z => local_Z
+      Q => local_Q
+      P => local_P
+      V => local_V
+      aux_mv => local_aux_mv
+    end if
+    if(info == psb_success_) then
+      call r%zero()
+      call Z%zero()
+      call Q%zero()
+      call P%zero()
+      call V%zero()
+      call aux_mv%zero()
+    end if
+  end subroutine get_work
+
+  subroutine build_work(work_r, work_Z, work_Q, work_P, work_V, work_aux_mv)
+    type(psb_z_vect_type), intent(inout)      :: work_r
+    type(psb_z_multivect_type), intent(inout) :: work_Z, work_Q, work_P, work_V, work_aux_mv
+
+    call psb_geasb(work_r, desc_a, info, mold = vect_mold, scratch = .true.)
+    if(info == psb_success_) call psb_geasb(work_Z, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(work_Q, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(work_P, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(work_V, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+    if(info == psb_success_) call psb_geasb(work_aux_mv, desc_a, info, mold = mvect_mold, scratch = .true., n = 3)
+  end subroutine build_work
+
+  logical function saved_work_fits()
+    saved_work_fits = (saved_s == s) .and. (saved_num_cols == n_col)
+    if(saved_work_fits) saved_work_fits = allocated(saved_r%v) .and. allocated(saved_Z%v) .and. allocated(saved_Q%v) &
+                       & .and. allocated(saved_P%v) .and. allocated(saved_V%v) .and. allocated(saved_aux_mv%v)
+    if(saved_work_fits) saved_work_fits = same_type_as(saved_r%v, vect_mold) .and. same_type_as(saved_Z%v, mvect_mold)
+  end function saved_work_fits
+
+  subroutine free_saved_work()
+    integer(psb_ipk_) :: free_info
+    if(allocated(saved_r%v))   call saved_r%free(free_info)
+    if(allocated(saved_Z%v))   call saved_Z%free(free_info)
+    if(allocated(saved_Q%v))   call saved_Q%free(free_info)
+    if(allocated(saved_P%v))   call saved_P%free(free_info)
+    if(allocated(saved_V%v))   call saved_V%free(free_info)
+    if(allocated(saved_aux_mv%v)) call saved_aux_mv%free(free_info)
+    saved_s    = -1
+    saved_num_cols = -1
+  end subroutine free_saved_work
+
+  ! At the end of the solve (or on error) the saved work space stays allocated
+  ! and becomes free for the next call, a local one is released
+  subroutine release_work()
+    integer(psb_ipk_) :: free_info
+    if(using_saved_work) then
+      saved_work_in_use = .false.
+      using_saved_work  = .false.
+    else
+      if(allocated(local_r%v))   call local_r%free(free_info)
+      if(allocated(local_Z%v))   call local_Z%free(free_info)
+      if(allocated(local_Q%v))   call local_Q%free(free_info)
+      if(allocated(local_P%v))   call local_P%free(free_info)
+      if(allocated(local_V%v))   call local_V%free(free_info)
+      if(allocated(local_aux_mv%v)) call local_aux_mv%free(free_info)
+    end if
+  end subroutine release_work
+
+  ! PSB_KRYLOV_KEEP_WORK=0 (or n/N/f/F) frees the work space at every call
+  ! instead of keeping it, the variable is read once
+  logical function keep_work()
+    logical, save     :: env_read = .false., keep_enabled = .true.
+    character(len=8)  :: env_value
+    integer           :: env_length, env_status
+    if(.not. env_read) then
+      call get_environment_variable('PSB_KRYLOV_KEEP_WORK', env_value, length = env_length, status = env_status)
+      if((env_status == 0) .and. (env_length > 0)) keep_enabled = (index('0nNfF', env_value(1:1)) == 0)
+      env_read = .true.
+    end if
+    keep_work = keep_enabled
+  end function keep_work
+
   subroutine inner_dscg_v1()
     complex(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :)
     integer(psb_ipk_), allocatable  :: pW(:)
@@ -367,8 +472,45 @@ contains
   subroutine inner_dscg_v2()
     complex(psb_dpk_), allocatable     :: alpha(:), beta(:, :), W(:, :), temp_fa(:, :), B2(:, :), c0(:)
     integer(psb_ipk_), allocatable  :: pW(:)
-  
-    allocate(alpha(s), beta(s, s), W(s, s), pW(s), temp_fa(s, 2*s + 1), B2(s, s), c0(s), aux_fa(4*n_col), stat = info)
+    logical :: fused_residual_norm, use_fused_kernels, done_on_device, early_test_done, x_update_pending
+    character(len=8) :: env_value
+    integer :: env_length, env_status
+    real(psb_dpk_) :: residual_norm_last, residual_norm_previous, residual_norm_predicted, residual_norm_target
+    ! An explicit test before the MPK when the predicted residual norm is
+    ! below early_test_factor times the target (see below)
+    real(psb_dpk_), parameter :: early_test_factor = 2.0_psb_dpk_
+
+    ! With a 2-norm stopping criterion the residual norm is reduced together
+    ! with the Gram data (column 2*s+2 of temp_fa), one global reduction per
+    ! block instead of two. The test is then done after the next MPK, on the
+    ! same residual and with the same iteration count. On exit that MPK is
+    ! wasted, X and R are not changed by it.
+    fused_residual_norm = psb_conv_uses_rn2(stopdat)
+    ! To avoid most of the wasted MPK, the residual norm of the next block is
+    ! predicted from the last two (geometric decrease). When the prediction
+    ! is close to the target, or at ITMAX, the residual is tested before the
+    ! MPK with an explicit norm (one more global reduction, in those blocks
+    ! only), and the fused test is skipped in that block.
+    residual_norm_last   = -done
+    residual_norm_previous   = -done
+    residual_norm_target = dzero
+    if(fused_residual_norm) residual_norm_target = psb_conv_target_rn2(stopdat)
+
+    ! Fused device kernels for the Gram data and the updates (CUDA vectors
+    ! only, s <= 16, each call falls back to the generic path when it cannot
+    ! be used). PSB_SSTEP_FUSED=0 disables them.
+    ! With the fused residual norm, x = x + P*alpha is deferred to the update
+    ! of P and V, where P is read anyway (x_update_pending, applied there or on exit
+    ! from the loop, P and alpha being unchanged in between).
+    use_fused_kernels = .false.
+    x_update_pending = .false.
+#if defined(PSB_HAVE_CUDA)
+    use_fused_kernels = .true.
+    call get_environment_variable('PSB_SSTEP_FUSED', env_value, env_length, env_status)
+    if((env_status == 0) .and. (env_length > 0)) use_fused_kernels = (env_value(1:1) /= '0')
+#endif
+    allocate(alpha(s), beta(s, s), W(s, s), pW(s), temp_fa(s, 2*s + 2), B2(s, s), c0(s), aux_fa(4*n_col), stat = info)
+    temp_fa = zzero
     ! First matrix power kernel
     if(doTiming) call psb_tic(timer_idx_mpk)
     call psb_pMPK(a, prec, r, P, V, s, desc_a, info, base_type = base_type_, &
@@ -414,12 +556,38 @@ contains
 
       ! Update solution and residual
       if(doTiming) call psb_tic(timer_idx_axpby)
-      call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
-      call psb_geaxpby(V, -alpha, r, desc_a, info, upd_flag = .true.)
+      done_on_device = .false.
+#if defined(PSB_HAVE_CUDA)
+      if(use_fused_kernels .and. fused_residual_norm) then
+        done_on_device    = psb_z_cuda_sstep_r(V, alpha, r, s, desc_a)
+        x_update_pending = done_on_device
+      else if(use_fused_kernels) then
+        done_on_device = psb_z_cuda_sstep_xr(P, V, alpha, x, r, s, desc_a)
+      end if
+#endif
+      if(.not. done_on_device) then
+        call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
+        call psb_geaxpby(V, -alpha, r, desc_a, info, upd_flag = .true.)
+      end if
       if(doTiming) call psb_toc(timer_idx_axpby)
 
-      ! Check convergence
-      if(psb_check_conv(methdfullname, itidx, x, r, desc_a, stopdat, info)) exit
+      ! Check convergence (here only without the fused residual norm)
+      if(.not. fused_residual_norm) then
+        if(psb_check_conv(methdfullname, itidx, x, r, desc_a, stopdat, info)) exit
+      end if
+
+      ! Early test with the fused residual norm, see above
+      early_test_done = .false.
+      if(fused_residual_norm) then
+        residual_norm_predicted = huge(done)
+        if((residual_norm_last > dzero) .and. (residual_norm_previous > dzero)) &
+             & residual_norm_predicted = residual_norm_last * (residual_norm_last / residual_norm_previous)
+        if((residual_norm_predicted <= early_test_factor * residual_norm_target) .or. (itidx >= itmax_)) then
+          early_test_done = .true.
+          if(psb_check_conv_rn2(methdfullname, itidx, psb_genrm2(r, desc_a, info), &
+                              & desc_a, stopdat, info)) exit
+        end if
+      end if
 
       ! Matrix power kernel
       if(doTiming) call psb_tic(timer_idx_mpk)
@@ -430,13 +598,30 @@ contains
 
       ! Compute dot products
       if(doTiming) call psb_tic(timer_idx_dotloc)
-      call psb_gedots(P, Q, temp_fa(:, 1 : s), desc_a, info, global = .false.)
-      call psb_gedots(Z, Q, temp_fa(:, s+1 : 2*s), desc_a, info, global = .false.)
-      call psb_gedots(Z, r, temp_fa(:, 2*s + 1), desc_a, info, global = .false.)
+      done_on_device = .false.
+#if defined(PSB_HAVE_CUDA)
+      ! One pass over [P Z r]^H [Q r], r . r included
+      if(use_fused_kernels) done_on_device = psb_z_cuda_sstep_gram(P, Z, r, Q, s, desc_a, temp_fa)
+#endif
+      if(.not. done_on_device) then
+        call psb_gedots(P, Q, temp_fa(:, 1 : s), desc_a, info, global = .false.)
+        call psb_gedots(Z, Q, temp_fa(:, s+1 : 2*s), desc_a, info, global = .false.)
+        call psb_gedots(Z, r, temp_fa(:, 2*s + 1), desc_a, info, global = .false.)
+        if(fused_residual_norm) temp_fa(1, 2*s + 2) = psb_genrm2(r, desc_a, info, global = .false.)**2
+      end if
       if(doTiming) call psb_toc(timer_idx_dotloc)
       if(doTiming) call psb_tic(timer_idx_dotred)
       call psb_sum(desc_a%get_context(), temp_fa)
       if(doTiming) call psb_toc(timer_idx_dotred)
+
+      ! Check convergence on the residual norm reduced with the Gram data
+      if(fused_residual_norm) then
+        residual_norm_previous = residual_norm_last
+        residual_norm_last = sqrt(max(real(temp_fa(1, 2*s + 2), psb_dpk_), dzero))
+        if(.not. early_test_done) then
+          if(psb_check_conv_rn2(methdfullname, itidx, residual_norm_last, desc_a, stopdat, info)) exit
+        end if
+      end if
 
       !Compute new rhs for beta
       B2 = -temp_fa(:, 1 : s)
@@ -456,21 +641,39 @@ contains
 
       ! Update P and V. Use of temp_mv in needed because internal dgemm constraint
       if(doTiming) call psb_tic(timer_idx_axpby)
-      call psb_geaxpby(P, beta, Z, desc_a, info, upd_flag = .true.)
+      done_on_device = .false.
+#if defined(PSB_HAVE_CUDA)
+      if(use_fused_kernels .and. x_update_pending) then
+        done_on_device = psb_z_cuda_sstep_upd2x(P, Z, V, Q, beta, x, alpha, s, desc_a)
+        if(done_on_device) x_update_pending = .false.
+      else if(use_fused_kernels) then
+        done_on_device = psb_z_cuda_sstep_upd2(P, Z, V, Q, beta, s, desc_a)
+      end if
+#endif
+      if(.not. done_on_device) then
+        if(x_update_pending) then
+          call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
+          x_update_pending = .false.
+        end if
+        call psb_geaxpby(P, beta, Z, desc_a, info, upd_flag = .true.)
+        call psb_geaxpby(V, beta, Q, desc_a, info, upd_flag = .true.)
+      end if
       call psb_swap_multivect(P, Z, info) 
-      call psb_geaxpby(V, beta, Q, desc_a, info, upd_flag = .true.)
       call psb_swap_multivect(V, Q, info)
       if(doTiming) call psb_toc(timer_idx_axpby)
       
       !Compute new Gram matrix
       W = temp_fa(:, s+1 : 2*s)
       if(doTiming) call psb_tic(timer_idx_GEMM)
-      call zgemm('T', 'N', s, s, s, -zone, beta, s, B2, s, zone, W, s)
+      ! W = Z^H Q - beta^H B2, conjugate transpose for the complex types
+      call zgemm('C', 'N', s, s, s, -zone, beta, s, B2, s, zone, W, s)
       if(doTiming) call psb_toc(timer_idx_GEMM)
       
       !Compute new rhs for alpha
       alpha = temp_fa(:, 2*s + 1)
     end do
+    ! Deferred x update of the last block (exit after the residual update)
+    if(x_update_pending) call psb_geaxpby(P, alpha, x, desc_a, info, upd_flag = .true.)
 
     deallocate(alpha, beta, W, pW, temp_fa, aux_fa, B2, c0, stat = info)
   end subroutine
@@ -493,6 +696,8 @@ contains
       lambda_max = eigext(2)
     else 
       call psb_powermethod(a, prec, lambda_max, desc, info)
+      ! A is Hermitian, the imaginary part of the Rayleigh quotient is only rounding
+      lambda_max = cmplx(real(lambda_max), dzero, psb_dpk_)
       lambda_min = zzero
     end if
 

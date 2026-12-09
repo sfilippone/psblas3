@@ -1,5 +1,5 @@
 !
-! Fused device kernels for the s-step CG (sStepCv2), double precision.
+! Fused device kernels for the s-step CG (sStepCv2), d version.
 ! Each function returns .true. when the operation was done on the device.
 ! On .false. nothing has been changed and the caller must take the generic
 ! path (vectors not of the CUDA types, s too large, or a device error).
@@ -15,7 +15,7 @@ module psb_d_cuda_sstep_mod
   public :: psb_d_cuda_sstep_gram, psb_d_cuda_sstep_upd2, psb_d_cuda_sstep_xr, &
        & psb_d_cuda_sstep_upd2x, psb_d_cuda_sstep_r
 
-  ! Largest s supported by the kernels (SSTEP_MAX_S in psi_cuda_d_sstep.cu)
+  ! Largest s supported by the kernels (SSTEP_MAX_S in psi_cuda_sstep.cuh)
   integer(psb_ipk_), parameter :: sstep_max_s = 16
 
   interface
@@ -70,7 +70,8 @@ contains
   ! gram_local(s, 2*s+2) on output holds the local values
   !   gram_local(i, j)     = P_i . Q_j,  gram_local(i, s+j)   = Z_i . Q_j,
   !   gram_local(i, 2*s+1) = Z_i . r,    gram_local(1, 2*s+2) = r . r,
-  ! and zero elsewhere.
+  ! and zero elsewhere. For the complex types the left operand of each
+  ! product is conjugated, as in psb_gedots.
   function psb_d_cuda_sstep_gram(P, Z, r, Q, s, desc_a, gram_local) result(handled)
     type(psb_d_multivect_type), intent(inout) :: P, Z, Q
     type(psb_d_vect_type), intent(inout)      :: r

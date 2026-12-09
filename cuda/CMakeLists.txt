@@ -347,7 +347,10 @@ set(PSB_cuda_source_files
   psb_z_vectordev_mod.F90
   #psb_i_cuda_hlg_mat_mod.F90
   psb_d_cuda_vect_mod.F90
+  psb_s_cuda_sstep_mod.F90
   psb_d_cuda_sstep_mod.F90
+  psb_c_cuda_sstep_mod.F90
+  psb_z_cuda_sstep_mod.F90
   psb_cuda_env_mod.F90
   psb_c_cuda_hdiag_mat_mod.F90
   psb_s_vectordev_mod.F90
@@ -431,6 +434,7 @@ list(APPEND PSB_cuda_header_C_files
 list(APPEND PSB_cuda_header_cu_files
   CUDA/psi_cuda_CopyCooToElg.cuh
   CUDA/psi_cuda_common.cuh
+  CUDA/psi_cuda_sstep.cuh
   CUDA/psi_cuda_CopyCooToHlg.cuh
   spgpu/kernels/mathbase.cuh
   spgpu/kernels/dia_spmv_base.cuh
@@ -461,7 +465,10 @@ list(APPEND PSB_cuda_header_cu_files
 list(APPEND PSB_cuda_source_cu_files
   CUDA/psi_cuda_c_CopyCooToElg.cu
   CUDA/psi_cuda_d_CopyCooToElg.cu
+  CUDA/psi_cuda_s_sstep.cu
   CUDA/psi_cuda_d_sstep.cu
+  CUDA/psi_cuda_c_sstep.cu
+  CUDA/psi_cuda_z_sstep.cu
   CUDA/psi_cuda_s_vect_ops.cu
   CUDA/psi_cuda_d_vect_ops.cu
   CUDA/psi_cuda_c_vect_ops.cu
