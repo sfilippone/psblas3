@@ -738,22 +738,42 @@ contains
     call x%sync()
   end subroutine s_cuda_bld_x
 
+  !
+  ! Build a vector of N entries directly on the device. The device array is
+  ! allocated and zeroed there, the host copy is allocated but not touched (no
+  ! page is faulted in, nothing is copied) and is filled by sync only when the
+  ! host needs it. The result is zero with or without SCRATCH.
+  !
   subroutine s_cuda_bld_mn(x, n, scratch)
     class(psb_s_vect_cuda), intent(inout) :: x
     integer(psb_mpk_), intent(in)         :: n
     logical, intent(in), optional :: scratch
 
-    logical :: scratch_
     integer(psb_ipk_) :: info
 
-    if(present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
+    info = psb_success_
+    if(c_associated(x%deviceVect)) then
+      if(getMultiVecDeviceSize(x%deviceVect) /= n) then
+        call freeMultiVecDevice(x%deviceVect)
+        x%deviceVect = c_null_ptr
+      end if
     end if
-
-    call x%all(n, info)
-    if(info /= psb_success_)call psb_errpush(info, 's_cuda_bld_n', i_err=(/n, n, n, n, n/))
+    if(.not. c_associated(x%deviceVect)) then
+      info = FallocMultiVecDevice(x%deviceVect, 1, n, spgpu_type_float)
+      if(info == spgpu_outofmem) info = psb_err_alloc_request_
+    end if
+    if(info == psb_success_) then
+      if(allocated(x%v)) then
+        if(size(x%v) /= n) deallocate(x%v, stat = info)
+      end if
+      if(.not. allocated(x%v)) allocate(x%v(n), stat = info)
+    end if
+    if((info == psb_success_) .and. (n > 0)) info = setScalDevice(szero, 1, n, 1, x%deviceVect)
+    if(info == psb_success_) then
+      call x%set_dev()
+    else
+      call psb_errpush(psb_err_alloc_request_, 's_cuda_bld_mn', i_err = (/n, n, n, n, n/))
+    end if
   end subroutine s_cuda_bld_mn
 
   subroutine s_cuda_set_host(x)
@@ -1789,15 +1809,40 @@ contains
     call x%sync()
   end subroutine s_cuda_multi_bld_x
 
+  !
+  ! Build an M x N multivector directly on the device, as s_cuda_bld_mn. The
+  ! device array is allocated and zeroed there, the host copy (pitch x count,
+  ! the layout sync expects) is allocated but not touched. The result is zero
+  ! with or without SCRATCH.
+  !
   subroutine s_cuda_multi_bld_n(x, m, n, scratch)
     class(psb_s_multivect_cuda), intent(inout)  :: x
     integer(psb_ipk_), intent(in)               :: m, n
     logical, intent(in), optional :: scratch
 
-    integer(psb_ipk_) :: info
-    call x%all(m, n, info)
-    call x%asb(m, n, info, scratch = scratch)
-    if(info /= psb_success_) call psb_errpush(info, 's_cuda_multi_bld_n', i_err = (/m, n, n, n, n/))
+    integer(psb_ipk_) :: info, host_pitch, host_count
+
+    info = psb_success_
+    x%m_nrows = m
+    x%m_ncols = n
+    if(c_associated(x%deviceVect)) then
+      call freeMultiVecDevice(x%deviceVect)
+      x%deviceVect = c_null_ptr
+    end if
+    info = FallocMultiVecDevice(x%deviceVect, n, m, spgpu_type_float)
+    if(info == spgpu_outofmem) info = psb_err_alloc_request_
+    if(info == psb_success_) then
+      host_pitch = getMultiVecDevicePitch(x%deviceVect)
+      host_count = getMultiVecDeviceCount(x%deviceVect)
+      if(allocated(x%v)) deallocate(x%v, stat = info)
+      if(info == psb_success_) allocate(x%v(host_pitch, host_count), stat = info)
+    end if
+    if(info == psb_success_) then
+      call x%set_dev()
+      call x%zero()
+    else
+      call psb_errpush(psb_err_alloc_request_, 's_cuda_multi_bld_n', i_err = (/m, n, n, n, n/))
+    end if
   end subroutine s_cuda_multi_bld_n
   
   subroutine s_cuda_multi_all(m, n, x, info)
@@ -1834,11 +1879,32 @@ contains
     call x%set_host()
   end subroutine s_cuda_multi_ins
 
+  !
+  ! With a device copy the zeroing is performed on the device and the device copy
+  ! becomes the valid one, so there is no host traffic and no copy at the next
+  ! device use.
+  ! The whole pitch x count array is set, so the padding is zero too. Arrays
+  ! beyond the int range of the device kernel are zeroed on the host as before.
+  !
   subroutine s_cuda_multi_zero(x)
     use psi_serial_mod
     implicit none
     class(psb_s_multivect_cuda), intent(inout) :: x
-    
+
+    integer(psb_epk_) :: num_elements
+    integer(psb_ipk_) :: info
+
+    num_elements = -1
+    if(c_associated(x%deviceVect)) &
+      & num_elements = int(getMultiVecDevicePitch(x%deviceVect), psb_epk_) * getMultiVecDeviceCount(x%deviceVect)
+    if((num_elements >= 0) .and. (num_elements <= huge(1_c_int))) then
+      info = psb_success_
+      if(num_elements > 0) info = setScalDevice(szero, 1, int(num_elements, c_int), 1, x%deviceVect)
+      if(info == psb_success_) then
+        call x%set_dev()
+        return
+      end if
+    end if
     if(allocated(x%v)) x%v = szero
     call x%set_host()
   end subroutine s_cuda_multi_zero

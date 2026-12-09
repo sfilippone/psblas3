@@ -172,18 +172,23 @@ subroutine psb_sscg_vect(a, prec, b, x, s, eps, desc_a, info, &
 #endif
   
   !Allocate and assembly data structure
-  if(info == psb_success_) call psb_geall(r, desc_a, info)
-  if(info == psb_success_) call psb_geall(Z, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(Q, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(P, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(V, desc_a, info, n = s)
-  if(info == psb_success_) call psb_geall(aux_mv, desc_a, info, n = 3)
-  if(info == psb_success_) call psb_geasb(r, desc_a, info, mold = vect_mold)
-  if(info == psb_success_) call psb_geasb(Z, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(Q, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(P, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold)
-  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold)
+  ! Work space built with scratch, as in CG, so with the device molds it is
+  ! allocated on the device with no host fill, halo exchange or copy. It is
+  ! zeroed here, as geall did before
+  if(info == psb_success_) call psb_geasb(r, desc_a, info, mold = vect_mold, scratch = .true.)
+  if(info == psb_success_) call psb_geasb(Z, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+  if(info == psb_success_) call psb_geasb(Q, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+  if(info == psb_success_) call psb_geasb(P, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+  if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
+  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold, scratch = .true., n = 3)
+  if(info == psb_success_) then
+    call r%zero()
+    call Z%zero()
+    call Q%zero()
+    call P%zero()
+    call V%zero()
+    call aux_mv%zero()
+  end if
 
   if(info /= psb_success_) then 
     info = psb_err_from_subroutine_ 
