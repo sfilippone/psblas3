@@ -2388,12 +2388,16 @@ if test "x$pac_cv_have_cuda" == "x"; then
 fi
 if test "x$pac_cv_have_cuda" == "xyes"; then
    CUDA_DIR="$pac_cv_cuda_dir"
-   LIBS="-L$pac_cv_cuda_dir/lib $LIBS"
+   LIBS="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib $LIBS"
    CUDA_INCLUDES="-I$pac_cv_cuda_dir/include"
+   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
+   if test -d "${pac_cv_cuda_dir}/../math_libs/"; then
+      CUDA_INCLUDES="$CUDA_INCLUDES -I${pac_cv_cuda_dir}/../math_libs/include"
+      CUDA_LIBDIR="$CUDA_LIBDIR  -L${pac_cv_cuda_dir}/../math_libs/lib64"
+   fi
    CUDA_DEFINES="-DHAVE_CUDA"
    CPPFLAGS="$CUDA_INCLUDES $CPPFLAGS"
-   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
-  CUDA_LIBS="-lcusparse -lcublas -lcudart $CUDA_LIBDIR"
+   CUDA_LIBS="-lcusparse -lcublas -lcudart $CUDA_LIBDIR"
   LIBS="$CUDA_LIBS -lm $LIBS";
   AC_MSG_CHECKING([for CUDA version])
   AC_LINK_IFELSE([AC_LANG_SOURCE([
