@@ -547,6 +547,7 @@ set(PSB_base_source_files
   modules/auxil/psb_z_hsort_mod.f90
   modules/psi_d_mod.F90
   modules/psi_l_mod.F90
+  modules/penv/psi_buf_p2p.c
   modules/penv/psi_d_collective_mod.F90
   modules/penv/psi_m_p2p_mod.F90
   modules/penv/psi_i2_collective_mod.F90
