@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>apply &#8212; Preconditioner application routine</title> 
+<head><title>build &#8212; Builds a preconditioner</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,140 +10,199 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 153--><div class="crosslinks"><p class="noindent">[<a 
-href="userhtmlsu90.html" >next</a>] [<a 
+   <!--l. 199--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu91.html" >next</a>] [<a 
 href="userhtmlsu85.html" >prev</a>] [<a 
 href="userhtmlsu85.html#tailuserhtmlsu85.html" >prev-tail</a>] [<a 
 href="userhtmlse10.html#tailuserhtmlsu86.html">tail</a>] [<a 
-href="userhtmlsu86.html#userhtmlse11.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">10.3   </span> <a 
- id="x102-13800010.3"></a>apply &#8212; Preconditioner application routine</h4>
+href="userhtmlsu86.html#userhtmlsu90.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">10.3    </span> <a 
+ id="x103-13900010.3"></a>build &#8212; Builds a preconditioner</h4>
                                                                   
 
                                                                   
-   <pre class="verbatim" id="verbatim-99">
-call&#x00A0;prec%apply(x,y,desc_a,info,trans,work)
-call&#x00A0;prec%apply(x,desc_a,info,trans)
+   <pre class="verbatim" id="verbatim-98">
+call&#x00A0;prec%build(a,&#x00A0;desc_a,&#x00A0;info[,amold,vmold,imold])
 </pre>
-<!--l. 158--><p class="nopar" >
-<!--l. 160--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 203--><p class="nopar" >
+<!--l. 205--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x103-139001x10.3"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 206--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x103-139002x10.3"></a>
 <span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">the preconditioner. Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 207--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x103-139003x10.3"></a>
+<span 
+class="pplb7t-">a</span> </dt><dd 
+class="description">
+     <!--l. 208--><p class="noindent" >the system sparse matrix. Scope: <span 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a preconditioner data structure <a 
+class="pplb7t-">in</span>, target.<br 
+class="newline" />Specified as: a sparse matrix data structure <a 
+href="userhtmlsu6.html#spdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tspmat</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x103-139004x10.3"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 213--><p class="noindent" >the preconditioner.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified   as:   an   already   initialized   precondtioner   data   structure
+     <a 
 href="userhtmlsu8.html#precdata"><span 
 class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a><br 
+class="newline" />
+     </dd><dt class="description"><a 
+ id="x103-139005x10.3"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the source vector. Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 218--><p class="noindent" >the problem communication descriptor. Scope: <span 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a rank one array or an object of type <a 
-href="userhtmlsu7.html#vdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_T</span><span 
-class="cmtt-10">_vect</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the problem communication descriptor. Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a communication data structure <a 
+class="pplb7t-">in</span>, target.<br 
+class="newline" />Specified as: a communication descriptor data structure <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x103-139006x10.3"></a>
 <span 
-class="cmbx-10">trans</span> </dt><dd 
-class="description">Scope:  <br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a character.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">work</span> </dt><dd 
-class="description">an optional work space Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a double precision array.</dd></dl>
-<!--l. 190--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">amold</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">the destination vector. Scope: <span 
-class="cmbx-10">local </span><br 
+     <!--l. 228--><p class="noindent" >The desired dynamic type for the internal matrix storage.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a rank one array or an object of type <a 
-href="userhtmlsu7.html#vdata"><span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an object of a class derived from <a 
+ id="spbasedata"></a><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_T</span><span 
-class="cmtt-10">_vect</span><span 
-class="cmtt-10">_type</span></a>.
+class="cmtt-10">_base</span><span 
+class="cmtt-10">_sparse</span><span 
+class="cmtt-10">_mat</span>.
                                                                   
 
                                                                   
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x103-139007x10.3"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">vmold</span> </dt><dd 
+class="description">
+     <!--l. 233--><p class="noindent" >The desired dynamic type for the internal vector storage.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an object of a class derived from <a 
+ id="vbasedata"></a><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_T</span><span 
+class="cmtt-10">_base</span><span 
+class="cmtt-10">_vect</span><span 
+class="cmtt-10">_type</span>.
+     </dd><dt class="description"><a 
+ id="x103-139008x10.3"></a>
+<span 
+class="pplb7t-">imold</span> </dt><dd 
+class="description">
+     <!--l. 238--><p class="noindent" >The desired dynamic type for the internal integer vector storage.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified     as:     an     object     of     a     class     derived     from     (integer)
+     <a 
+ id="vbasedata"></a><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_T</span><span 
+class="cmtt-10">_base</span><span 
+class="cmtt-10">_vect</span><span 
+class="cmtt-10">_type</span>.</dd></dl>
+<!--l. 245--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x103-139009x10.3"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 246--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x103-139010x10.3"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 247--><p class="noindent" >the preconditioner.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a precondtioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a><br 
+class="newline" />
+     </dd><dt class="description"><a 
+ id="x103-139011x10.3"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 252--><p class="noindent" >Error code.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
+<!--l. 258--><p class="noindent" >The <span class="obeylines-h"><code class="verb">amold</code></span>, <span class="obeylines-h"><code class="verb">vmold</code></span> and <span class="obeylines-h"><code class="verb">imold</code></span> arguments may be employed to interface with special
+devices, such as GPUs and other accelerators.
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 206--><div class="crosslinks"><p class="noindent">[<a 
-href="userhtmlsu90.html" >next</a>] [<a 
+   <!--l. 264--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu91.html" >next</a>] [<a 
 href="userhtmlsu85.html" >prev</a>] [<a 
 href="userhtmlsu85.html#tailuserhtmlsu85.html" >prev-tail</a>] [<a 
 href="userhtmlsu86.html" >front</a>] [<a 
-href="userhtmlsu86.html#userhtmlse11.html" >up</a>] </p></div>
-<!--l. 206--><p class="indent" >   <a 
+href="userhtmlsu86.html#userhtmlsu90.html" >up</a>] </p></div>
+<!--l. 264--><p class="indent" >   <a 
  id="tailuserhtmlsu86.html"></a>  
 </body></html> 

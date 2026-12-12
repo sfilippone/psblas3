@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_geall &#8212; Allocates a dense matrix</title> 
+<head><title>psb_eall &#8212; Allocates a dense matrix</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu40.html" >prev</a>] [<a
 href="userhtmlsu40.html#tailuserhtmlsu40.html" >prev-tail</a>] [<a 
 href="userhtmlsu38.html#tailuserhtmlsu41.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu44.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.12   </span> <a 
- id="x52-890006.12"></a>psb_geall &#8212; Allocates a dense matrix</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.12    </span> <a 
+ id="x53-900006.12"></a>psb_geall &#8212; Allocates a dense matrix</h4>
                                                                   
 
                                                                   
@@ -26,105 +26,120 @@ call&#x00A0;psb_geall(x,&#x00A0;desc_a,&#x00A0;info[,&#x00A0;dupl,&#x00A0;bldmod
 </pre>
 <!--l. 986--><p class="nopar" >
 <!--l. 988--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x53-90001x6.12"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 989--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x53-90002x6.12"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">The communication descriptor.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 990--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x53-90003x6.12"></a>
+<span 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 991--><p class="noindent" >The communication descriptor.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a variable of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x53-90004x6.12"></a>
 <span 
-class="cmbx-10">n</span> </dt><dd 
-class="description">The number of columns of the dense matrix to be allocated.<br 
+class="pplb7t-">n</span> </dt><dd 
+class="description">
+     <!--l. 996--><p class="noindent" >The number of columns of the dense matrix to be allocated.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: Integer scalar, default 1. It is not a valid argument if <span 
-class="cmmi-10">x </span>is a
+class="zplmr7m-">x </span>is a
      rank-1 array.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x53-90005x6.12"></a>
 <span 
-class="cmbx-10">lb</span> </dt><dd 
-class="description">The lower bound for the column index range of the dense matrix to be
+class="pplb7t-">lb</span> </dt><dd 
+class="description">
+     <!--l. 1002--><p class="noindent" >The lower bound for the column index range of the dense matrix to be
      allocated.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: Integer scalar, default 1. It is not a valid argument if <span 
-class="cmmi-10">x </span>is a
+class="zplmr7m-">x </span>is a
      rank-1 array.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x53-90006x6.12"></a>
 <span 
-class="cmbx-10">dupl</span> </dt><dd 
-class="description">How to handle duplicate coefficients.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: integer, possible values: <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_dupl_ovwrt_</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_dupl_add_</span></span></span>;
-     <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_dupl_err_</span></span></span> has no effect.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">bldmode</span> </dt><dd 
-class="description">Whether to keep track of matrix entries that do not belong to the
-     current process.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified                                                                                 as:
-     an integer value <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_matbld_noremote_</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_matbld_remote_</span></span></span>. Default:
-     <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_matbld_noremote_</span></span></span>.</dd></dl>
-<!--l. 1023--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">dupl</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">The dense matrix to be allocated.<br 
+     <!--l. 1008--><p class="noindent" >How to handle duplicate coefficients.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: integer, possible values: <span class="obeylines-h"><code class="verb">psb_dupl_ovwrt_</code></span>, <span class="obeylines-h"><code class="verb">psb_dupl_add_</code></span>;
+     <span class="obeylines-h"><code class="verb">psb_dupl_err_</code></span> has no effect.
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x53-90007x6.12"></a>
+<span 
+class="pplb7t-">bldmode</span> </dt><dd 
+class="description">
+     <!--l. 1014--><p class="noindent" >Whether to keep track of matrix entries that do not belong to the current
+     process.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">global</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified                                                                                                           as:
+     an integer value <span class="obeylines-h"><code class="verb">psb_matbld_noremote_</code></span>, <span class="obeylines-h"><code class="verb">psb_matbld_remote_</code></span>. Default:
+     <span class="obeylines-h"><code class="verb">psb_matbld_noremote_</code></span>.</dd></dl>
+<!--l. 1023--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x53-90008x6.12"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1024--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x53-90009x6.12"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1025--><p class="noindent" >The dense matrix to be allocated.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
 class="newline" />Specified as: a rank one or two array with the ALLOCATABLE attribute
      or an object of type <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -133,23 +148,25 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>, of type real, complex or integer.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x53-90010x6.12"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1031--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
 <!--l. 1038--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x52-89002x1">Using  <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_matbld_remote_</span></span></span> is  likely  to  cause  a  runtime  overhead  at
+<li 
+  class="enumerate" id="x53-90012x1">
+     <!--l. 1040--><p class="noindent" >Using  <span class="obeylines-h"><code class="verb">psb_matbld_remote_</code></span> is  likely  to  cause  a  runtime  overhead  at
      assembly time;</li></ol>
                                                                   
 

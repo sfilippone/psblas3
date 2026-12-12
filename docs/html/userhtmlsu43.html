@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_geasb &#8212; Assembly a dense matrix</title> 
+<head><title>psb_easb &#8212; Assembly a dense matrix</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu42.html" >prev</a>] [<a
 href="userhtmlsu42.html#tailuserhtmlsu42.html" >prev-tail</a>] [<a 
 href="userhtmlsu40.html#tailuserhtmlsu43.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu46.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.14   </span> <a 
- id="x54-910006.14"></a>psb_geasb &#8212; Assembly a dense matrix</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.14    </span> <a 
+ id="x55-920006.14"></a>psb_geasb &#8212; Assembly a dense matrix</h4>
                                                                   
 
                                                                   
@@ -26,41 +26,49 @@ call&#x00A0;psb_geasb(x,&#x00A0;desc_a,&#x00A0;info,&#x00A0;mold)
 </pre>
 <!--l. 1119--><p class="nopar" >
 <!--l. 1121--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x55-92001x6.14"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1122--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x55-92002x6.14"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">The communication descriptor.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1123--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x55-92003x6.14"></a>
+<span 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1124--><p class="noindent" >The communication descriptor.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a variable of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x55-92004x6.14"></a>
 <span 
-class="cmbx-10">mold</span> </dt><dd 
-class="description">The desired dynamic type for the internal vector storage.<br 
+class="pplb7t-">mold</span> </dt><dd 
+class="description">
+     <!--l. 1129--><p class="noindent" >The desired dynamic type for the internal vector storage.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of a class derived from <a 
  id="vbasedata"></a><span 
 class="cmtt-10">psb</span><span 
@@ -69,28 +77,32 @@ class="cmtt-10">_base</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span>;
      this is only allowed when <span 
-class="cmmi-10">x </span>is of type <a 
+class="zplmr7m-">x </span>is of type <a 
 href="userhtmlsu7.html#vdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_T</span><span 
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>.</dd></dl>
 <!--l. 1137--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x55-92005x6.14"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1138--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x55-92006x6.14"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">The dense matrix to be assembled.<br 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1139--><p class="noindent" >The dense matrix to be assembled.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a rank one or two array with the ALLOCATABLE or an
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified  as:  a  rank  one  or  two  array  with  the  ALLOCATABLE  or  an
      object of type <a 
 href="userhtmlsu7.html#vdata"><span 
 class="cmtt-10">psb</span><span 
@@ -98,35 +110,36 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>, of type real, complex or integer.<br 
 class="newline" />
-     </dd><dt class="description">
-<span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
-<!--l. 1153--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
                                                                   
 
                                                                   
+     </dd><dt class="description"><a 
+ id="x55-92007x6.14"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1145--><p class="noindent" >Error code.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
+<!--l. 1153--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x54-91002x1">On entry to this routine the descriptor must be in the assembled state,
-     i.e. <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_cdasb</span></span></span> must already have been called.
+<li 
+  class="enumerate" id="x55-92009x1">
+     <!--l. 1155--><p class="noindent" >On entry to this routine the descriptor must be in the assembled state, i.e.
+     <span class="obeylines-h"><code class="verb">psb_cdasb</code></span> must already have been called.
      </li>
-     <li 
-  class="enumerate" id="x54-91004x2">If  the  <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">bldmode=psb_matbld_remote_</span></span></span> value  was  specified  at  allocation
+<li 
+  class="enumerate" id="x55-92011x2">
+     <!--l. 1157--><p class="noindent" >If  the  <span class="obeylines-h"><code class="verb">bldmode=psb_matbld_remote_</code></span> value  was  specified  at  allocation
      time,  contributions  defined  on  the  current  process  but  belonging  to  a
-     remote process will be handled accordingly. This is most likely to occur in
-     finite element applications, with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">dupl=psb_dupl_add_</span></span></span>.</li></ol>
+     remote process will be handled accordingly. This is most likely to occur
+     in finite element applications, with <span class="obeylines-h"><code class="verb">dupl=psb_dupl_add_</code></span>.</li></ol>
                                                                   
 
                                                                   

@@ -1,0 +1,143 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
+  "http://www.w3.org/TR/html4/loose.dtd">  
+<html > 
+<head><title>allocate_rk &#8212; preconditioner</title> 
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
+<meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<!-- html,3 --> 
+<meta name="src" content="userhtml.tex"> 
+<link rel="stylesheet" type="text/css" href="userhtml.css"> 
+</head><body 
+>
+   <!--l. 425--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlse12.html" >next</a>] [<a 
+href="userhtmlsu90.html" >prev</a>] [<a 
+href="userhtmlsu90.html#tailuserhtmlsu90.html" >prev-tail</a>] [<a 
+href="userhtmlsu87.html#tailuserhtmlsu91.html">tail</a>] [<a 
+href="userhtmlsu86.html#userhtmlsu94.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">10.8    </span> <a 
+ id="x108-14400010.8"></a>allocate_wrk &#8212; preconditioner</h4>
+                                                                  
+
+                                                                  
+   <pre class="verbatim" id="verbatim-103">
+call&#x00A0;prec%allocate_wrk(info[,vmold])
+</pre>
+<!--l. 429--><p class="nopar" >
+<!--l. 431--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x108-144001x10.8"></a>
+<span 
+class="pplb7t-">Type:</span> </dt><dd 
+class="description">
+     <!--l. 432--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x108-144002x10.8"></a>
+<span 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 433--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x108-144003x10.8"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 434--><p class="noindent" >the preconditioner.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a preconditioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x108-144004x10.8"></a>
+<span 
+class="pplb7t-">vmold</span> </dt><dd 
+class="description">
+     <!--l. 439--><p class="noindent" >The desired dynamic type for the internal vector storage.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an object of a class derived from <a 
+ id="vbasedata"></a><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_T</span><span 
+class="cmtt-10">_base</span><span 
+class="cmtt-10">_vect</span><span 
+class="cmtt-10">_type</span>.
+     </dd><dt class="description"><a 
+ id="x108-144005x10.8"></a>
+<span 
+class="pplb7t-">On Exit</span> </dt><dd 
+class="description">
+     <!--l. 444--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x108-144006x10.8"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 446--><p class="noindent" >Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a preconditioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x108-144007x10.8"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 451--><p class="noindent" >Scope: <span 
+class="pplb7t-">global </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />Error code: if no error, 0 is returned.</dd></dl>
+                                                                  
+
+                                                                  
+<!--l. 457--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes </span>Preconditioners often need internal work storage during their application at
+each iteration of a linear solver method: in many situations this can be accomplished
+by allocating and releasing memory &#8220;on the fly&#8221;. However, when running on an
+accelerator through e.g. the CUDA enabled data strutures of Sec.&#x00A0;<a 
+href="userhtmlsu98.html#x118-15700012.4">12.4<!--tex4ht:ref: sec:cudastruct --></a> and &#x00A0;<a 
+href="userhtmlse13.html#x119-15800013">13<!--tex4ht:ref: sec:cudaenv --></a>,
+memory allocation and deallocation usually have a much larger overhead,
+significantly affecting performance. To alleviate this problem we define this method
+that preallocates internal storage; it is intended to be invoked prior to the iterative
+solver method, so that the necessary internal work storage is available throughout
+the iterative method application.
+<!--l. 474--><p class="indent" >   When using GPUs or other specialized devices, the <code class="lstinline"><span style="color:#000000">vmold</span></code> argument is also
+necessary to ensure the internal work vectors are of the appropriate dynamic type to
+exploit the accelerator hardware.
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+   <!--l. 479--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlse12.html" >next</a>] [<a 
+href="userhtmlsu90.html" >prev</a>] [<a 
+href="userhtmlsu90.html#tailuserhtmlsu90.html" >prev-tail</a>] [<a 
+href="userhtmlsu91.html" >front</a>] [<a 
+href="userhtmlsu86.html#userhtmlsu94.html" >up</a>] </p></div>
+<!--l. 479--><p class="indent" >   <a 
+ id="tailuserhtmlsu91.html"></a>  
+</body></html> 

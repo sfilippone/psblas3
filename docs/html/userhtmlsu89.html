@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>free &#8212; Free a preconditioner</title> 
+<head><title>clone &#8212; clone current preconditioner</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,85 +10,74 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 267--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 360--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu93.html" >next</a>] [<a 
 href="userhtmlsu88.html" >prev</a>] [<a 
 href="userhtmlsu88.html#tailuserhtmlsu88.html" >prev-tail</a>] [<a 
 href="userhtmlsu85.html#tailuserhtmlsu89.html">tail</a>] [<a 
-href="userhtmlsu86.html# " >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">10.6   </span> <a 
- id="x105-14100010.6"></a>free &#8212; Free a preconditioner</h4>
+href="userhtmlsu86.html#userhtmlse11.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">10.6    </span> <a 
+ id="x106-14200010.6"></a>clone &#8212; clone current preconditioner</h4>
                                                                   
 
                                                                   
-   <pre class="verbatim" id="verbatim-102">
-call&#x00A0;prec%free(info)
+   <pre class="verbatim" id="verbatim-101">
+call&#x00A0;&#x00A0;prec%clone(precout,info)
 </pre>
-<!--l. 271--><p class="nopar" >
-<!--l. 273--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 363--><p class="nopar" >
+<!--l. 365--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x106-142001x10.6"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 366--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x106-142002x10.6"></a>
 <span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">the preconditioner.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 367--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x106-142003x10.6"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 368--><p class="noindent" >the preconditioner.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a preconditioner data structure <a 
-href="userhtmlsu8.html#precdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+class="pplb7t-">local</span>.<br 
+class="newline" /></dd></dl>
+<!--l. 375--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x106-142004x10.6"></a>
 <span 
-class="cmbx-10">On Exit</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 376--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x106-142005x10.6"></a>
 <span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a preconditioner data structure <a 
-href="userhtmlsu8.html#precdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+class="pplb7t-">precout</span> </dt><dd 
+class="description">
+     <!--l. 377--><p class="noindent" >A copy of the input object.
+     </dd><dt class="description"><a 
+ id="x106-142006x10.6"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Scope: <span 
-class="cmbx-10">global </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />Error code: if no error, 0 is returned.</dd></dl>
-<!--l. 302--><p class="noindent" ><span 
-class="cmbx-12">Notes </span>Releases all internal storage.
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 378--><p class="noindent" >Return code.</dd></dl>
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 1--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 382--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu93.html" >next</a>] [<a 
 href="userhtmlsu88.html" >prev</a>] [<a 
 href="userhtmlsu88.html#tailuserhtmlsu88.html" >prev-tail</a>] [<a 
 href="userhtmlsu89.html" >front</a>] [<a 
-href="userhtmlsu86.html# " >up</a>] </p></div>
-<!--l. 1--><p class="indent" >   <a 
+href="userhtmlsu86.html#userhtmlse11.html" >up</a>] </p></div>
+<!--l. 382--><p class="indent" >   <a 
  id="tailuserhtmlsu89.html"></a>  
 </body></html> 

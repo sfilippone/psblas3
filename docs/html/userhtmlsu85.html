@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>build &#8212; Builds a preconditioner</title> 
+<head><title>Set &#8212; set preconditioner parameters</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,177 +10,362 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 87--><div class="crosslinks"><p class="noindent">[<a 
-href="userhtmlse11.html" >next</a>] [<a 
+   <!--l. 90--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu90.html" >next</a>] [<a 
 href="userhtmlsu84.html" >prev</a>] [<a 
 href="userhtmlsu84.html#tailuserhtmlsu84.html" >prev-tail</a>] [<a 
 href="userhtmlsu83.html#tailuserhtmlsu85.html">tail</a>] [<a 
 href="userhtmlsu86.html#userhtmlsu89.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">10.2   </span> <a 
- id="x101-13700010.2"></a>build &#8212; Builds a preconditioner</h4>
-                                                                  
-
-                                                                  
-   <pre class="verbatim" id="verbatim-98">
-call&#x00A0;prec%build(a,&#x00A0;desc_a,&#x00A0;info[,amold,vmold,imold])
-</pre>
-<!--l. 91--><p class="nopar" >
-<!--l. 93--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
-class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">a</span> </dt><dd 
-class="description">the system sparse matrix. Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>, target.<br 
-class="newline" />Specified as: a sparse matrix data structure <a 
-href="userhtmlsu6.html#spdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_Tspmat</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">the preconditioner.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified   as:   an   already   initialized   precondtioner   data   structure
-     <a 
-href="userhtmlsu8.html#precdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
-class="cmtt-10">_type</span></a><br 
+   <h4 class="subsectionHead"><span class="titlemark">10.2    </span> <a 
+ id="x102-13800010.2"></a>Set &#8212; set preconditioner parameters</h4>
+<div class="center" 
+>
+<!--l. 92--><p class="noindent" >
+<!--l. 93--><p class="noindent" ><code class="lstinline"><span style="color:#000000">call</span><span style="color:#000000"> </span><span style="color:#000000">p</span><span style="color:#000000">%</span><span style="color:#000000">set</span><span style="color:#000000">(</span><span style="color:#000000">what</span><span style="color:#000000">,</span><span style="color:#000000">val</span><span style="color:#000000">,</span><span style="color:#000000">info</span><span style="color:#000000">)</span></code></div>
+<!--l. 96--><p class="noindent" >This method sets the parameters defining the subdomain solver when the
+preconditioner type is <span class="obeylines-h"><code class="verb">BJAC</code></span>. More precisely, the parameter identified by <code class="lstinline"><span style="color:#000000">what</span></code> is
+assigned the value contained in <code class="lstinline"><span style="color:#000000">val</span></code>.
+<!--l. 102--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Arguments</span>
+   <div class="tabular"> <table id="TBL-23" class="tabular" 
+ 
+><colgroup id="TBL-23-1g"><col 
+id="TBL-23-1"><col 
+id="TBL-23-2"></colgroup><tr  
+ style="vertical-align:baseline;" id="TBL-23-1-"><td  style="white-space:normal; text-align:left;" id="TBL-23-1-1"  
+class="td11"> <!--l. 105--><p class="noindent" ><code class="lstinline"><span style="color:#000000">what</span></code>    </td><td  style="white-space:normal; text-align:left;" id="TBL-23-1-2"  
+class="td11"> <!--l. 105--><p class="noindent" ><code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span></code>.                                                                                                        </td>
+</tr><tr  
+ style="vertical-align:baseline;" id="TBL-23-2-"><td  style="white-space:normal; text-align:left;" id="TBL-23-2-1"  
+class="td11"> <!--l. 106--><p class="noindent" >
+         </td><td  style="white-space:normal; text-align:left;" id="TBL-23-2-2"  
+class="td11"> <!--l. 106--><p class="noindent" >The  parameter  to  be  set.  It  can  be  specified  through  its  name;  the  string  is
+  case-insensitive. See Table&#x00A0;<a 
+href="#x102-138001r21">21<!--tex4ht:ref: tab:p_subsolve_1 --></a>.                                                                                      </td>
+</tr><tr  
+ style="vertical-align:baseline;" id="TBL-23-3-"><td  style="white-space:normal; text-align:left;" id="TBL-23-3-1"  
+class="td11"> <!--l. 109--><p class="noindent" ><code class="lstinline"><span style="color:#000000">val</span><span style="color:#000000"> </span></code>     </td><td  style="white-space:normal; text-align:left;" id="TBL-23-3-2"  
+class="td11"> <!--l. 109--><p class="noindent" ><code class="lstinline"><span style="color:#000000">integer</span></code> <span 
+class="pplri7t-">or   </span><code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span></code> <span 
+class="pplri7t-">or   </span><code class="lstinline"><span style="color:#000000">real</span><span style="color:#000000">(</span><span style="color:#000000">psb_spk_</span><span style="color:#000000">)</span></code> <span 
+class="pplri7t-">or   </span><code class="lstinline"><span style="color:#000000">real</span><span style="color:#000000">(</span><span style="color:#000000">psb_dpk_</span><span style="color:#000000">)</span></code>,
+  <code class="lstinline"><span style="color:#000000">intent</span><span style="color:#000000">(</span><span style="color:#000000">in</span><span style="color:#000000">)</span></code>.                                                                                                                     </td>
+</tr><tr  
+ style="vertical-align:baseline;" id="TBL-23-4-"><td  style="white-space:normal; text-align:left;" id="TBL-23-4-1"  
+class="td11"> <!--l. 112--><p class="noindent" >
+         </td><td  style="white-space:normal; text-align:left;" id="TBL-23-4-2"  
+class="td11"> <!--l. 112--><p class="noindent" >The  value  of  the  parameter  to  be  set.  The  list  of  allowed  values  and  the
+  corresponding  data  types  is  given  in  Table&#x00A0;<a 
+href="#x102-138001r21">21<!--tex4ht:ref: tab:p_subsolve_1 --></a>.  When  the  value  is  of  type
+  <code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span></code>, it is also treated as case insensitive.                                          </td>
+</tr><tr  
+ style="vertical-align:baseline;" id="TBL-23-5-"><td  style="white-space:normal; text-align:left;" id="TBL-23-5-1"  
+class="td11"> <!--l. 117--><p class="noindent" ><code class="lstinline"><span style="color:#000000">info</span></code>    </td><td  style="white-space:normal; text-align:left;" id="TBL-23-5-2"  
+class="td11"> <!--l. 117--><p class="noindent" ><code class="lstinline"><span style="color:#000000">integer</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">intent</span><span style="color:#000000">(</span><span style="color:#000000">out</span><span style="color:#000000">)</span></code>.                                                                                                  </td>
+</tr><tr  
+ style="vertical-align:baseline;" id="TBL-23-6-"><td  style="white-space:normal; text-align:left;" id="TBL-23-6-1"  
+class="td11"> <!--l. 118--><p class="noindent" >
+         </td><td  style="white-space:normal; text-align:left;" id="TBL-23-6-2"  
+class="td11"> <!--l. 118--><p class="noindent" >Error code. If no error, 0 is returned. See Section&#x00A0;<a 
+href="userhtmlse8.html#x87-1240008">8<!--tex4ht:ref: sec:errors --></a> for details.                               </td> </tr></table></div>
+<!--l. 123--><p class="noindent" >A number of subdomain solvers can be chosen with this method; a list of the
+parameters that can be set, along with their allowed and default values, is given in
+Table-<a 
+href="#x102-138001r21">21<!--tex4ht:ref: tab:p_subsolve_1 --></a>.<br 
 class="newline" />
-     </dd><dt class="description">
-<span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the problem communication descriptor. Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>, target.<br 
-class="newline" />Specified as: a communication descriptor data structure <a 
-href="userhtmlsu5.html#descdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_desc</span><span 
-class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">amold</span> </dt><dd 
-class="description">The desired dynamic type for the internal matrix storage.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an object of a class derived from <a 
- id="spbasedata"></a><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_T</span><span 
-class="cmtt-10">_base</span><span 
-class="cmtt-10">_sparse</span><span 
-class="cmtt-10">_mat</span>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">vmold</span> </dt><dd 
-class="description">The desired dynamic type for the internal vector storage.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an object of a class derived from <a 
- id="vbasedata"></a><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_T</span><span 
-class="cmtt-10">_base</span><span 
-class="cmtt-10">_vect</span><span 
-class="cmtt-10">_type</span>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">imold</span> </dt><dd 
-class="description">The desired dynamic type for the internal integer vector storage.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified    as:    an    object    of    a    class    derived    from    (integer)
-     <a 
- id="vbasedata"></a><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_T</span><span 
-class="cmtt-10">_base</span><span 
-class="cmtt-10">_vect</span><span 
-class="cmtt-10">_type</span>.</dd></dl>
-<!--l. 133--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
-class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">the preconditioner.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a precondtioner data structure <a 
-href="userhtmlsu8.html#precdata"><span 
-class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
-class="cmtt-10">_type</span></a><br 
-class="newline" />
-     </dd><dt class="description">
-<span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
-<!--l. 146--><p class="noindent" >The <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">amold</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vmold</span></span></span> and <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">imold</span></span></span> arguments may be employed to interface with special
-devices, such as GPUs and other accelerators.
+   <div class="table">
+                                                                  
+
+                                                                  
+<!--l. 130--><p class="indent" >   <a 
+ id="x102-138001r21"></a><hr class="float"><div class="float" 
+>
+                                                                  
+
+                                                                  
+<div class="center" 
+>
+<!--l. 130--><p class="noindent" >
+<div class="tabular"> <table id="TBL-24" class="tabular" 
+ 
+><colgroup id="TBL-24-1g"><col 
+id="TBL-24-1"></colgroup><colgroup id="TBL-24-2g"><col 
+id="TBL-24-2"></colgroup><colgroup id="TBL-24-3g"><col 
+id="TBL-24-3"></colgroup><colgroup id="TBL-24-4g"><col 
+id="TBL-24-4"></colgroup><colgroup id="TBL-24-5g"><col 
+id="TBL-24-5"></colgroup><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-1-"><td  style="white-space:normal; text-align:left;" id="TBL-24-1-1"  
+class="td11"> <!--l. 135--><p class="noindent" ><code class="lstinline"><span style="color:#000000">what</span></code>                </td><td  style="white-space:normal; text-align:left;" id="TBL-24-1-2"  
+class="td11"> <span 
+class="pplrc7t-x-x-90"><span 
+class="small-caps">d</span><span 
+class="small-caps">a</span><span 
+class="small-caps">t</span><span 
+class="small-caps">a</span> <span 
+class="small-caps">t</span><span 
+class="small-caps">y</span><span 
+class="small-caps">p</span><span 
+class="small-caps">e</span>                         </span></td><td  style="white-space:normal; text-align:left;" id="TBL-24-1-3"  
+class="td11"> <!--l. 135--><p class="noindent" ><code class="lstinline"><span style="color:#000000">val</span></code>              </td><td  style="white-space:normal; text-align:left;" id="TBL-24-1-4"  
+class="td11"> <!--l. 135--><p class="noindent" ><span 
+class="pplrc7t-x-x-90"><span 
+class="small-caps">d</span><span 
+class="small-caps">e</span><span 
+class="small-caps">f</span><span 
+class="small-caps">a</span><span 
+class="small-caps">u</span><span 
+class="small-caps">l</span><span 
+class="small-caps">t</span></span>                   </td><td  style="white-space:normal; text-align:left;" id="TBL-24-1-5"  
+class="td11"> <!--l. 136--><p class="noindent" ><span 
+class="pplrc7t-x-x-90"><span 
+class="small-caps">c</span><span 
+class="small-caps">o</span><span 
+class="small-caps">m</span><span 
+class="small-caps">m</span><span 
+class="small-caps">e</span><span 
+class="small-caps">n</span><span 
+class="small-caps">t</span><span 
+class="small-caps">s</span></span>                                                                   </td></tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-2-"><td  style="white-space:normal; text-align:left;" id="TBL-24-2-1"  
+class="td
+11"> <!--l. 138--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">SUB_SOLVE</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-2-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span>                                                          </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-2-3"  
+class="td11"> <!--l. 139--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ILU</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 140--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ILUT</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 141--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">INVT</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 141--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">INVK</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 141--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">AINV</span><span style="color:#000000">&#8217;</span></code>           
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-2-4"  
+class="td11"> <!--l. 143--><p class="noindent" >
+                  
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-2-5"  
+class="td11"> <!--l. 143--><p class="noindent" ><span 
+class="pplr7t-x-x-90">The  local  solver  to  be  used  with  the  smoother</span>
+   <span 
+class="pplr7t-x-x-90">or  one-level  preconditioner  ILU(</span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">),  ILU(</span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">t</span><span 
+class="pplr7t-x-x-90">),</span>
+   <span 
+class="pplr7t-x-x-90">Approximate                                              Inverses</span>
+   <span 
+class="pplr7t-x-x-90">INVK(</span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">q</span><span 
+class="pplr7t-x-x-90">),   INVT(</span><span 
+class="zplmr7m-x-x-90">p</span><sub><span 
+class="pplr7t-x-x-70">1</span></sub><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">2, </span><span 
+class="zplmr7m-x-x-90">t</span><sub><span 
+class="pplr7t-x-x-70">1</span></sub><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">t</span><sub><span 
+class="pplr7t-x-x-70">2</span></sub><span 
+class="pplr7t-x-x-90">)   and   AINV(</span><span 
+class="zplmr7m-x-x-90">t</span><span 
+class="pplr7t-x-x-90">);</span>
+   <span 
+class="pplr7t-x-x-90">note  that  approximate  inverses  are  specifically</span>
+   <span 
+class="pplr7t-x-x-90">suited   for   GPUs   since   they   do   not   employ</span>
+   <span 
+class="pplr7t-x-x-90">triangular system solve kernels, see</span><span 
+class="pplr7t-x-x-90">&#x00A0;</span><span class="cite"><span 
+class="pplr7t-x-x-90">[</span><a 
+href="userhtmlli17.html#XBERTACCINIFILIPPONE"><span 
+class="pplr7t-x-x-90">2</span></a><span 
+class="pplr7t-x-x-90">]</span></span><span 
+class="pplr7t-x-x-90">.</span>                 
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-3-"><td  style="white-space:normal; text-align:left;" id="TBL-24-3-1"  
+class="td11"> <!--l. 152--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">SUB_FILLIN</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-3-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">integer</span>                                                                   </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-3-3"  
+class="td11"> <!--l. 153--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Any integer</span>
+   <!--l. 153--><p class="noindent" ><span 
+class="pplr7t-x-x-90">number</span><span 
+class="pplr7t-x-x-90">&#x00A0;</span><span 
+class="zplmr7y-x-x-90">&#x2265;</span><span 
+class="pplr7t-x-x-90">0</span>             
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-3-4"  
+class="td11"> <!--l. 154--><p class="noindent" ><span 
+class="pplr7t-x-x-90">0</span>                                 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-3-5"  
+class="td11"> <!--l. 155--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Fill-in     level     </span><span 
+class="zplmr7m-x-x-90">p  </span><span 
+class="pplr7t-x-x-90">of     the     incomplete     LU</span>
+   <span 
+class="pplr7t-x-x-90">factorizations.</span>                                                              
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-4-"><td  style="white-space:normal; text-align:left;" id="TBL-24-4-1"  
+class="td11"> <!--l. 156--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">SUB_ILUTHRS</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-4-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">real</span><span style="color:#000000">(</span><span style="color:#000000">kind_parameter</span><span style="color:#000000">)</span>                                                      </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-4-3"  
+class="td11"> <!--l. 157--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Any                   real</span>
+   <span 
+class="pplr7t-x-x-90">number</span><span 
+class="pplr7t-x-x-90">&#x00A0;</span><span 
+class="zplmr7y-x-x-90">&#x2265;</span><span 
+class="pplr7t-x-x-90">0</span>             
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-4-4"  
+class="td11"> <!--l. 158--><p class="noindent" ><span 
+class="pplr7t-x-x-90">0</span>                                 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-4-5"  
+class="td11"> <!--l. 159--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Drop tolerance </span><span 
+class="zplmr7m-x-x-90">t</span><span 
+class="pplr7t-x-x-90">in the ILU(</span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">t</span><span 
+class="pplr7t-x-x-90">) factorization.</span>       
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-5-"><td  style="white-space:normal; text-align:left;" id="TBL-24-5-1"  
+class="td11"> <!--l. 160--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ILU_ALG</span><span style="color:#000000">&#8217;</span></code>            </td><td  style="white-space:normal; text-align:left;" id="TBL-24-5-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span>                                                          </code> </td><td  style="white-space:normal; text-align:left;" id="TBL-24-5-3"  
+class="td11"> <!--l. 161--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">MILU</span><span style="color:#000000">&#8217;</span></code> </td><td  style="white-space:normal; text-align:left;" id="TBL-24-5-4"  
+class="td11"> <!--l. 162--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">NONE</span><span style="color:#000000">&#8217;</span></code> </td><td  style="white-space:normal; text-align:left;" id="TBL-24-5-5"  
+class="td11"> <!--l. 163--><p class="noindent" ><span 
+class="pplr7t-x-x-90">ILU algorithmic variant</span>                                             </td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-6-"><td  style="white-space:normal; text-align:left;" id="TBL-24-6-1"  
+class="td11"> <!--l. 164--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ILUT_SCALE</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-6-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span>                                                          </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-6-3"  
+class="td11"> <!--l. 165--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">MAXVAL</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 166--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">DIAG</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 167--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ARSWUM</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 168--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ARCSUM</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 169--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">ACLSUM</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 170--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">NONE</span><span style="color:#000000">&#8217;</span></code>           
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-6-4"  
+class="td11"> <!--l. 171--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">NONE</span><span style="color:#000000">&#8217;</span></code>           
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-6-5"  
+class="td11"> <!--l. 172--><p class="noindent" ><span 
+class="pplr7t-x-x-90">ILU scaling strategy</span>                                                    
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-7-"><td  style="white-space:normal; text-align:left;" id="TBL-24-7-1"  
+class="td11"> <!--l. 173--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">INV_FILLIN</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-7-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">integer</span>                                                                   </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-7-3"  
+class="td11"> <!--l. 174--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Any integer</span>
+   <!--l. 174--><p class="noindent" ><span 
+class="pplr7t-x-x-90">number</span><span 
+class="pplr7t-x-x-90">&#x00A0;</span><span 
+class="zplmr7y-x-x-90">&#x2265;</span><span 
+class="pplr7t-x-x-90">0</span>             
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-7-4"  
+class="td11"> <!--l. 175--><p class="noindent" ><span 
+class="pplr7t-x-x-90">0</span>                                 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-7-5"  
+class="td11"> <!--l. 176--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Second    fill-in    level    </span><span 
+class="zplmr7m-x-x-90">q  </span><span 
+class="pplr7t-x-x-90">of    the    INVK(</span><span 
+class="zplmr7m-x-x-90">p</span><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">q</span><span 
+class="pplr7t-x-x-90">)</span>
+   <span 
+class="pplr7t-x-x-90">approximate inverse.</span>                                                  
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-8-"><td  style="white-space:normal; text-align:left;" id="TBL-24-8-1"  
+class="td11"> <!--l. 178--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">INV_ILUTHRS</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-8-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">real</span><span style="color:#000000">(</span><span style="color:#000000">kind_parameter</span><span style="color:#000000">)</span>                                                      </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-8-3"  
+class="td11"> <!--l. 179--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Any                   real</span>
+   <span 
+class="pplr7t-x-x-90">number</span><span 
+class="pplr7t-x-x-90">&#x00A0;</span><span 
+class="zplmr7y-x-x-90">&#x2265;</span><span 
+class="pplr7t-x-x-90">0</span>             
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-8-4"  
+class="td11"> <!--l. 180--><p class="noindent" ><span 
+class="pplr7t-x-x-90">0</span>                                 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-8-5"  
+class="td11"> <!--l. 181--><p class="noindent" ><span 
+class="pplr7t-x-x-90">Second   drop   tolerance   </span><span 
+class="zplmr7m-x-x-90">s  </span><span 
+class="pplr7t-x-x-90">in   the   INVT(</span><span 
+class="zplmr7m-x-x-90">t</span><span 
+class="pplr7t-x-x-90">, </span><span 
+class="zplmr7m-x-x-90">s</span><span 
+class="pplr7t-x-x-90">)</span>
+   <span 
+class="pplr7t-x-x-90">approximate inverse.</span>                                                  
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-9-"><td  style="white-space:normal; text-align:left;" id="TBL-24-9-1"  
+class="td11"> <!--l. 183--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">AINV_ALG</span><span style="color:#000000">&#8217;</span></code>
+                      </td><td  style="white-space:normal; text-align:left;" id="TBL-24-9-2"  
+class="td11"> <code class="lstinline"><span style="color:#000000">character</span><span style="color:#000000">(</span><span style="color:#000000">len</span><span style="color:#000000">=*)</span>                                                          </code> 
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-9-3"  
+class="td11"> <!--l. 184--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">LLK</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 185--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">SYM</span><span style="color:#000000">-</span><span style="color:#000000">LLK</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 186--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">STAB</span><span style="color:#000000">-</span><span style="color:#000000">LLK</span><span style="color:#000000">&#8217;</span></code>
+ <!--l. 187--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">MLK</span><span style="color:#000000">,</span><span style="color:#000000">LMX</span><span style="color:#000000">&#8217;</span></code>        
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-9-4"  
+class="td11"> <!--l. 188--><p class="noindent" ><code class="lstinline"><span style="color:#000000">&#8217;</span><span style="color:#000000">LLK</span><span style="color:#000000">&#8217;</span></code>            
+</td><td  style="white-space:normal; text-align:left;" id="TBL-24-9-5"  
+class="td11"> <!--l. 189--><p class="noindent" ><span 
+class="pplr7t-x-x-90">AINV algorithmic strategy.</span>                                       
+</td>
+</tr><tr 
+class="hline"><td><hr></td><td><hr></td><td><hr></td><td><hr></td><td><hr></td></tr><tr  
+ style="vertical-align:baseline;" id="TBL-24-10-"><td  style="white-space:normal; text-align:left;" id="TBL-24-10-1"  
+class="td11">                      </td></tr></table>                                                                                                   </div></div>
+<br /> <div class="caption" 
+><span class="id">Table&#x00A0;21: </span><span  
+class="content">Parameters defining the solver of the BJAC preconditioner.</span></div><!--tex4ht:label?: x102-138001r21 -->
+                                                                  
+
+                                                                  
+   </div><hr class="endfloat" />
+   </div>
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 152--><div class="crosslinks"><p class="noindent">[<a 
-href="userhtmlse11.html" >next</a>] [<a 
+   <!--l. 199--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu90.html" >next</a>] [<a 
 href="userhtmlsu84.html" >prev</a>] [<a 
 href="userhtmlsu84.html#tailuserhtmlsu84.html" >prev-tail</a>] [<a 
 href="userhtmlsu85.html" >front</a>] [<a 
 href="userhtmlsu86.html#userhtmlsu89.html" >up</a>] </p></div>
-<!--l. 152--><p class="indent" >   <a 
+<!--l. 199--><p class="indent" >   <a 
  id="tailuserhtmlsu85.html"></a>  
 </body></html> 

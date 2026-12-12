@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_loc_to_glob &#8212; Local to global indices conversion</title> 
+<head><title>psb_oc_o_lob &#8212; Local to global indices conversion</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu46.html" >prev</a>] [<a
 href="userhtmlsu46.html#tailuserhtmlsu46.html" >prev-tail</a>] [<a 
 href="userhtmlsu44.html#tailuserhtmlsu47.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu50.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.18   </span> <a 
- id="x58-950006.18"></a>psb_loc_to_glob &#8212; Local to global indices conversion</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.18    </span> <a 
+ id="x59-960006.18"></a>psb_loc_to_glob &#8212; Local to global indices conversion</h4>
                                                                   
 
                                                                   
@@ -27,101 +27,117 @@ call&#x00A0;psb_loc_to_glob(x,&#x00A0;desc_a,&#x00A0;info,&#x00A0;iact)
 </pre>
 <!--l. 1323--><p class="nopar" >
 <!--l. 1325--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x59-96001x6.18"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1326--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x59-96002x6.18"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">An integer vector of indices to be converted.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1327--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x59-96003x6.18"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1328--><p class="noindent" >An integer vector of indices to be converted; if <span 
+class="zplmr7m-">y </span>is present, they are local
+     indices, i.e. <span class="obeylines-h"><code class="verb">psb_ipk_</code></span><br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in, inout</span>.<br 
+class="pplb7t-">in, inout</span>.<br 
 class="newline" />Specified as: a rank one integer array.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x59-96004x6.18"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the communication descriptor.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1334--><p class="noindent" >the communication descriptor.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x59-96005x6.18"></a>
 <span 
-class="cmbx-10">iact</span> </dt><dd 
-class="description">specifies action to be taken in case of range errors. Scope: <span 
-class="cmbx-10">global </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a character variable <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">I</span></span></span>gnore, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">W</span></span></span>arning or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">A</span></span></span>bort, default <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">I</span></span></span>gnore.</dd></dl>
-<!--l. 1346--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">iact</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">If <span 
-class="cmmi-10">y </span>is not present, then <span 
-class="cmmi-10">x </span>is overwritten with the translated integer indices.
-     Scope: <span 
-class="cmbx-10">global </span><br 
+     <!--l. 1339--><p class="noindent" >specifies action to be taken in case of range errors. Scope: <span 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a rank one integer array.
-     </dd><dt class="description">
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a character variable <span class="obeylines-h"><code class="verb">I</code></span>gnore, <span class="obeylines-h"><code class="verb">W</code></span>arning or <span class="obeylines-h"><code class="verb">A</code></span>bort, default <span class="obeylines-h"><code class="verb">I</code></span>gnore.</dd></dl>
+<!--l. 1347--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x59-96006x6.18"></a>
 <span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">If <span 
-class="cmmi-10">y </span>is not present, then <span 
-class="cmmi-10">y </span>is overwritten with the translated integer indices,
-     and <span 
-class="cmmi-10">x </span>is left unchanged. Scope: <span 
-class="cmbx-10">global </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />Specified as: a rank one integer array.
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1348--><p class="noindent" >
                                                                   
 
                                                                   
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x59-96007x6.18"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1349--><p class="noindent" >If <span 
+class="zplmr7m-">y </span>is not present, then <span 
+class="zplmr7m-">x </span>is overwritten with the translated integer global
+     indices, i.e. <span class="obeylines-h"><code class="verb">psb_lpk_</code></span> Scope: <span 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a rank one integer array.
+     </dd><dt class="description"><a 
+ id="x59-96008x6.18"></a>
+<span 
+class="pplb7t-">y</span> </dt><dd 
+class="description">
+     <!--l. 1355--><p class="noindent" >If <span 
+class="zplmr7m-">y </span>not present, then <span 
+class="zplmr7m-">y </span>is overwritten with the translated global indices
+     i.e. <span class="obeylines-h"><code class="verb">psb_lpk_</code></span>, and <span 
+class="zplmr7m-">x </span>is left unchanged. Scope: <span 
+class="pplb7t-">global </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />Specified as: a rank one integer array.
+     </dd><dt class="description"><a 
+ id="x59-96009x6.18"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1362--><p class="noindent" >Error code.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 
@@ -129,12 +145,12 @@ class="newline" />An integer value; 0 means no error has been detected.</dd></dl
                                                                   
 
                                                                   
-   <!--l. 1373--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1374--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu51.html" >next</a>] [<a 
 href="userhtmlsu46.html" >prev</a>] [<a 
 href="userhtmlsu46.html#tailuserhtmlsu46.html" >prev-tail</a>] [<a 
 href="userhtmlsu47.html" >front</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu50.html" >up</a>] </p></div>
-<!--l. 1373--><p class="indent" >   <a 
+<!--l. 1374--><p class="indent" >   <a 
  id="tailuserhtmlsu47.html"></a>  
 </body></html> 

@@ -1,4 +1,14 @@
 WHAT'S NEW
+Version 3.9.1
+   1. Expanded testing with multiple compilers.
+   2. Improved performance of halo data exchange: new data
+      exchange implementations based on recent MPI features
+   3. Fixes for DIA/HDIA/ELL formats
+   4. Improved memory handling for multiple matrix methods.
+   5. Improved performance of halo data exchange when
+      using CUDA-aware MPI.
+   6. Multiple doc and other minor fixes.
+
 Version 3.9.0-1
    1. Fix licensing issues
    2. Fix build and packaging

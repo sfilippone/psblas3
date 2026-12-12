@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>clone &#8212; clone current preconditioner</title> 
+<head><title>descr &#8212; Prints a description of current preconditioner</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,60 +10,114 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 245--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 322--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlse11.html" >next</a>] [<a 
 href="userhtmlsu87.html" >prev</a>] [<a 
 href="userhtmlsu87.html#tailuserhtmlsu87.html" >prev-tail</a>] [<a 
 href="#tailuserhtmlsu88.html">tail</a>] [<a 
-href="userhtmlsu86.html#userhtmlli2.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">10.5   </span> <a 
- id="x104-14000010.5"></a>clone &#8212; clone current preconditioner</h4>
+href="userhtmlsu86.html#userhtmlsu92.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">10.5    </span> <a 
+ id="x105-14100010.5"></a>descr &#8212; Prints a description of current preconditioner</h4>
                                                                   
 
                                                                   
-   <pre class="verbatim" id="verbatim-101">
-call&#x00A0;&#x00A0;prec%clone(precout,info)
+   <pre class="verbatim" id="verbatim-100">
+call&#x00A0;prec%descr(info)
+call&#x00A0;prec%descr(info,iout,&#x00A0;root)
 </pre>
-<!--l. 248--><p class="nopar" >
-<!--l. 250--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 327--><p class="nopar" >
+<!--l. 329--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x105-141001x10.5"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 330--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x105-141002x10.5"></a>
 <span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">the preconditioner.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 331--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x105-141003x10.5"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 332--><p class="noindent" >the preconditioner. Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a preconditioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x105-141004x10.5"></a>
+<span 
+class="pplb7t-">iout</span> </dt><dd 
+class="description">
+     <!--l. 337--><p class="noindent" >output unit. Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an integer number. Default: default output unit.
+     </dd><dt class="description"><a 
+ id="x105-141005x10.5"></a>
+<span 
+class="pplb7t-">root</span> </dt><dd 
+class="description">
+     <!--l. 342--><p class="noindent" >Process from which to print Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified  as:  an  integer  number  between  0  and  <span 
+class="zplmr7m-">np</span><span 
+class="zplmr7y-">- </span>1,  in  which  case
+     the specified process will print the description, or <span 
+class="zplmr7y-">-</span>1, in which case all
+     processes will print. Default: 0.
+     </dd><dt class="description"><a 
+ id="x105-141006x10.5"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 349--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x105-141007x10.5"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 350--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" /></dd></dl>
-<!--l. 260--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
-class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">precout</span> </dt><dd 
-class="description">A copy of the input object.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Return code.</dd></dl>
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 267--><div class="crosslinks"><p class="noindent">[<a 
+                                                                  
+
+                                                                  
+   <!--l. 359--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlse11.html" >next</a>] [<a 
 href="userhtmlsu87.html" >prev</a>] [<a 
 href="userhtmlsu87.html#tailuserhtmlsu87.html" >prev-tail</a>] [<a 
 href="userhtmlsu88.html" >front</a>] [<a 
-href="userhtmlsu86.html#userhtmlli2.html" >up</a>] </p></div>
-<!--l. 267--><p class="indent" >   <a 
+href="userhtmlsu86.html#userhtmlsu92.html" >up</a>] </p></div>
+<!--l. 359--><p class="indent" >   <a 
  id="tailuserhtmlsu88.html"></a>  
 </body></html> 

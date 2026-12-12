@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_spfree &#8212; Frees a sparse matrix</title> 
+<head><title>psb_pfree &#8212; Frees a sparse matrix</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu38.html" >prev</a>] [<a
 href="userhtmlsu38.html#tailuserhtmlsu38.html" >prev-tail</a>] [<a 
 href="userhtmlsu36.html#tailuserhtmlsu39.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu42.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.10   </span> <a 
- id="x50-870006.10"></a>psb_spfree &#8212; Frees a sparse matrix</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.10    </span> <a 
+ id="x51-880006.10"></a>psb_spfree &#8212; Frees a sparse matrix</h4>
                                                                   
 
                                                                   
@@ -26,60 +26,72 @@ call&#x00A0;psb_spfree(a,&#x00A0;desc_a,&#x00A0;info)
 </pre>
 <!--l. 861--><p class="nopar" >
 <!--l. 863--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x51-88001x6.10"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 864--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x51-88002x6.10"></a>
 <span 
-class="cmbx-10">a</span> </dt><dd 
-class="description">the matrix to be freed.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 865--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x51-88003x6.10"></a>
+<span 
+class="pplb7t-">a</span> </dt><dd 
+class="description">
+     <!--l. 866--><p class="noindent" >the matrix to be freed.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span><br 
+class="pplb7t-">local</span><br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu6.html#spdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_Tspmat</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x51-88004x6.10"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the communication descriptor.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 871--><p class="noindent" >the communication descriptor.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.</dd></dl>
 <!--l. 878--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x51-88005x6.10"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 879--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x51-88006x6.10"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 880--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 

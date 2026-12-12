@@ -10,15 +10,15 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 1103--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1119--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu10.html" >next</a>] [<a 
 href="userhtmlsu6.html" >prev</a>] [<a 
 href="userhtmlsu6.html#tailuserhtmlsu6.html" >prev-tail</a>] [<a 
 href="userhtmlse3.html#tailuserhtmlsu7.html">tail</a>] [<a 
 href="userhtmlsu7.html#userhtmlse4.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">3.3   </span> <a 
- id="x15-460003.3"></a>Dense Vector Data Structure</h4>
-<!--l. 1105--><p class="noindent" >The <a 
+   <h4 class="subsectionHead"><span class="titlemark">3.3    </span> <a 
+ id="x16-470003.3"></a>Dense Vector Data Structure</h4>
+<!--l. 1121--><p class="noindent" >The <a 
  id="vdata"></a><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_T</span><span 
@@ -33,149 +33,161 @@ class="cmtt-10">_vect</span><span
 class="cmtt-10">_type</span>. The user will
 not, in general, access the vector components directly, but rather via the routines of
 sec.&#x00A0;<a 
-href="userhtmlse6.html#x40-770006">6<!--tex4ht:ref: sec:toolsrout --></a>. Among other simple things, we define here an extraction method that
+href="userhtmlse6.html#x41-780006">6<!--tex4ht:ref: sec:toolsrout --></a>. Among other simple things, we define here an extraction method that
 can be used to get a full copy of the part of the vector stored on the local
 process.
-<!--l. 1115--><p class="indent" >   The type declaration is shown in figure&#x00A0;<a 
-href="#x15-46001r3">3<!--tex4ht:ref: fig:vectype --></a> where <span class="lstinline"></span><span 
-class="cmtt-10">T</span> is a placeholder for the data
+<!--l. 1131--><p class="indent" >   The type declaration is shown in figure&#x00A0;<a 
+href="#x16-47006r3">3<!--tex4ht:ref: fig:vectype --></a> where <code class="lstinline"><span style="color:#000000">T</span></code> is a placeholder for the data
 type and precision variants
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x16-47001x3.3"></a>
 <span 
-class="cmbx-10">I</span> </dt><dd 
-class="description">Integer;
-     </dd><dt class="description">
+class="pplb7t-">I</span> </dt><dd 
+class="description">
+     <!--l. 1135--><p class="noindent" >Integer;
+     </dd><dt class="description"><a 
+ id="x16-47002x3.3"></a>
 <span 
-class="cmbx-10">S</span> </dt><dd 
-class="description">Single precision real;
-     </dd><dt class="description">
+class="pplb7t-">S</span> </dt><dd 
+class="description">
+     <!--l. 1136--><p class="noindent" >Single precision real;
+     </dd><dt class="description"><a 
+ id="x16-47003x3.3"></a>
 <span 
-class="cmbx-10">D</span> </dt><dd 
-class="description">Double precision real;
-     </dd><dt class="description">
+class="pplb7t-">D</span> </dt><dd 
+class="description">
+     <!--l. 1137--><p class="noindent" >Double precision real;
+     </dd><dt class="description"><a 
+ id="x16-47004x3.3"></a>
 <span 
-class="cmbx-10">C</span> </dt><dd 
-class="description">Single precision complex;
-     </dd><dt class="description">
+class="pplb7t-">C</span> </dt><dd 
+class="description">
+     <!--l. 1138--><p class="noindent" >Single precision complex;
+     </dd><dt class="description"><a 
+ id="x16-47005x3.3"></a>
 <span 
-class="cmbx-10">Z</span> </dt><dd 
-class="description">Double precision complex.</dd></dl>
-<!--l. 1125--><p class="noindent" >The actual data is contained in the polymorphic component <span class="lstinline"></span><span 
-class="cmtt-10">v</span><span 
-class="cmtt-10">%</span><span 
-class="cmtt-10">v</span>; the separation between
+class="pplb7t-">Z</span> </dt><dd 
+class="description">
+     <!--l. 1139--><p class="noindent" >Double precision complex.</dd></dl>
+<!--l. 1141--><p class="noindent" >The actual data is contained in the polymorphic component <code class="lstinline"><span style="color:#000000">v</span><span style="color:#000000">%</span><span style="color:#000000">v</span></code>; the separation between
 the application and the actual data is essential for cases where it is necessary to link
 to data storage made available elsewhere outside the direct control of the
 compiler/application, e.g. data stored in a graphics accelerator&#8217;s private
 memory.
-<!--l. 1131--><p class="indent" >   <a 
- id="x15-46001r3"></a><hr class="float"><div class="float" 
+<!--l. 1147--><p class="indent" >   <a 
+ id="x16-47006r3"></a><hr class="float"><div class="float" 
 >
                                                                   
 
                                                                   
 <div class="center" 
 >
-<!--l. 1145--><p class="noindent" >
+<!--l. 1161--><p class="noindent" >
 <div class="minipage"><pre class="verbatim" id="verbatim-26">
 &#x00A0;&#x00A0;type&#x00A0;psb_T_base_vect_type
 &#x00A0;&#x00A0;&#x00A0;&#x00A0;TYPE(KIND_),&#x00A0;allocatable&#x00A0;::&#x00A0;v(:)
 &#x00A0;&#x00A0;end&#x00A0;type&#x00A0;psb_T_base_vect_type
+
 &#x00A0;&#x00A0;type&#x00A0;psb_T_vect_type
 &#x00A0;&#x00A0;&#x00A0;&#x00A0;class(psb_T_base_vect_type),&#x00A0;allocatable&#x00A0;::&#x00A0;v
 &#x00A0;&#x00A0;end&#x00A0;type&#x00A0;&#x00A0;psb_T_vect_type
+
 </pre>
-<!--l. 1156--><p class="nopar" ></div></div>
-<br /> <div class="caption" 
+<!--l. 1172--><p class="nopar" >                                                        </div></div>
+<br /><div class="caption" 
 ><span class="id">Listing 3: </span><span  
-class="content"> The PSBLAS defined data type that contains a dense vector.</span></div><!--tex4ht:label?: x15-46001r3 -->
+class="content"> The PSBLAS defined data type that contains a dense vector.</span></div><!--tex4ht:label?: x16-47006r3 -->
                                                                   
 
                                                                   
    </div><hr class="endfloat" />
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.1   </span> <a 
- id="x15-470003.3.1"></a>Vector Methods</h5>
-<!--l. 1171--><p class="noindent" >
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.2   </span> <a 
- id="x15-480003.3.2"></a>get_nrows &#8212; Get number of rows in a dense vector</h5>
-<!--l. 1174--><p class="noindent" ><span class="lstinline"></span><span 
-class="cmtt-10">nr</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">=</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">v</span><span 
-class="cmtt-10">%</span><span 
-class="cmtt-10">get_nrows</span><span 
-class="cmtt-10">()</span>
-<!--l. 1176--><p class="indent" >
-     <dl class="description"><dt class="description">
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.1    </span> <a 
+ id="x16-480003.3.1"></a>Vector Methods</h5>
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.2    </span> <a 
+ id="x16-490003.3.2"></a>get_nrows &#8212; Get number of rows in a dense vector</h5>
+<!--l. 1190--><p class="noindent" ><code class="lstinline"><span style="color:#000000">nr</span><span style="color:#000000"> </span><span style="color:#000000">=</span><span style="color:#000000"> </span><span style="color:#000000">v</span><span style="color:#000000">%</span><span style="color:#000000">get_nrows</span><span style="color:#000000">()</span></code>
+<!--l. 1192--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-49001x3.3.2"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1193--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x16-49002x3.3.2"></a>
 <span 
-class="cmbx-10">v</span> </dt><dd 
-class="description">the dense vector<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1194--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-49003x3.3.2"></a>
+<span 
+class="pplb7t-">v</span> </dt><dd 
+class="description">
+     <!--l. 1195--><p class="noindent" >the dense vector<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span><br 
+class="pplb7t-">local</span><br 
 class="newline" /></dd></dl>
-<!--l. 1186--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1202--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-49004x3.3.2"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1203--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-49005x3.3.2"></a>
 <span 
-class="cmbx-10">Function value</span> </dt><dd 
-class="description">The number of rows of dense vector <span class="lstinline"></span><span 
-class="cmtt-10">v</span>.</dd></dl>
-<!--l. 1193--><p class="noindent" >
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.3   </span> <a 
- id="x15-490003.3.3"></a>sizeof &#8212; Get memory occupation in bytes of a dense vector</h5>
-<!--l. 1196--><p class="noindent" ><span class="lstinline"></span><span 
-class="cmtt-10">memory_size</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">=</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">v</span><span 
-class="cmtt-10">%</span><span 
-class="cmtt-10">sizeof</span><span 
-class="cmtt-10">()</span>
-<!--l. 1198--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Function value</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1204--><p class="noindent" >The number of rows of dense vector <code class="lstinline"><span style="color:#000000">v</span></code>.</dd></dl>
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.3    </span> <a 
+ id="x16-500003.3.3"></a>sizeof &#8212; Get memory occupation in bytes of a dense vector</h5>
+<!--l. 1212--><p class="noindent" ><code class="lstinline"><span style="color:#000000">memory_size</span><span style="color:#000000"> </span><span style="color:#000000">=</span><span style="color:#000000"> </span><span style="color:#000000">v</span><span style="color:#000000">%</span><span style="color:#000000">sizeof</span><span style="color:#000000">()</span></code>
+<!--l. 1214--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-50001x3.3.3"></a>
 <span 
-class="cmbx-10">v</span> </dt><dd 
-class="description">the dense vector<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span><br 
-class="newline" /></dd></dl>
-<!--l. 1208--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1215--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x16-50002x3.3.3"></a>
 <span 
-class="cmbx-10">Function value</span> </dt><dd 
-class="description">The memory occupation in bytes.</dd></dl>
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1216--><p class="noindent" >
                                                                   
 
                                                                   
-<!--l. 1214--><p class="noindent" >
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.4   </span> <a 
- id="x15-500003.3.4"></a>set &#8212; Set contents of the vector</h5>
+     </dd><dt class="description"><a 
+ id="x16-50003x3.3.3"></a>
+<span 
+class="pplb7t-">v</span> </dt><dd 
+class="description">
+     <!--l. 1217--><p class="noindent" >the dense vector<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span><br 
+class="newline" /></dd></dl>
+<!--l. 1224--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-50004x3.3.3"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1225--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-50005x3.3.3"></a>
+<span 
+class="pplb7t-">Function value</span> </dt><dd 
+class="description">
+     <!--l. 1226--><p class="noindent" >The memory occupation in bytes.</dd></dl>
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.4    </span> <a 
+ id="x16-510003.3.4"></a>set &#8212; Set contents of the vector</h5>
                                                                   
 
                                                                   
@@ -184,187 +196,216 @@ class="description">The memory occupation in bytes.</dd></dl>
 &#x00A0;call&#x00A0;&#x00A0;v%set(vect[,first,last])
 &#x00A0;call&#x00A0;&#x00A0;v%zero()
 </pre>
-<!--l. 1228--><p class="nopar" >
-<!--l. 1231--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1244--><p class="nopar" >
+<!--l. 1247--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-51001x3.3.4"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1248--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x16-51002x3.3.4"></a>
 <span 
-class="cmbx-10">v</span> </dt><dd 
-class="description">the dense vector<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1249--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-51003x3.3.4"></a>
+<span 
+class="pplb7t-">v</span> </dt><dd 
+class="description">
+     <!--l. 1250--><p class="noindent" >the dense vector<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span><br 
+class="pplb7t-">local</span><br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x16-51004x3.3.4"></a>
 <span 
-class="cmbx-10">alpha</span> </dt><dd 
-class="description">A scalar value. <br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
-href="userhtmlsu10.html#x19-56001r1">1<!--tex4ht:ref: tab:f90axpby --></a>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">first,last</span> </dt><dd 
-class="description">Boundaries for setting in the vector.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: integers.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">vect</span> </dt><dd 
-class="description">An array <br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
-href="userhtmlsu10.html#x19-56001r1">1<!--tex4ht:ref: tab:f90axpby --></a>.</dd></dl>
-<!--l. 1250--><p class="noindent" >Note that a call to <span class="lstinline"></span><span 
-class="cmtt-10">v</span><span 
-class="cmtt-10">%</span><span 
-class="cmtt-10">zero</span><span 
-class="cmtt-10">()</span> is provided as a shorthand, but is equivalent to a call
-to <span class="lstinline"></span><span 
-class="cmtt-10">v</span><span 
-class="cmtt-10">%</span><span 
-class="cmtt-10">set</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">zero</span><span 
-class="cmtt-10">)</span> with the <span class="lstinline"></span><span 
-class="cmtt-10">zero</span> constant having the appropriate type and
-kind.
-<!--l. 1254--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">alpha</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">v</span> </dt><dd 
-class="description">the dense vector, with updated entries<br 
+     <!--l. 1255--><p class="noindent" >A scalar value. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span><br 
-class="newline" /></dd></dl>
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
+href="userhtmlsu10.html#x20-57001r1">1<!--tex4ht:ref: tab:f90axpby --></a>.
+     </dd><dt class="description"><a 
+ id="x16-51005x3.3.4"></a>
+<span 
+class="pplb7t-">first,last</span> </dt><dd 
+class="description">
+     <!--l. 1259--><p class="noindent" >Boundaries for setting in the vector.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">optional </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: integers.
+     </dd><dt class="description"><a 
+ id="x16-51006x3.3.4"></a>
+<span 
+class="pplb7t-">vect</span> </dt><dd 
+class="description">
+     <!--l. 1262--><p class="noindent" >An array <br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
+href="userhtmlsu10.html#x20-57001r1">1<!--tex4ht:ref: tab:f90axpby --></a>.</dd></dl>
                                                                   
 
                                                                   
-<!--l. 1260--><p class="noindent" >
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.5   </span> <a 
- id="x15-510003.3.5"></a>get_vect &#8212; Get a copy of the vector contents</h5>
+<!--l. 1266--><p class="noindent" >Note that a call to <code class="lstinline"><span style="color:#000000">v</span><span style="color:#000000">%</span><span style="color:#000000">zero</span><span style="color:#000000">()</span></code> is provided as a shorthand, but is equivalent to a call
+to <code class="lstinline"><span style="color:#000000">v</span><span style="color:#000000">%</span><span style="color:#000000">set</span><span style="color:#000000">(</span><span style="color:#000000">zero</span><span style="color:#000000">)</span></code> with the <code class="lstinline"><span style="color:#000000">zero</span></code> constant having the appropriate type and
+kind.
+<!--l. 1270--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-51007x3.3.4"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1271--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-51008x3.3.4"></a>
+<span 
+class="pplb7t-">v</span> </dt><dd 
+class="description">
+     <!--l. 1272--><p class="noindent" >the dense vector, with updated entries<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span><br 
+class="newline" /></dd></dl>
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.5    </span> <a 
+ id="x16-520003.3.5"></a>get_vect &#8212; Get a copy of the vector contents</h5>
                                                                   
 
                                                                   
    <pre class="verbatim" id="verbatim-28">
 extv&#x00A0;=&#x00A0;v%get_vect([n])
 </pre>
-<!--l. 1265--><p class="nopar" >
-<!--l. 1267--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1281--><p class="nopar" >
+<!--l. 1283--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-52001x3.3.5"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1284--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x16-52002x3.3.5"></a>
 <span 
-class="cmbx-10">v</span> </dt><dd 
-class="description">the dense vector<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1285--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-52003x3.3.5"></a>
+<span 
+class="pplb7t-">v</span> </dt><dd 
+class="description">
+     <!--l. 1286--><p class="noindent" >the dense vector<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span><br 
+class="pplb7t-">local</span><br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x16-52004x3.3.5"></a>
 <span 
-class="cmbx-10">n</span> </dt><dd 
-class="description">Size to be returned<br 
+class="pplb7t-">n</span> </dt><dd 
+class="description">
+     <!--l. 1291--><p class="noindent" >Size to be returned<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span>; default: entire vector.<br 
+class="pplb7t-">optional</span>; default: entire vector.<br 
 class="newline" />
      </dd></dl>
-<!--l. 1281--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1297--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-52005x3.3.5"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1298--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-52006x3.3.5"></a>
 <span 
-class="cmbx-10">Function value</span> </dt><dd 
-class="description">An  allocatable  array  holding  a  copy  of  the  dense  vector
-     contents. If the argument <span 
-class="cmmi-10">n </span>is specified, the size of the returned array
-     equals the minimum between <span 
-class="cmmi-10">n </span>and the internal size of the vector, or 0 if
-     <span 
-class="cmmi-10">n </span>is negative; otherwise, the size of the array is the same as the internal
-     size of the vector.</dd></dl>
-<!--l. 1290--><p class="noindent" >
-   <h5 class="subsubsectionHead"><span class="titlemark">3.3.6   </span> <a 
- id="x15-520003.3.6"></a>clone &#8212; Clone current object</h5>
+class="pplb7t-">Function value</span> </dt><dd 
+class="description">
+     <!--l. 1299--><p class="noindent" >An  allocatable  array  holding  a  copy  of  the  dense  vector  contents.  If
+     the  argument  <span 
+class="zplmr7m-">n </span>is  specified,  the  size  of  the  returned  array  equals  the
+     minimum  between  <span 
+class="zplmr7m-">n </span>and  the  internal  size  of  the  vector,  or  0  if  <span 
+class="zplmr7m-">n </span>is
+     negative; otherwise, the size of the array is the same as the internal size
+     of the vector.</dd></dl>
+   
+   <h5 class="subsubsectionHead"><span class="titlemark">3.3.6    </span> <a 
+ id="x16-530003.3.6"></a>clone &#8212; Clone current object</h5>
                                                                   
 
                                                                   
    <pre class="verbatim" id="verbatim-29">
 call&#x00A0;&#x00A0;x%clone(y,info)
 </pre>
-<!--l. 1294--><p class="nopar" >
-<!--l. 1296--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1310--><p class="nopar" >
+<!--l. 1312--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-53001x3.3.6"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1313--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x16-53002x3.3.6"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the dense vector.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1314--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-53003x3.3.6"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1315--><p class="noindent" >the dense vector.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" /></dd></dl>
-<!--l. 1306--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1322--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x16-53004x3.3.6"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1323--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x16-53005x3.3.6"></a>
 <span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">A copy of the input object.
-     </dd><dt class="description">
+class="pplb7t-">y</span> </dt><dd 
+class="description">
+     <!--l. 1324--><p class="noindent" >A copy of the input object.
+     </dd><dt class="description"><a 
+ id="x16-53006x3.3.6"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Return code.</dd></dl>
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1325--><p class="noindent" >Return code.</dd></dl>
                                                                   
 
                                                                   
-   <!--l. 1313--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1329--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu10.html" >next</a>] [<a 
 href="userhtmlsu6.html" >prev</a>] [<a 
 href="userhtmlsu6.html#tailuserhtmlsu6.html" >prev-tail</a>] [<a 
 href="userhtmlsu7.html" >front</a>] [<a 
 href="userhtmlsu7.html#userhtmlse4.html" >up</a>] </p></div>
-<!--l. 1313--><p class="indent" >   <a 
+<!--l. 1329--><p class="indent" >   <a 
  id="tailuserhtmlsu7.html"></a>   
 </body></html> 
