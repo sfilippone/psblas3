@@ -221,19 +221,28 @@ The files will be organized into the lib, include, and modules subdirectories wi
 
  | Compiler  |  Version  |      mpich |      openmpi |
  |-----------|-----------|------------|--------------|
- | gnu       | 12.5.0 13.3.0 14.3.0 14.4.0 15.2.0 15.3.0 | 4.3.0, 4.3.2, 5.0.2| 4.1.8, 5.0.6, 5.0.8, 5.0.9, 5.0.10, 5.0.11 |
- |           | 16.2.0          | 4.3.0 4.3.2 5.0.2 | 4.1.8 5.0.11 |
- | llvm      | 20.1.0          | 5.0.2      | 5.0.6 5.0.10 5.0.11       |
- |           | 21.1.0 22.1.8   | 4.3.0 4.3.0 5.0.2| 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11 |
- |           | 23.1.3    | 4.3.0 4.3.0 5.0.2| 4.1.8 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11|
- | Intel  OneAPI | 2025.2 |  |  |
- |               | 2025.3 |  |  |
- |               | 2026.1 |  |  |
- | NVIDIA NVHPC  | 26.11ng-beta | | |
+ | gnu       | 11.4.0          |                   | 4.1.5        |
+ |           | 12.3.0 13.2.0   | 4.2.2  | 4.1.5 4.1.6 5.0.5 |
+ |           | 12.5.0 13.3.0 14.3.0 14.4.0 15.2.0 15.3.0 | 4.3.0, 4.3.2, 5.0.2| 4.1.8, 5.0.6, 5.0.8, 5.0.9, 5.0.10, 5.0.11 |
+ |           | 16.2.0          | 4.3.0 4.3.2 5.0.2 | 4.1.8 5.0.11                          |
+ | llvm      | 20.1.0          | 5.0.2             | 5.0.6 5.0.10 5.0.11                   |
+ |           | 20.1.8          |                   | 5.0.8                                 |
+ |           | 21.1.0 22.1.8   | 4.3.0 4.3.0 5.0.2 | 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11       |
+ |           | 23.1.3          | 4.3.0 4.3.0 5.0.2 | 4.1.8 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11 |
+ | Intel  OneAPI | 2023.2       |  |  |
+ |               | 2024.1       |  |  |
+ |               | 2025.1       |  |  |
+ |             I | 2025.2       |  |  |
+ |               | 2025.3       |  |  |
+ |               | 2026.1       |  |  |
+ | NVIDIA NVHPC  | 26.11ng-beta |  |  |
 
-The Intel OneAPI and NVIDIA compilers were tested using their own implementation of MPI. 
+ The Intel OneAPI and NVIDIA compilers were mostly tested using their own implementation of MPI; some versions of the Intel compiler were also tested with OpenMPI 5.0.10
  Other combinations of compiler/MPI implementations may also work. 
  Cray, IBM and NAg compilers have been used for testing in the past, but not recently.
+
+ The CUDA part of the library has been tested with the GCC compilers and CUDA versions
+      11.8, 12.2, 12.8, 13.3					      
  			   
 ## Documentation
 
