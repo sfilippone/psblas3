@@ -234,13 +234,14 @@ The files will be organized into the lib, include, and modules subdirectories wi
  |               | 2026.1       |  |  |
  | NVIDIA NVHPC  | 26.11ng-beta |  |  |
 
- The Intel OneAPI and NVIDIA compilers were mostly tested using their own implementation of MPI; some versions of the Intel compiler were also tested with OpenMPI 5.0.10
- Other combinations of compiler/MPI implementations may also work. 
- Cray, IBM and NAg compilers have been used for testing in the past, but not recently.
+ The Intel OneAPI and NVIDIA compilers were mostly tested using their own implementation of MPI; some versions of the Intel compiler were also tested with OpenMPI 5.0.10.
 
  The CUDA part of the library has been tested with the GCC compilers and CUDA versions
-      11.8, 12.2, 12.8, 13.3					      
- 			   
+ 11.8, 12.2, 12.8, 13.3.
+ 
+ Other combinations of compiler/MPI/CUDA implementations may also work. 
+ Cray, IBM and NAg compilers have been used for testing in the past, but not recently.
+      
 ## Documentation
 
 Further information on installation and configuration can be found in the documentation.
