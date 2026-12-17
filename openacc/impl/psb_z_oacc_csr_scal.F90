@@ -11,35 +11,18 @@ contains
     integer(psb_ipk_)  :: err_act
     character(len=20)  :: name='scal'
     logical, parameter :: debug=.false.
-    integer(psb_ipk_)  :: i, j
+    integer(psb_ipk_)  :: m, n, nz
+    character(len=20)  :: side_
 
     info  = psb_success_
     call psb_erractionsave(err_act)
-
     if (a%is_host()) call a%sync()
-
-    if (present(side)) then
-      if (side == 'L') then
-        !$acc parallel loop present(a, d)
-        do i = 1, a%get_nrows()
-          do j = a%irp(i), a%irp(i+1) - 1
-            a%val(j) = a%val(j) * d(i)
-          end do
-        end do
-      else if (side == 'R') then
-        !$acc parallel loop present(a, d)
-        do i = 1, a%get_ncols()
-          do j = a%irp(i), a%irp(i+1) - 1
-            a%val(j) = a%val(j) * d(a%ja(j))
-          end do
-        end do
-      end if
-    else
-      !$acc parallel loop present(a, d)
-      do i = 1, size(a%val)
-        a%val(i) = a%val(i) * d(i)
-      end do
-    end if
+    side_='V'
+    if (present(side)) side_ = side
+    m  = a%get_nrows()
+    n  = a%get_ncols()
+    nz = a%get_nzeros()
+    call psb_z_oacc_csr_scal_inner(side_,m,n,nz,a%irp,a%ja,a%val,d)    
 
     call a%set_dev()
 
@@ -50,4 +33,35 @@ contains
     return
 
   end subroutine psb_z_oacc_csr_scal
+
+  subroutine psb_z_oacc_csr_scal_inner(side,m,n,nz,irp,ja,val,d)
+    implicit none 
+    integer(psb_ipk_)  :: m,n,nz
+    integer(psb_ipk_)  :: irp(:), ja(:)
+    complex(psb_dpk_)    :: d(:), val(:)
+    character(len=*)  :: side
+    integer(psb_ipk_) :: i,j
+    
+    if (side == 'L') then
+      !$acc parallel loop present(irp,val, d)
+      do i = 1, m
+        do j = irp(i), irp(i+1) - 1
+          val(j) = val(j) * d(i)
+        end do
+      end do
+    else if (side == 'R') then
+      !$acc parallel loop present(irp,ja,val, d)
+      do i = 1, n
+        do j = irp(i), irp(i+1) - 1
+          val(j) = val(j) * d(ja(j))
+        end do
+      end do
+    else
+      !$acc parallel loop present(val, d)
+      do i = 1, nz
+        val(i) = val(i) * d(i)
+      end do
+    end if
+  end subroutine psb_z_oacc_csr_scal_inner
+  
 end submodule psb_z_oacc_csr_scal_impl

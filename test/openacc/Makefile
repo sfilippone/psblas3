@@ -14,8 +14,10 @@ LDLIBS=$(PSBGPULDLIBS)
 
 FINCLUDES= $(FMFLAG). $(FMFLAG)$(MODDIR) $(FMFLAG)$(INCDIR) $(FMFLAG)$(PSBMODDIR) $(FMFLAG)$(PSBINCDIR) $(LIBRSB_DEFINES)
 
-FFLAGS=-O3 -march=native $(FCOPENACC)  -DPSB_OPENACC -DPSB_HAVE_CUDA
-CFLAGS=-O3 -march=native
+FFLAGS=-O3  -march=x86-64-v3 $(FCOPENACC)  -DPSB_OPENACC
+#-DPSB_HAVE_CUDA
+CFLAGS=-O3  -march=x86-64-v3 
+
 
 VTC=vectoacc.o
 DVT=datavect.o
@@ -45,7 +47,7 @@ dir:
 
 dpdegenmv.o:  psb_d_pde3d_mod.o
 dpdegenmv: dpdegenmv.o psb_d_pde3d_mod.o
-	$(FLINK)  $(FCOPENACC) dpdegenmv.o  psb_d_pde3d_mod.o -o dpdegenmv -fuse-ld=mold  $(PSBLAS_LIB) $(LDLIBS)
+	$(FLINK)  $(FCOPENACC) dpdegenmv.o  psb_d_pde3d_mod.o -o dpdegenmv   $(PSBLAS_LIB) $(LDLIBS)
 	/bin/mv dpdegenmv $(EXEDIR)
 
 clean:
