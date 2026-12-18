@@ -960,7 +960,7 @@ if(PSB_BUILD_CUDA)
   target_link_libraries(linsolve PUBLIC cuda)
 endif()
 
-
+add_subdirectory(krylov)
 
 include(${CMAKE_CURRENT_LIST_DIR}/ext/CMakeLists.txt)
 add_library(ext ${ext_source_files})
@@ -1318,7 +1318,7 @@ install(DIRECTORY ${CMAKE_BINARY_DIR}/modules/
 
 
 
-install(TARGETS base prec linsolve ext util cbind
+install(TARGETS base prec linsolve krylov ext util cbind
   EXPORT ${CMAKE_PROJECT_NAME}-targets
   DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
@@ -1399,6 +1399,9 @@ install_directory_recursive(test/fileread "${INSTALL_TEST_DIR}/fileread")
 
 # Install test/pdegen directory
 install_directory_recursive(test/pdegen "${INSTALL_TEST_DIR}/pdegen")
+
+# Install test/krylov directory
+install_directory_recursive(test/krylov "${INSTALL_TEST_DIR}/krylov")
 
 
 message(STATUS "CMAKE_INSTALL_PREFIX: ${CMAKE_INSTALL_PREFIX} - ${PSB_CMAKE_INSTALL_PREFIX};")

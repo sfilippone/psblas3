@@ -9,7 +9,9 @@ dirs:
 	(if test ! -d include ; then mkdir include; fi; $(INSTALL_DATA) Make.inc  include/Make.inc.psblas)
 	(if test ! -d modules ; then mkdir modules; fi;)	
 
-mods: basemods utilmods precmods linslvmods cbindmods extmods $(CUDAMODS) $(OACCMODS)
+.PHONY: linslvlib krylovmods krylovd
+
+mods: basemods utilmods precmods linslvmods krylovmods cbindmods extmods $(CUDAMODS) $(OACCMODS)
 
 basemods: dirs
 	$(MAKE) -C base mods
@@ -17,6 +19,8 @@ precmods: basemods
 	$(MAKE) -C prec mods
 linslvmods: precmods $(CUDAMODS)
 	$(MAKE) -C linsolve mods
+krylovmods: linslvlib
+	$(MAKE) -C krylov mods
 utilmods: basemods
 	$(MAKE) -C util mods 
 cbindmods: basemods precmods linslvmods utilmods extmods $(CUDAMODS)
@@ -29,23 +33,26 @@ oaccmods: extmods
 	$(MAKE) -C openacc mods 
 
 
-objs: mods based precd linslvd utild cbindd extd  $(CUDAD) $(OACCD)
+objs: mods based precd linslvd krylovd utild cbindd extd  $(CUDAD) $(OACCD)
 based: basemods
 precd: precmods
 utild: utilmods	
 linslvd: linslvmods
+krylovd: krylovmods
 extd:  extmods
 cudad:  cudamods
 oaccd:  oaccmods
 cbindd: cbindmods
 
-libd: based precd linslvd utild cbindd extd $(CUDALD) $(OACCLD)
+libd: based precd krylovd utild cbindd extd $(CUDALD) $(OACCLD)
 	$(MAKE) -C base lib
 	$(MAKE) -C prec lib
-	$(MAKE) -C linsolve lib
+	$(MAKE) -C krylov lib
 	$(MAKE) -C util lib 
 	$(MAKE) -C cbind lib
 	$(MAKE) -C ext lib
+linslvlib: linslvd
+	$(MAKE) -C linsolve lib
 cudald:  cudad
 	$(MAKE) -C cuda lib
 oaccld:  oaccd
@@ -58,6 +65,8 @@ precd:
 	$(MAKE) -C prec objs
 linslvd:
 	$(MAKE) -C linsolve objs
+krylovd:
+	$(MAKE) -C krylov objs
 utild:
 	$(MAKE) -C util objs 
 cbindd:
@@ -82,7 +91,7 @@ install: all
 	mkdir -p  $(INSTALL_DOCSDIR) && \
 	   /bin/cp -fr docs/*pdf docs/html $(INSTALL_DOCSDIR)
 	mkdir -p  $(INSTALL_SAMPLESDIR) && \
-	     /bin/cp -fr test/pdegen test/fileread  $(INSTALL_SAMPLESDIR) && \
+	     /bin/cp -fr test/pdegen test/fileread test/krylov $(INSTALL_SAMPLESDIR) && \
 	     mkdir -p  $(INSTALL_SAMPLESDIR)/cbind && /bin/cp -fr cbind/test/pdegen/* $(INSTALL_SAMPLESDIR)/cbind
 	mkdir -p $(INSTALL_SAMPLESDIR)/cbind/sparse_ops && \
 	   $(INSTALL_DATA) cbind/test/sparse_ops/Makefile \
@@ -91,6 +100,7 @@ clean: cleanlib
 	$(MAKE) -C base veryclean
 	$(MAKE) -C prec veryclean 
 	$(MAKE) -C linsolve veryclean
+	$(MAKE) -C krylov veryclean
 	$(MAKE) -C util veryclean
 	$(MAKE) -C cbind veryclean
 	$(MAKE) -C ext veryclean
@@ -99,6 +109,7 @@ clean: cleanlib
 cleantest:
 	cd test/fileread && $(MAKE) clean
 	cd test/pdegen && $(MAKE) clean
+	cd test/krylov && $(MAKE) clean
 	cd test/nested && $(MAKE) clean
 	cd test/util && $(MAKE) clean
 	$(MAKE) -C cbind/test/sparse_ops clean

@@ -1,0 +1,13 @@
+12                    Number of records below (last three are optional)
+CSR                   Sparse matrix storage format
+3                     Spatial dimension
+80                    Interior points per axis
+1.0                   Domain length
+0.05                  Diffusivity
+1.0 -0.8 0.15         Advection velocity components
+0.2                   Reaction coefficient
+NODE                  Sensor type: GAUSSIAN or NODE
+2 3 2                 Interior sensor node indices
+48                    Maximum number of iterations
+1.0e-4                Relative residual tolerance
+5                     Trace interval
