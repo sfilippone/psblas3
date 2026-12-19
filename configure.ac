@@ -482,7 +482,7 @@ if test "X$FCOPT" == "X" ; then
   # NOTE : PG & Sun use -fast instead -O3
  elif test "X$psblas_cv_fc" == X"nvidia" ; then
    # other compilers ..
-     FCOPT="-O3"
+     FCOPT="-O3 -fPIC"
  else 
      FCOPT="-g -O2 $FCOPT"
  fi
@@ -497,8 +497,10 @@ if test "X$psblas_cv_fc" == "Xgcc" ; then
 dnl   PAC_HAVE_GFORTRAN_10(
 dnl	[FCOPT="-fallow-argument-mismatch $FCOPT"],
 dnl        [])  
-fi   
-
+fi
+if test "X$psblas_cv_fc" == X"nvidia" ; then
+     EXTRA_NVCC="$EXTRA_NVCC -Xcompiler=-fPIC"
+fi
 
 # COPT,FCOPT are aliases for CFLAGS,FCFLAGS .
 ##############################################################################
