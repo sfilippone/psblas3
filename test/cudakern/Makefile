@@ -42,7 +42,7 @@ lib:
 verycleanlib:
 	(cd ../../; make veryclean)
 
-%.o: %.F90
-	$(FC) $(FFLAGS) $(FINCLUDES) $(FCUDEFINES) -c $< -o $@
-%.o: %.f90
-	$(FC) $(FFLAGS) $(FINCLUDES) $(FCUDEFINES) -c $< -o $@
+.F90.o:
+	$(FC) $(FCFLAGS)   $(FINCLUDES) $(FDEFINES) $(FCUDEFINES) -c $< -o $@
+.f90.o:
+	$(FC) $(FCFLAGS)   $(FINCLUDES) $(FDEFINES) -c $< -o $@
