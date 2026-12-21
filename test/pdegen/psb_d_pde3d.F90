@@ -669,6 +669,7 @@ program psb_d_pde3d
   use psb_prec_mod
   use psb_linsolve_mod
   use psb_util_mod
+  use psb_ext_mod
   use psb_d_pde3d_mod
 #if defined(PSB_OPENMP)
   use omp_lib
@@ -692,6 +693,19 @@ program psb_d_pde3d
   type(psb_desc_type)   :: desc_a
   ! dense vectors
   type(psb_d_vect_type) :: xxv,bv
+  ! Support for multiple matrix formats
+  type(psb_d_coo_sparse_mat), target   :: acoo
+  type(psb_d_csr_sparse_mat), target   :: acsr
+  type(psb_d_ell_sparse_mat), target   :: aell
+  type(psb_d_hll_sparse_mat), target   :: ahll
+  type(psb_d_dia_sparse_mat), target   :: adia
+  type(psb_d_hdia_sparse_mat), target   :: ahdia
+  type(psb_d_base_vect_type), target   :: dvect
+  type(psb_i_base_vect_type), target   :: ivect
+  class(psb_d_base_sparse_mat), pointer :: amold => acsr
+  class(psb_d_base_vect_type), pointer :: vmold => dvect
+  class(psb_i_base_vect_type), pointer :: imold => ivect
+
   ! parallel environment
   type(psb_ctxt_type) :: ctxt
   integer(psb_ipk_)   :: iam, np, nth
@@ -748,12 +762,35 @@ program psb_d_pde3d
   !  get parameters
   !
   call get_parms(ctxt,kmethd,ptype,afmt,idim,istopc,itmax,itrace,irst,ipart,parms)
+
+  !
+  !  Select matrix
+  !
+  select case(psb_toupper(afmt))
+  case('ELL')
+    amold => aell
+  case('HLL')
+    amold => ahll
+  case('DIA')
+    amold => adia
+  case('HDIA')
+    amold => ahdia
+  case('CSR')
+    amold => acsr
+  case('COO')
+    amold => acoo
+  case default
+    write(*,*) 'Unknown format defaulting to CSR'
+    amold => acsr
+  end select
+
   !
   !  allocate and fill in the coefficient matrix, rhs and initial guess
   !
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_gen_pde3d(ctxt,idim,a,bv,xxv,desc_a,afmt,info,partition=ipart)
+  call psb_gen_pde3d(ctxt,idim,a,bv,xxv,desc_a,afmt,info,&
+       & partition=ipart,amold=amold,vmold=vmold,imold=imold)
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
   if(info /= psb_success_) then
@@ -806,7 +843,7 @@ program psb_d_pde3d
 
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call prec%build(a,desc_a,info)
+  call prec%build(a,desc_a,info,amold=amold,vmold=vmold,imold=imold)
   if(info /= psb_success_) then
     info=psb_err_from_subroutine_
     ch_err='psb_precbld'
