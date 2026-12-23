@@ -103,8 +103,8 @@ program psb_d_nest_halo_regime_test
   if (info /= psb_success_) then
     if (my_rank==0) write(*,*) 'FAIL: init info=', info; goto 9999
   end if
-  field1_rows = nested_matrix%get_owned_rows(1)
-  field2_rows = nested_matrix%get_owned_rows(2)
+  field1_rows = nested_matrix%get_owned_rows(1_psb_ipk_)
+  field2_rows = nested_matrix%get_owned_rows(2_psb_ipk_)
   field1_local_rows = size(field1_rows)
   field2_local_rows = size(field2_rows)
 
@@ -124,7 +124,7 @@ program psb_d_nest_halo_regime_test
       entry_rows(entry_idx) = global_row; entry_cols(entry_idx) = global_row + 1_psb_lpk_; entry_vals(entry_idx) = -1.0_psb_dpk_
     end if
   end do
-  call nested_matrix%ins(1, 1, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 1_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! B^T -> block (1,2): rows in field 1, columns in field 2 (RECTANGULAR n1 x n2).
@@ -141,7 +141,7 @@ program psb_d_nest_halo_regime_test
     gcol = mod(global_row - 1_psb_lpk_ + stride, field2_size) + 1_psb_lpk_
     entry_rows(entry_idx) = global_row; entry_cols(entry_idx) = gcol; entry_vals(entry_idx) = 0.25_psb_dpk_
   end do
-  call nested_matrix%ins(1, 2, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 2_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! B -> block (2,1): rows in field 2, columns in field 1 (RECTANGULAR n2 x n1).
@@ -156,7 +156,7 @@ program psb_d_nest_halo_regime_test
     gcol = mod(global_row - 1_psb_lpk_ + stride, field1_size) + 1_psb_lpk_
     entry_rows(entry_idx) = global_row; entry_cols(entry_idx) = gcol; entry_vals(entry_idx) = 0.15_psb_dpk_
   end do
-  call nested_matrix%ins(2, 1, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(2_psb_ipk_, 1_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   call nested_matrix%asb(info)

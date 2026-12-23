@@ -337,7 +337,8 @@ contains
 #if defined(PSB_SERIAL_MPI)
       npdims = 1
 #else
-      call mpi_dims_create(np,3,npdims,info)
+      npp = np
+      call mpi_dims_create(npp,3,npdims,minfo)
 #endif
       npx = npdims(1)
       npy = npdims(2)

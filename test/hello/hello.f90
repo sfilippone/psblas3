@@ -2,7 +2,8 @@ program hello
   use psb_base_mod
   implicit none
   type(psb_ctxt_type) :: icontxt
-  integer(psb_ipk_) ::  iam, np, ip, jp, idummy
+  integer(psb_ipk_) ::  iam, np, jp, idummy
+  integer(psb_mpk_) ::  ip
 
   call psb_init(icontxt)
   call psb_info(icontxt,iam,np)            

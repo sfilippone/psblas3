@@ -378,7 +378,7 @@ subroutine psi_sswap_vidx_vect(ctxt,icomm,flag,beta,y,idx, &
                & nerv,nesd
         end if
         ! Exchange with itself: on the host or on the device buffer
-        call y%comm_buf_copy(rcv_pt,snd_pt,nerv)
+        call y%comm_buf_copy(rcv_pt,snd_pt,int(nerv,psb_ipk_))
       end if
       pnti   = pnti + nerv + nesd + 3
     end do

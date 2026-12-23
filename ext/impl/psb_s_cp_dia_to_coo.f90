@@ -56,7 +56,7 @@ subroutine psb_s_cp_dia_to_coo(a,b,info)
 
   call psi_s_xtr_coo_from_dia(nr,nc,&
        & b%ia, b%ja, b%val, nzd, &
-       & size(a%data,1),size(a%data,2),&
+       & size(a%data,1,kind=psb_ipk_),size(a%data,2,kind=psb_ipk_),&
        & a%data,a%offset,info)
   
   call b%set_nzeros(nzd)

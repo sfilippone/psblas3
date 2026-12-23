@@ -421,7 +421,7 @@ contains
     integer(psb_c_ipk_) :: res
     type(psb_c_object_type) :: cdh
     type(psb_desc_type), pointer :: descp
-    integer               :: info
+    integer(psb_ipk_)     :: info
 
     res = 0
 
