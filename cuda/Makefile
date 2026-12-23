@@ -56,8 +56,15 @@ lib: mods objs ilib cudalib spgpulib
 	/bin/cp -p $(LIBNAME) $(LIBDIR)
 
 
-mods: $(FOBJS) includes
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_cuda_mods
+
+mods: $(MODSTAMP) includes
+
+$(MODSTAMP): $(FOBJS)
 	$(INSTALL) -p *$(.mod) $(MODDIR)
+	touch $@
 
 includes: spgpuinc
 	$(INSTALL) -p *.h $(INCDIR)
@@ -137,7 +144,7 @@ cudalib: objs ilib
 	$(MAKE) -C CUDA lib 
 
 clean: cclean iclean cudaclean spgpuclean
-	/bin/rm -f  $(FOBJS) *$(.mod) *.a
+	/bin/rm -f  $(FOBJS) *$(.mod) *.a $(MODSTAMP)
 
 cclean: 
 	/bin/rm -f  $(COBJS) 

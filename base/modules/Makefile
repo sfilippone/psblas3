@@ -146,9 +146,16 @@ CINCLUDES=-I.
 FINCLUDES=$(FMFLAG)$(LIBDIR) $(FMFLAG). $(FIFLAG).
 
 
-objs:  $(MODULES) $(OBJS) $(MPFOBJS)
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_base_mods
+
+objs:  $(MODSTAMP)
+
+$(MODSTAMP): $(MODULES) $(OBJS) $(MPFOBJS) psb_config.h psb_types.h
 	$(INSTALL) -p $(CPUPDFLAG) *$(.mod) $(MODDIR)
 	$(INSTALL) -p $(CPUPDFLAG) psb_config.h psb_types.h $(INCDIR)
+	touch $@
 
 lib: objs  $(LIBDIR)/$(LIBNAME) 
 
@@ -276,8 +283,7 @@ auxil/psb_c_ip_reord_mod.o auxil/psb_z_ip_reord_mod.o  : psb_realloc_mod.o  psb_
 
 auxil/psb_i2_hsort_x_mod.o: auxil/psb_m_hsort_mod.o auxil/psb_e_hsort_mod.o auxil/psb_i2_hsort_mod.o
 auxil/psb_i_hsort_x_mod.o: auxil/psb_m_hsort_mod.o auxil/psb_e_hsort_mod.o auxil/psb_i2_hsort_mod.o
-auxil/psb_i_hsort_x_mod.o: auxil/psb_m_hsort_mod.o auxil/psb_e_hsort_mod.o
-auxil/psb_l_hsort_x_mod.o: auxil/psb_m_hsort_mod.o auxil/psb_e_hsort_mod.o
+auxil/psb_l_hsort_x_mod.o: auxil/psb_m_hsort_mod.o auxil/psb_e_hsort_mod.o auxil/psb_i2_hsort_mod.o
 auxil/psb_s_hsort_x_mod.o: auxil/psb_s_hsort_mod.o
 auxil/psb_d_hsort_x_mod.o: auxil/psb_d_hsort_mod.o
 auxil/psb_c_hsort_x_mod.o: auxil/psb_c_hsort_mod.o
@@ -555,7 +561,7 @@ penv/psi_collective_mod.o: penv/psi_collective_mod.F90 $(BASIC_MODS)
 	$(FC)   $(FINCLUDES) $(FDEFINES) $(FCOPT) $(EXTRA_OPT) -c $< -o $@
 
 clean:
-	/bin/rm -f $(MODULES) $(OBJS) $(MPFOBJS) *$(.mod) 
+	/bin/rm -f $(MODULES) $(OBJS) $(MPFOBJS) *$(.mod) $(MODSTAMP)
 
 veryclean: clean
 	/bin/rm -f *.h

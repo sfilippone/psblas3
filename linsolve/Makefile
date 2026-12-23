@@ -22,8 +22,15 @@ FINCLUDES=$(FMFLAG). $(FMFLAG)$(MODDIR)
 
 objs: mods $(OBJS)  impld
 
-mods: $(MODOBJS)
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_linsolve_mods
+
+mods: $(MODSTAMP)
+
+$(MODSTAMP): $(MODOBJS)
 	$(INSTALL) -p $(CPUPDFLAG) *$(.mod) $(MODDIR)
+	touch $@
 
 lib: objs
 	$(MAKE) -C impl lib
@@ -51,5 +58,5 @@ veryclean: clean
 iclean:
 	cd impl && $(MAKE) clean
 clean: iclean
-	/bin/rm -f $(OBJS) *$(.mod)
+	/bin/rm -f $(OBJS) *$(.mod) $(MODSTAMP)
 
