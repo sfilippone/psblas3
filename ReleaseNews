@@ -1,6 +1,7 @@
 WHAT'S NEW
 Version 3.9.1
-   1. Expanded testing with multiple compilers.
+   1. Testing with multiple compilers (see README for a
+      complete list).
    2. Improved performance of halo data exchange: new data
       exchange implementations based on recent MPI features
    3. Fixes for DIA/HDIA/ELL formats
