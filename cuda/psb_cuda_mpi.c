@@ -77,36 +77,48 @@ int psi_c_mpi_cuda_query(void)
  *   0, off, no    never
  *   1, on, yes    always, whatever MPI declares
  *   auto          only if MPI declares CUDA support
- * If it is not set (or has another value) the default is auto, or 1 if PSBLAS
- * was configured to force it (PSB_FORCE_CUDA_AWARE in psb_config.h).
+ * If it is not set (or has another value) the default is the one chosen at
+ * configure time with --with-cuda-aware-mpi, auto unless psb_config.h defines
+ * PSB_CUDA_AWARE_MPI_FORCE (always) or PSB_CUDA_AWARE_MPI_NO (never).
  *
  * \return 0  no, use host buffers
  *         1  yes, MPI declares CUDA support
- *         2  yes, forced by the user but not confirmed by MPI: if MPI is not
+ *         2  yes, forced by the user but not confirmed by MPI, if MPI is not
  *            CUDA-aware the program will crash
  */
 int psi_c_cuda_aware_mpi(void)
 {
   const char *cuda_aware_env = getenv("PSB_CUDA_AWARE");
-#if defined(PSB_FORCE_CUDA_AWARE)
-  int forced = 1;
+#if defined(PSB_CUDA_AWARE_MPI_FORCE)
+  int use_device = 1;
+  int forced     = 1;
+#elif defined(PSB_CUDA_AWARE_MPI_NO)
+  int use_device = 0;
+  int forced     = 0;
 #else
-  int forced = 0;
+  int use_device = 1;
+  int forced     = 0;
 #endif
 
   if (cuda_aware_env != NULL) {
     if (!strcasecmp(cuda_aware_env, "0") ||
         !strcasecmp(cuda_aware_env, "off") ||
-        !strcasecmp(cuda_aware_env, "no"))
-      return 0;
+        !strcasecmp(cuda_aware_env, "no")) {
+      use_device = 0;
+    }
     if (!strcasecmp(cuda_aware_env, "1") ||
         !strcasecmp(cuda_aware_env, "on") ||
-        !strcasecmp(cuda_aware_env, "yes"))
-      forced = 1;
-    if (!strcasecmp(cuda_aware_env, "auto"))
-      forced = 0;
+        !strcasecmp(cuda_aware_env, "yes")) {
+      use_device = 1;
+      forced     = 1;
+    }
+    if (!strcasecmp(cuda_aware_env, "auto")) {
+      use_device = 1;
+      forced     = 0;
+    }
   }
 
+  if (!use_device) return 0;
   if (psi_c_mpi_cuda_query() == 1) return 1;
   return (forced ? 2 : 0);
 }
