@@ -759,6 +759,9 @@ endif()
 
 # Optionally check for CUDA requirement
 option(PSB_BUILD_CUDA "Build CUDA code" OFF)
+# With CUDA, pass device buffers to MPI in the halo exchange even if MPI does
+# not declare CUDA support. PSB_CUDA_AWARE (0, 1, auto) still decides at run time
+option(PSB_FORCE_CUDA_AWARE "Force CUDA-aware MPI in the halo exchange" OFF)
 
 
 if(IPK_SIZE EQUAL 8)
@@ -814,6 +817,10 @@ if(PSB_BUILD_CUDA)
         set(CHAVECUDA "#define PSB_HAVE_CUDA")
         set(CSHORTVCUDA "#define PSB_CUDA_SHORT_VERSION ${PSB_CUDA_SHORT_VERSION}")
         set(CVERSIONCUDA "#define PSB_CUDA_VERSION ${PSB_CUDA_VERSION}")
+        if(PSB_FORCE_CUDA_AWARE)
+            set(CFORCECUDAAWARE "#define PSB_FORCE_CUDA_AWARE")
+            message(STATUS "CUDA-aware MPI forced in the halo exchange")
+        endif()
 
     else()
         message(FATAL_ERROR "CUDA version not found!")

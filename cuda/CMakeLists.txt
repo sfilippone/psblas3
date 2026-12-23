@@ -382,6 +382,8 @@ list(APPEND PSB_cuda_source_C_files
   spgpu/core.c
   zcusparse.c
   cuda_util.c
+  psb_cuda_mpi.c
+  psb_cuda_halo_buffer.c
   elldev.c
   cvectordev.c
   dcusparse.c

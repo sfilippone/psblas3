@@ -55,8 +55,8 @@ module psb_d_cuda_vect_mod
     integer :: dt_buf_sz = 0
     type(c_ptr) :: i_buf = c_null_ptr
     integer :: i_buf_sz = 0
-    ! Halo exchange on device buffers: DC_BUF is the per-process shared
-    ! device communication buffer, held while DC_ON (see dev_comm_begin)
+    ! DC_BUF is the device buffer of the process for the halo exchange with
+    ! CUDA-aware MPI. The vector holds it while DC_ON (see new_buffer)
     type(c_ptr) :: dc_buf = c_null_ptr
     logical     :: dc_on  = .false.
     ! Host COMBUF registered (pinned) for the UVA path, and its device alias;
@@ -97,8 +97,6 @@ module psb_d_cuda_vect_mod
     procedure, pass(x) :: dev_comm      => d_cuda_dev_comm
     procedure, pass(x) :: comm_buf_ptr  => d_cuda_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy => d_cuda_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => d_cuda_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => d_cuda_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => d_cuda_dev_comm_reserve
     procedure, pass(x) :: check_addr  => d_cuda_check_addr
     procedure, pass(x) :: dot_v    => d_cuda_dot_v
@@ -182,6 +180,7 @@ contains
       x%i_buf_sz = n
     end if
 
+    call d_cuda_comm_buf_acquire(x, n)
   end subroutine d_cuda_new_buffer
 
   !
@@ -230,7 +229,8 @@ contains
     class(psb_d_vect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(out)             :: info
 
-    info = 0 
+    info = 0
+    call d_cuda_comm_buf_release(x)
     if (psb_cuda_get_maybe_free_buffer()) &
          & call x%free_buffer(info)
   end subroutine d_cuda_maybe_free_buffer
@@ -242,7 +242,7 @@ contains
     class(psb_d_vect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(out)             :: info
     
-    call x%dev_comm_end()
+    call d_cuda_comm_buf_release(x)
     if (allocated(x%pinned_buffer)) then 
       call inner_unregister(x%pinned_buffer)
       deallocate(x%pinned_buffer, stat=info)
@@ -457,43 +457,48 @@ contains
   end subroutine d_cuda_gthzbuf
 
   !
-  ! Halo exchange on device buffers (CUDA-aware MPI). psi_swapdata calls
-  ! dev_comm_begin after new_buffer: when psb_cuda_init enabled CUDA-aware
-  ! MPI and the per-process shared device buffer is free, the vector takes
-  ! it (DC_BUF, same layout as COMBUF) until dev_comm_end. A single buffer
-  ! per process means that the CUDA IPC handles of a peer are opened once,
-  ! not once per vector. If the buffer is held by another vector (split
-  ! send/receive phases) this exchange goes through the host buffers.
-  ! All other users of new_buffer (e.g. psi_swaptran) stay on the host.
+  !> \brief Take the device buffer of the process for the halo exchange
+  !!        prepared by new_buffer. It is taken only with CUDA-aware MPI and
+  !!        when no other vector is using it, otherwise the exchange goes
+  !!        through the host COMBUF. The buffer has the same layout as COMBUF
+  !!        and is released by maybe_free_buffer.
+  !! \param x  vector of the exchange
+  !! \param n  number of entries sent and received by the exchange
   !
-  subroutine d_cuda_dev_comm_begin(x,n)
+  subroutine d_cuda_comm_buf_acquire(x, n)
     use psb_cuda_env_mod
     implicit none
     class(psb_d_vect_cuda), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-    if (x%dc_on) call x%dev_comm_end()
-    x%dc_buf = c_null_ptr
-    if (.not.psb_cuda_get_dev_comm()) return
-    x%dc_on = psb_cuda_comm_buf_acquire(int(max(n,1),c_size_t)*int(psb_sizeof_dp,c_size_t),&
-         & x%dc_buf)
-  end subroutine d_cuda_dev_comm_begin
+    integer(psb_ipk_), intent(in)         :: n
 
-  subroutine d_cuda_dev_comm_end(x)
+    call d_cuda_comm_buf_release(x)
+    if(.not. psb_cuda_get_dev_comm()) return
+    x%dc_on = psb_cuda_comm_buf_acquire(int(max(n,1), c_size_t) * int(psb_sizeof_dp, c_size_t), x%dc_buf)
+  end subroutine d_cuda_comm_buf_acquire
+
+  !
+  !> \brief Give back the device buffer of the process, if this vector has it.
+  !! \param x  vector of the exchange
+  !
+  subroutine d_cuda_comm_buf_release(x)
     use psb_cuda_env_mod
     implicit none
     class(psb_d_vect_cuda), intent(inout) :: x
-    if (x%dc_on) call psb_cuda_comm_buf_release()
+
+    if(x%dc_on) call psb_cuda_comm_buf_release()
     x%dc_on  = .false.
     x%dc_buf = c_null_ptr
-  end subroutine d_cuda_dev_comm_end
+  end subroutine d_cuda_comm_buf_release
 
-  subroutine d_cuda_dev_comm_reserve(x,hidx,wmode,warm)
+  subroutine d_cuda_dev_comm_reserve(x, n, buffer_is_new)
     use psb_cuda_env_mod
     implicit none
     class(psb_d_vect_cuda), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: hidx(:)
-    logical, intent(out) :: wmode, warm
-    call psb_cuda_comm_reserve_halo(hidx,int(psb_sizeof_dp,psb_ipk_),wmode,warm)
+    integer(psb_ipk_), intent(in)         :: n
+    integer(psb_ipk_), intent(out)        :: buffer_is_new
+
+    ! Same size requested later by the exchange itself (new_buffer)
+    call psb_cuda_comm_buf_reserve(int(max(n,1), c_size_t) * int(psb_sizeof_dp, c_size_t), buffer_is_new)
   end subroutine d_cuda_dev_comm_reserve
 
   function d_cuda_dev_comm(x) result(res)
@@ -503,7 +508,7 @@ contains
     res = x%dc_on
   end function d_cuda_dev_comm
 
-  ! Shared device buffer while held (dev_comm_begin/end), else host COMBUF
+  ! Device buffer while held (new_buffer/maybe_free_buffer), else host COMBUF
   function d_cuda_comm_buf_ptr(x) result(res)
     implicit none
     class(psb_d_vect_cuda), intent(in), target :: x

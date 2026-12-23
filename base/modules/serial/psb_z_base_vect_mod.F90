@@ -151,8 +151,6 @@ module psb_z_base_vect_mod
     procedure, pass(x) :: dev_comm      => z_base_dev_comm
     procedure, pass(x) :: comm_buf_ptr  => z_base_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy => z_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => z_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => z_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => z_base_dev_comm_reserve
 
 
@@ -2132,39 +2130,20 @@ contains
   end subroutine z_base_comm_buf_copy
 
   !
-  !> Subroutine  base_dev_comm_begin / base_dev_comm_end
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
-  !!         after new_buffer and after the final scatter). A device class
-  !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
-  !!
-  subroutine z_base_dev_comm_begin(x,n)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: n
-  end subroutine z_base_dev_comm_begin
-
-  subroutine z_base_dev_comm_end(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout) :: x
-  end subroutine z_base_dev_comm_end
-
-  !
   !> Subroutine  base_dev_comm_reserve
   !! \memberof  psb_z_base_vect_type
-  !! \brief  Called at vector assembly with the halo exchange list HIDX of
-  !!         the descriptor: a device class can size its communication
-  !!         buffer here. WMODE/WARM drive the halo warm-up,
-  !!         see psb_geasb. Base version: nothing.
+  !! \brief  Called at vector assembly: a device class allocates here its
+  !!         communication buffer for a halo exchange of N entries.
+  !!         BUFFER_IS_NEW: -1 no device buffer in use (same answer on all
+  !!         the processes), 0 same buffer as before, 1 new buffer.
+  !!         Base version: host buffers, -1.
   !!
-  subroutine z_base_dev_comm_reserve(x,hidx,wmode,warm)
+  subroutine z_base_dev_comm_reserve(x, n, buffer_is_new)
     implicit none
     class(psb_z_base_vect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in) :: hidx(:)
-    logical, intent(out) :: wmode, warm
-    wmode = .false.
-    warm  = .false.
+    integer(psb_ipk_), intent(in)  :: n
+    integer(psb_ipk_), intent(out) :: buffer_is_new
+    buffer_is_new = -1
   end subroutine z_base_dev_comm_reserve
 
 

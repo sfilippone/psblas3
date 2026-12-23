@@ -2287,6 +2287,30 @@ AC_MSG_RESULT($pac_cv_cuda)
 ]
 )
 
+dnl @synopsis PAC_ARG_FORCE_CUDA_AWARE
+dnl
+dnl Test for --enable-force-cuda-aware
+dnl
+dnl With CUDA, the halo exchange passes device buffers to MPI when the MPI
+dnl library declares CUDA support at run time (MPIX_Query_cuda_support).
+dnl This option makes PSBLAS pass device buffers also when MPI cannot be
+dnl asked or does not confirm. The environment variable PSB_CUDA_AWARE
+dnl still decides at run time (0, 1 or auto).
+dnl
+AC_DEFUN([PAC_ARG_FORCE_CUDA_AWARE],
+[AC_MSG_CHECKING([whether we want to force CUDA-aware MPI])
+pac_cv_force_cuda_aware="no";
+AC_ARG_ENABLE(force-cuda-aware,
+AS_HELP_STRING([--enable-force-cuda-aware],
+[With CUDA, pass device buffers to MPI in the halo exchange even if MPI does not declare CUDA support. The environment variable PSB_CUDA_AWARE (0, 1, auto) still decides at run time.]),
+[
+pac_cv_force_cuda_aware="$enableval";
+]
+)
+AC_MSG_RESULT($pac_cv_force_cuda_aware)
+]
+)
+
 
 dnl @synopsis PAC_CHECK_CUDA
 dnl

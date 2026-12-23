@@ -131,30 +131,12 @@ subroutine psb_lasb_vect(x, desc_a, info, mold, scratch)
     end if
     call x%cnv(mold)
   end if
-  !
-  ! Device classes: size the halo communication buffer for this descriptor
-  ! now (setup), and, if the halo warm-up is on, exchange the
-  ! halo once when some process meets neighbours never contacted before.
-  !
-  if (allocated(x%v).and.allocated(desc_a%v_halo_index%v)) then
-    if (allocated(desc_a%v_halo_index%v%v)) then
-      block
-        logical :: wmode, warm
-        integer(psb_ipk_) :: iwarm
-        call x%v%dev_comm_reserve(desc_a%v_halo_index%v%v,wmode,warm)
-        if (wmode) then
-          iwarm = 0
-          if (warm) iwarm = 1
-          call psb_max(ctxt,iwarm)
-          if (iwarm > 0) call psb_halo(x,desc_a,info)
-          if (info /= psb_success_) then
-            info=psb_err_from_subroutine_
-            call psb_errpush(info,name,a_err='psb_halo warm-up')
-            goto 9999
-          end if
-        end if
-      end block
-    end if
+
+  call prepare_device_halo(x, desc_a, psb_comm_halo_, info)
+  if(info /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err='prepare_device_halo')
+    goto 9999
   end if
   if (debug_level >= psb_debug_ext_) &
        & write(debug_unit,*) me,' ',trim(name),': end'
@@ -165,6 +147,55 @@ subroutine psb_lasb_vect(x, desc_a, info, mold, scratch)
 9999 call psb_error_handler(ctxt,err_act)
 
   return
+
+contains
+
+  !
+  !> \brief Prepare the halo exchange of a vector stored on the device.
+  !!
+  !! The communication buffer is allocated here for the exchange list of DESC_A
+  !! selected by DATA, so that it is not allocated inside a solve. If the
+  !! buffer is new, one exchange is done with it. The first exchange is slow,
+  !! because MPI has to set up the communication, and it is better to pay for
+  !! it here than in the first solve.
+  !!
+  !! Nothing happens for the vectors on the host, or if the halo exchange does
+  !! not use device buffers.
+  !!
+  !! Collective, all the processes of the context of DESC_A must call it.
+  !!
+  !! \param x       the vector, already assembled. Its halo entries are updated
+  !!                if the exchange is done
+  !! \param desc_a  the descriptor with the exchange lists of X
+  !! \param data    which exchange list, as in psb_halo: psb_comm_halo_,
+  !!                psb_comm_ovr_, psb_comm_ext_ or psb_comm_mov_.
+  !!                psb_geasb uses psb_comm_halo_
+  !! \param info    return code, psb_success_ if there are no errors
+  !
+  subroutine prepare_device_halo(x, desc_a, data, info)
+    type(psb_l_vect_type), intent(inout) :: x
+    type(psb_desc_type), intent(in), target :: desc_a  !< target: EXCHANGE_LIST points into it
+    integer(psb_ipk_), intent(in)        :: data
+    integer(psb_ipk_), intent(out)       :: info
+
+    class(psb_i_base_vect_type), pointer :: exchange_list  !< list selected by DATA
+    integer(psb_ipk_) :: n_exchanges, n_recv, n_send       !< not used here
+    integer(psb_ipk_) :: buffer_is_new  !< -1 no device buffer, 0 same as before, 1 new
+
+    info = psb_success_
+    if(.not. allocated(x%v)) return
+
+    call desc_a%get_list_p(data, exchange_list, n_exchanges, n_recv, n_send, info)
+    if(info /= psb_success_) return
+
+    call x%v%dev_comm_reserve(size(exchange_list%v, kind=psb_ipk_), buffer_is_new)
+    if(buffer_is_new < 0) return
+
+    ! The exchange is collective. If the buffer of one process is new, all the
+    ! processes take part
+    call psb_max(desc_a%get_context(), buffer_is_new)
+    if(buffer_is_new > 0) call psb_halo(x, desc_a, info, data=data)
+  end subroutine prepare_device_halo
 
 end subroutine psb_lasb_vect
 
@@ -238,29 +269,6 @@ subroutine psb_lasb_vect_r2(x, desc_a, info, mold, scratch)
       info=psb_err_from_subroutine_
       call psb_errpush(info,name,a_err='psb_halo')
       goto 9999
-    end if
-  end if
-  ! Device classes: size the halo communication buffer (see psb_lasb_vect)
-  if (size(x) > 0) then
-    if (allocated(x(1)%v).and.allocated(desc_a%v_halo_index%v)) then
-      if (allocated(desc_a%v_halo_index%v%v)) then
-        block
-          logical :: wmode, warm
-          integer(psb_ipk_) :: iwarm
-          call x(1)%v%dev_comm_reserve(desc_a%v_halo_index%v%v,wmode,warm)
-          if (wmode) then
-            iwarm = 0
-            if (warm) iwarm = 1
-            call psb_max(ctxt,iwarm)
-            if (iwarm > 0) call psb_halo(x(1),desc_a,info)
-            if (info /= psb_success_) then
-              info=psb_err_from_subroutine_
-              call psb_errpush(info,name,a_err='psb_halo warm-up')
-              goto 9999
-            end if
-          end if
-        end block
-      end if
     end if
   end if
   if (debug_level >= psb_debug_ext_) &
