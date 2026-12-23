@@ -339,7 +339,7 @@ contains
             write(psb_err_unit, *) 'Fatal error in swapdata: mismatch on self send', nerv, nesd
           end if
           ! Exchange with itself: on the host or on the device buffer
-          call y%comm_buf_copy(rcv_pt, snd_pt, nerv)
+          call y%comm_buf_copy(rcv_pt, snd_pt, int(nerv, psb_ipk_))
         end if
         pnti = pnti + nerv + nesd + 3
       end do

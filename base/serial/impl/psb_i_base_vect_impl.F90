@@ -186,7 +186,7 @@ contains
     call psb_realloc(n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine i_base_all
 
@@ -1358,7 +1358,7 @@ contains
     call psb_realloc(m, n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine i_base_mlv_all
 

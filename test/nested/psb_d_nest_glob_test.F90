@@ -87,8 +87,8 @@ program psb_d_nest_glob_test
   if (info /= psb_success_) then
     if (my_rank==0) write(*,*) 'FAIL: nested_matrix%init info=', info; goto 9999
   end if
-  field1_rows = nested_matrix%get_owned_rows(1)
-  field2_rows = nested_matrix%get_owned_rows(2)
+  field1_rows = nested_matrix%get_owned_rows(1_psb_ipk_)
+  field2_rows = nested_matrix%get_owned_rows(2_psb_ipk_)
   field1_local_rows = size(field1_rows)
   field2_local_rows = size(field2_rows)
 
@@ -118,7 +118,7 @@ program psb_d_nest_glob_test
       entry_vals(entry_idx) = -1.0_psb_dpk_
     end if
   end do
-  call nested_matrix%ins(1, 1, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 1_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! B^T = 0.5 I  -> block (1,2): rows in field 1, columns in field 2
@@ -131,7 +131,7 @@ program psb_d_nest_glob_test
     entry_cols(entry_idx) = global_row
     entry_vals(entry_idx) = 0.5_psb_dpk_
   end do
-  call nested_matrix%ins(1, 2, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 2_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! B = 0.3 I  -> block (2,1): rows in field 2, columns in field 1
@@ -144,7 +144,7 @@ program psb_d_nest_glob_test
     entry_cols(entry_idx) = global_row
     entry_vals(entry_idx) = 0.3_psb_dpk_
   end do
-  call nested_matrix%ins(2, 1, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(2_psb_ipk_, 1_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! assemble with the blocks stored in HLL (psb_ext format): exercises the
@@ -163,24 +163,24 @@ program psb_d_nest_glob_test
   do i_local_row = 1, field1_local_rows                ! field-1 rows
     global_row = field1_rows(i_local_row)
     insert_value(1) = 2.0_psb_dpk_
-    call psb_spins(1,[global_row],[global_row],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
+    call psb_spins(ione,[global_row],[global_row],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
     if (global_row > 1) then
       insert_value(1)=-1.0_psb_dpk_
-      call psb_spins(1,[global_row],[global_row-1_psb_lpk_],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
+      call psb_spins(ione,[global_row],[global_row-1_psb_lpk_],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
     end if
     if (global_row < field_size) then
       insert_value(1)=-1.0_psb_dpk_
-      call psb_spins(1,[global_row],[global_row+1_psb_lpk_],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
+      call psb_spins(ione,[global_row],[global_row+1_psb_lpk_],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
     end if
     global_col = field_size + global_row
     insert_value(1) = 0.5_psb_dpk_                                                  ! B^T
-    call psb_spins(1,[global_row],[global_col],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
+    call psb_spins(ione,[global_row],[global_col],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
   end do
   do i_local_row = 1, field2_local_rows                ! field-2 rows
     global_row = field2_rows(i_local_row)
     global_col = global_row
     insert_value(1) = 0.3_psb_dpk_                                                  ! B
-    call psb_spins(1,[field_size+global_row],[global_col],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
+    call psb_spins(ione,[field_size+global_row],[global_col],insert_value,monolithic_ref,nested_matrix%desc_glob,info)
   end do
   call psb_spasb(monolithic_ref, nested_matrix%desc_glob, info, dupl=psb_dupl_add_)
 
@@ -191,7 +191,7 @@ program psb_d_nest_glob_test
   do i_local_row = 1, nested_matrix%desc_glob%get_local_rows()
     call nested_matrix%desc_glob%l2g(i_local_row, global_row, info)
     insert_value(1) = real(global_row, psb_dpk_)
-    call psb_geins(1, [global_row], insert_value, x_vec, nested_matrix%desc_glob, info)
+    call psb_geins(ione, [global_row], insert_value, x_vec, nested_matrix%desc_glob, info)
   end do
   call psb_geasb(x_vec, nested_matrix%desc_glob, info)
 

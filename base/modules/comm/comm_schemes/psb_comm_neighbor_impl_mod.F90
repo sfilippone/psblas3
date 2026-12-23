@@ -293,8 +293,8 @@ contains
          & in_degree,  source_ranks,  source_weights, &
          & out_degree, dest_ranks,    dest_weights,   &
          & mpi_info_null, .false.,                    & ! Check this line for optimizations
-         & topology%graph_comm, info)
-    if (info /= mpi_success) then
+         & topology%graph_comm, iret)
+    if (iret /= mpi_success) then
       info = psb_err_topology_error_
       call psb_errpush(info, name)
       goto 9999

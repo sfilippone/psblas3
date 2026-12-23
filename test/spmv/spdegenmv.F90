@@ -53,7 +53,7 @@ program pdgenmv
 
   ! input parameters
   character(len=5)  :: acfmt, agfmt, aofmt
-  integer   :: idim
+  integer(psb_ipk_) :: idim
   logical   :: tnd
   ! miscellaneous 
   real(psb_spk_), parameter :: one = 1.d0
@@ -173,7 +173,7 @@ program pdgenmv
   !
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_s_gen_pde3d(ctxt,idim,a,bv,xv,desc_a,'CSR  ',info,partition=3,tnd=tnd)  
+  call psb_s_gen_pde3d(ctxt,idim,a,bv,xv,desc_a,'CSR  ',info,partition=3_psb_ipk_,tnd=tnd)  
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
   if(info /= psb_success_) then
@@ -544,7 +544,7 @@ contains
   subroutine  get_parms(ctxt,acfmt,agfmt,aofmt,idim,tnd)
     type(psb_ctxt_type) :: ctxt
     character(len=*) :: agfmt, acfmt, aofmt
-    integer      :: idim
+    integer(psb_ipk_) :: idim
     logical :: tnd
     integer      :: np, iam
     integer      :: intbuf(10), ip

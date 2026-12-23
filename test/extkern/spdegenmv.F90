@@ -299,7 +299,8 @@ contains
 
       ! A nifty MPI function will split the process list
       npdims = 0
-      call mpi_dims_create(np,3,npdims,info)
+      npp = np
+      call mpi_dims_create(npp,3,npdims,minfo)
       npx = npdims(1)
       npy = npdims(2)
       npz = npdims(3)
@@ -555,7 +556,7 @@ program pdgenmv
 
   ! input parameters
   character(len=5)  :: acfmt, agfmt
-  integer   :: idim
+  integer(psb_ipk_) :: idim
 
   ! miscellaneous 
   real(psb_spk_), parameter :: one = 1.e0
@@ -647,7 +648,7 @@ program pdgenmv
   !
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_gen_pde3d(ctxt,idim,a,bv,xv,desc_a,'CSR  ',info,partition=3)  
+  call psb_gen_pde3d(ctxt,idim,a,bv,xv,desc_a,'CSR  ',info,partition=3_psb_ipk_)  
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
   if(info /= psb_success_) then
@@ -965,7 +966,7 @@ contains
   subroutine  get_parms(ctxt,acfmt,agfmt,idim)
     type(psb_ctxt_type) :: ctxt
     character(len=*) :: agfmt, acfmt
-    integer      :: idim
+    integer(psb_ipk_) :: idim
     integer      :: np, iam
     integer      :: intbuf(10), ip
 

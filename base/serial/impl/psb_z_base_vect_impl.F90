@@ -186,7 +186,7 @@ contains
     call psb_realloc(n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine z_base_all
 
@@ -2319,7 +2319,7 @@ contains
     call psb_realloc(m, n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine z_base_mlv_all
 
@@ -3164,7 +3164,7 @@ contains
     end if
 
     if(upd_flag .and. y%is_dev()) call y%sync()
-    call zgemv('N', m, nc, zone, x%v, size(x%v, 1), coeff, 1, beta, y%v, 1)
+    call zgemv('N', m, nc, zone, x%v, size(x%v, 1, kind=psb_ipk_), coeff, ione, beta, y%v, ione)
     call y%set_host()
     info = psb_success_
   end subroutine z_base_mvect_colspan1D
@@ -3193,7 +3193,7 @@ contains
     end if
 
     if(upd_flag .and. y%is_dev()) call y%sync()
-    call zgemm('N', 'N', m, nco, nci, zone, x%v, size(x%v, 1), coeff, nci, beta, y%v, size(y%v, 1))
+    call zgemm('N', 'N', m, nco, nci, zone, x%v, size(x%v, 1, kind=psb_ipk_), coeff, nci, beta, y%v, size(y%v, 1, kind=psb_ipk_))
     call y%set_host()
     info = psb_success_
   end subroutine z_base_mvect_colspan2D
@@ -3224,7 +3224,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call zgemm('T', 'N', ncx, ncy, m, zone, x%v, size(x%v, 1), y%v, size(y%v, 1), zzero, res, ncx)
+    call zgemm('T', 'N', ncx, ncy, m, zone, x%v, size(x%v, 1, kind=psb_ipk_), y%v, size(y%v, 1, kind=psb_ipk_), zzero, res, ncx)
     info = psb_success_
   end subroutine z_base_mvect_dot_mm
 
@@ -3259,7 +3259,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call zgemv('T', m, ncx, zone, x%v, size(x%v, 1), y%v, 1, zzero, res, 1)
+    call zgemv('T', m, ncx, zone, x%v, size(x%v, 1, kind=psb_ipk_), y%v, ione, zzero, res, ione)
     info = psb_success_
   end subroutine z_base_mvect_dot_mv
 

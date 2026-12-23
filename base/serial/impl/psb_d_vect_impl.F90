@@ -88,7 +88,7 @@ contains
       if(present(val)) then
         call x%v%set_ncfs(val)
       else
-        call x%v%set_ncfs(0)
+        call x%v%set_ncfs(izero)
       end if
     end if
   end subroutine d_vect_set_ncfs
