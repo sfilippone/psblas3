@@ -2287,27 +2287,35 @@ AC_MSG_RESULT($pac_cv_cuda)
 ]
 )
 
-dnl @synopsis PAC_ARG_FORCE_CUDA_AWARE
+dnl @synopsis PAC_ARG_CUDA_AWARE_MPI
 dnl
-dnl Test for --enable-force-cuda-aware
+dnl Test for --with-cuda-aware-mpi=auto|force|no
 dnl
-dnl With CUDA, the halo exchange passes device buffers to MPI when the MPI
-dnl library declares CUDA support at run time (MPIX_Query_cuda_support).
-dnl This option makes PSBLAS pass device buffers also when MPI cannot be
-dnl asked or does not confirm. The environment variable PSB_CUDA_AWARE
-dnl still decides at run time (0, 1 or auto).
+dnl With CUDA, the halo exchange can pass device buffers to MPI. This option
+dnl sets the default choice, which the environment variable PSB_CUDA_AWARE
+dnl overrides at run time (0, 1 or auto).
+dnl   auto   device buffers only if MPI declares CUDA support at run time
+dnl          (MPIX_Query_cuda_support), the default
+dnl   force  device buffers even if MPI cannot be asked or does not confirm
+dnl   no     host buffers
+dnl --with-cuda-aware-mpi alone means force, --without-cuda-aware-mpi means no.
 dnl
-AC_DEFUN([PAC_ARG_FORCE_CUDA_AWARE],
-[AC_MSG_CHECKING([whether we want to force CUDA-aware MPI])
-pac_cv_force_cuda_aware="no";
-AC_ARG_ENABLE(force-cuda-aware,
-AS_HELP_STRING([--enable-force-cuda-aware],
-[With CUDA, pass device buffers to MPI in the halo exchange even if MPI does not declare CUDA support. The environment variable PSB_CUDA_AWARE (0, 1, auto) still decides at run time.]),
+AC_DEFUN([PAC_ARG_CUDA_AWARE_MPI],
+[AC_MSG_CHECKING([default use of CUDA-aware MPI])
+pac_cv_cuda_aware_mpi="auto";
+AC_ARG_WITH(cuda-aware-mpi,
+AS_HELP_STRING([--with-cuda-aware-mpi=auto|force|no],
+[With CUDA, default use of device buffers in the halo exchange. auto (default) if MPI declares CUDA support, force even if MPI does not confirm, no never. The environment variable PSB_CUDA_AWARE (0, 1, auto) overrides it at run time.]),
 [
-pac_cv_force_cuda_aware="$enableval";
+pac_cv_cuda_aware_mpi="$withval";
 ]
 )
-AC_MSG_RESULT($pac_cv_force_cuda_aware)
+case "$pac_cv_cuda_aware_mpi" in
+  yes|force) pac_cv_cuda_aware_mpi="force";;
+  auto|no) ;;
+  *) AC_MSG_ERROR([--with-cuda-aware-mpi must be auto, force or no, not $pac_cv_cuda_aware_mpi]);;
+esac
+AC_MSG_RESULT($pac_cv_cuda_aware_mpi)
 ]
 )
 
