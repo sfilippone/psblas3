@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_snd &#8212; Send data</title> 
+<head><title>psb_nd &#8212; Send data</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,120 +10,140 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 1081--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1089--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu75.html" >next</a>] [<a 
 href="userhtmlsu71.html" >prev</a>] [<a 
 href="userhtmlsu71.html#tailuserhtmlsu71.html" >prev-tail</a>] [<a 
 href="userhtmlsu69.html#tailuserhtmlsu72.html">tail</a>] [<a 
 href="userhtmlsu59.html#userhtmlsu74.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">7.16   </span> <a 
- id="x84-1210007.16"></a>psb_snd &#8212; Send data</h4>
+   <h4 class="subsectionHead"><span class="titlemark">7.16    </span> <a 
+ id="x85-1220007.16"></a>psb_snd &#8212; Send data</h4>
                                                                   
 
                                                                   
    <pre class="verbatim" id="verbatim-90">
 call&#x00A0;psb_snd(ctxt,&#x00A0;dat,&#x00A0;dst,&#x00A0;m)
 </pre>
-<!--l. 1085--><p class="nopar" >
-<!--l. 1087--><p class="indent" >   This subroutine sends a packet of data to a destination.
-     <dl class="description"><dt class="description">
+<!--l. 1093--><p class="nopar" >
+<!--l. 1095--><p class="indent" >   This subroutine sends a packet of data to a destination.
+     <dl class="description"><dt class="description"><a 
+ id="x85-122001x7.16"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous: see usage notes.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span>  </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1097--><p class="noindent" >Synchronous: see usage notes.
+     </dd><dt class="description"><a 
+ id="x85-122002x7.16"></a>
 <span 
-class="cmbx-10">ctxt</span> </dt><dd 
-class="description">the communication context identifying the virtual parallel machine.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1098--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x85-122003x7.16"></a>
+<span 
+class="pplb7t-">ctxt</span> </dt><dd 
+class="description">
+     <!--l. 1099--><p class="noindent" >the communication context identifying the virtual parallel machine.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer variable.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x85-122004x7.16"></a>
 <span 
-class="cmbx-10">dat</span> </dt><dd 
-class="description">The data to be sent.<br 
+class="pplb7t-">dat</span> </dt><dd 
+class="description">
+     <!--l. 1105--><p class="noindent" >The data to be sent.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer, real or complex variable, which may be a scalar,
      or a rank 1 or 2 array, or a character or logical scalar. &#x00A0;Type, kind and
      rank must agree on sender and receiver process; if <span 
-class="cmmi-10">m </span>is not specified, size
+class="zplmr7m-">m </span>is not specified, size
      must agree as well.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x85-122005x7.16"></a>
 <span 
-class="cmbx-10">dst</span> </dt><dd 
-class="description">Destination process.<br 
+class="pplb7t-">dst</span> </dt><dd 
+class="description">
+     <!--l. 1113--><p class="noindent" >Destination process.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value 0 <span 
-class="cmmi-10">&#x003C;</span>= <span 
-class="cmmi-10">dst &#x003C;</span>= <span 
-class="cmmi-10">np </span><span 
-class="cmsy-10">- </span>1. <br 
+class="zplmr7m-">&#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">dst &#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">np</span><span 
+class="zplmr7y-">- </span>1. <br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x85-122006x7.16"></a>
 <span 
-class="cmbx-10">m</span> </dt><dd 
-class="description">Number of rows.<br 
+class="pplb7t-">m</span> </dt><dd 
+class="description">
+     <!--l. 1118--><p class="noindent" >Number of rows.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">Optional</span>.<br 
+class="pplb7t-">Optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value 0 <span 
-class="cmmi-10">&#x003C;</span>= <span 
-class="cmmi-10">m &#x003C;</span>= <span 
-class="cmmi-10">size</span>(<span 
-class="cmmi-10">dat,</span>1). <br 
+class="zplmr7m-">&#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">m &#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">size</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">dat</span>, 1<span 
+class="zplmr7t-">)</span>. <br 
 class="newline" />When  <span 
-class="cmmi-10">dat </span>is  a  rank  2  array,  specifies  the  number  of  rows  to  be  sent
+class="zplmr7m-">dat </span>is  a  rank  2  array,  specifies  the  number  of  rows  to  be  sent
      independently of the leading dimension <span 
-class="cmmi-10">size</span>(<span 
-class="cmmi-10">dat,</span>1); must have the same
+class="zplmr7m-">size</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">dat</span>, 1<span 
+class="zplmr7t-">)</span>; must have the same
      value on sending and receiving processes.</dd></dl>
-<!--l. 1121--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1129--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x85-122007x7.16"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
-class="description"></dd></dl>
-                                                                  
-
-                                                                  
-<!--l. 1125--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1130--><p class="noindent" ></dd></dl>
+<!--l. 1133--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x84-121002x1">This subroutine implies a synchronization, but only between the calling
+<li 
+  class="enumerate" id="x85-122009x1">
+     <!--l. 1135--><p class="noindent" >This subroutine implies a synchronization, but only between the calling
      process and the destination process <span 
-class="cmmi-10">dst</span>.</li></ol>
+class="zplmr7m-">dst</span>.</li></ol>
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 1132--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1140--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu75.html" >next</a>] [<a 
 href="userhtmlsu71.html" >prev</a>] [<a 
 href="userhtmlsu71.html#tailuserhtmlsu71.html" >prev-tail</a>] [<a 
 href="userhtmlsu72.html" >front</a>] [<a 
 href="userhtmlsu59.html#userhtmlsu74.html" >up</a>] </p></div>
-<!--l. 1132--><p class="indent" >   <a 
+<!--l. 1140--><p class="indent" >   <a 
  id="tailuserhtmlsu72.html"></a>  
 </body></html> 

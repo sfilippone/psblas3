@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_spmm &#8212; Sparse Matrix by Dense Matrix Product</title> 
+<head><title>psb_pmm &#8212; Sparse Matrix by Dense Matrix Product</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,65 +16,72 @@ href="userhtmlsu20.html" >prev</a>] [<a
 href="userhtmlsu20.html#tailuserhtmlsu20.html" >prev-tail</a>] [<a 
 href="userhtmlsu18.html#tailuserhtmlsu21.html">tail</a>] [<a 
 href="userhtmlsu12.html#userhtmlsu24.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">4.12   </span> <a 
- id="x30-670004.12"></a>psb_spmm &#8212; Sparse Matrix by Dense Matrix Product</h4>
+   <h4 class="subsectionHead"><span class="titlemark">4.12    </span> <a 
+ id="x31-680004.12"></a>psb_spmm &#8212; Sparse Matrix by Dense Matrix Product</h4>
 <!--l. 933--><p class="noindent" >This subroutine computes the Sparse Matrix by Dense Matrix Product:
    <table 
 class="equation"><tr><td>
-   <center class="math-display" >
+   <div class="math-display" >
 <img 
-src="userhtml18x.png" alt="y &#x2190; &#x03B1;Ax + &#x03B2;y
-" class="math-display" ><a 
- id="x30-67001r1"></a></center></td><td class="equation-label">(1)</td></tr></table>
+src="userhtml18x.png" alt="y &#x2190;  &#x03B1;Ax + &#x03B2;y" class="math-display" ><a 
+ id="x31-68001r1"></a></div>
+   </td><td class="equation-label">(1)</td></tr></table>
 <!--l. 938--><p class="nopar" >
    <table 
 class="equation"><tr><td>
-   <center class="math-display" >
+   <div class="math-display" >
 <img 
-src="userhtml19x.png" alt="y &#x2190; &#x03B1;AT x+ &#x03B2;y
-" class="math-display" ><a 
- id="x30-67002r2"></a></center></td><td class="equation-label">(2)</td></tr></table>
+src="userhtml19x.png" alt="       T
+y &#x2190; &#x03B1;A  x+ &#x03B2;y" class="math-display" ><a 
+ id="x31-68002r2"></a></div>
+   </td><td class="equation-label">(2)</td></tr></table>
 <!--l. 942--><p class="nopar" >
    <table 
 class="equation"><tr><td>
-   <center class="math-display" >
+   <div class="math-display" >
 <img 
 src="userhtml20x.png" alt="      H
-y &#x2190; &#x03B1;A  x+ &#x03B2;y
+y &#x2190; &#x03B1;A  x+ &#x03B2;y" class="math-display" ><a 
+ id="x31-68003r3"></a></div>
+   </td><td class="equation-label">(3)</td></tr></table>
+<!--l. 946--><p class="nopar" >
                                                                   
 
                                                                   
-" class="math-display" ><a 
- id="x30-67003r3"></a></center></td><td class="equation-label">(3)</td></tr></table>
-<!--l. 946--><p class="nopar" >
 <!--l. 948--><p class="indent" >   where:
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x31-68004x4.12"></a>
 <span 
-class="cmmi-10">x</span> </dt><dd 
-class="description">is the global dense matrix <span 
-class="cmmi-10">x</span><sub><span 
-class="cmr-7">:</span><span 
-class="cmmi-7">,</span><span 
-class="cmr-7">:</span></sub>
-     </dd><dt class="description">
+class="zplmr7m-">x</span> </dt><dd 
+class="description">
+     <!--l. 950--><p class="noindent" >is the global dense matrix <span 
+class="zplmr7m-">x</span><sub><span 
+class="zplmr7t-x-x-76">:</span><span 
+class="pplr7t-x-x-76">,</span><span 
+class="zplmr7t-x-x-76">:</span></sub>
+     </dd><dt class="description"><a 
+ id="x31-68005x4.12"></a>
 <span 
-class="cmmi-10">y</span> </dt><dd 
-class="description">is the global dense matrix <span 
-class="cmmi-10">y</span><sub><span 
-class="cmr-7">:</span><span 
-class="cmmi-7">,</span><span 
-class="cmr-7">:</span></sub>
-     </dd><dt class="description">
+class="zplmr7m-">y</span> </dt><dd 
+class="description">
+     <!--l. 951--><p class="noindent" >is the global dense matrix <span 
+class="zplmr7m-">y</span><sub><span 
+class="zplmr7t-x-x-76">:</span><span 
+class="pplr7t-x-x-76">,</span><span 
+class="zplmr7t-x-x-76">:</span></sub>
+     </dd><dt class="description"><a 
+ id="x31-68006x4.12"></a>
 <span 
-class="cmmi-10">A</span> </dt><dd 
-class="description">is the global sparse matrix <span 
-class="cmmi-10">A</span></dd></dl>
+class="zplmr7m-">A</span> </dt><dd 
+class="description">
+     <!--l. 952--><p class="noindent" >is the global sparse matrix <span 
+class="zplmr7m-">A</span></dd></dl>
    <div class="table">
                                                                   
 
                                                                   
 <!--l. 955--><p class="indent" >   <a 
- id="x30-67004r12"></a><hr class="float"><div class="float" 
+ id="x31-68007r12"></a><hr class="float"><div class="float" 
 >
                                                                   
 
@@ -82,153 +89,110 @@ class="cmmi-10">A</span></dd></dl>
 <div class="center" 
 >
 <!--l. 956--><p class="noindent" >
-<div class="tabular"> <table id="TBL-12" class="tabular" 
-cellspacing="0" cellpadding="0"  
+<div class="tabular"><table id="TBL-12" class="tabular" 
+ 
 ><colgroup id="TBL-12-1g"><col 
 id="TBL-12-1"><col 
 id="TBL-12-2"></colgroup><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-12-1-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-1-1"  
-class="td11"><span 
-class="cmmi-10">A</span>, <span 
-class="cmmi-10">x</span>, <span 
-class="cmmi-10">y</span>, <span 
-class="cmmi-10">&#x03B1;</span>, <span 
-class="cmmi-10">&#x03B2;             </span></td><td  style="white-space:nowrap; text-align:left;" id="TBL-12-1-2"  
-class="td11"><span 
-class="cmbx-10">Subroutine</span></td>
+ style="vertical-align:baseline;" id="TBL-12-1-"><td  style="white-space:normal; text-align:left;" id="TBL-12-1-1"  
+class="td11"> <span 
+class="zplmr7m-">A</span>, <span 
+class="zplmr7m-">x</span>, <span 
+class="zplmr7m-">y</span>, <span 
+class="zplmr7m-">&#x03B1;</span>, <span 
+class="zplmr7m-">&#x03B2;            </span></td><td  style="white-space:normal; text-align:left;" id="TBL-12-1-2"  
+class="td11"> <span 
+class="pplb7t-">Subroutine  </span></td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-12-2-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-2-1"  
-class="td11">Short Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-12-2-2"  
-class="td11">psb_spmm   </td>
+ style="vertical-align:baseline;" id="TBL-12-2-"><td  style="white-space:normal; text-align:left;" id="TBL-12-2-1"  
+class="td11"> Short Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-12-2-2"  
+class="td11"> psb_spmm    </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-12-3-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-3-1"  
-class="td11">Long Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-12-3-2"  
-class="td11">psb_spmm   </td>
+ style="vertical-align:baseline;" id="TBL-12-3-"><td  style="white-space:normal; text-align:left;" id="TBL-12-3-1"  
+class="td11"> Long Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-12-3-2"  
+class="td11"> psb_spmm    </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-12-4-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-4-1"  
-class="td11">Short Precision Complex</td><td  style="white-space:nowrap; text-align:left;" id="TBL-12-4-2"  
-class="td11">psb_spmm   </td>
+ style="vertical-align:baseline;" id="TBL-12-4-"><td  style="white-space:normal; text-align:left;" id="TBL-12-4-1"  
+class="td11"> Short Precision Complex  </td><td  style="white-space:normal; text-align:left;" id="TBL-12-4-2"  
+class="td11"> psb_spmm    </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-12-5-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-5-1"  
-class="td11">Long Precision Complex </td><td  style="white-space:nowrap; text-align:left;" id="TBL-12-5-2"  
-class="td11">psb_spmm   </td>
+ style="vertical-align:baseline;" id="TBL-12-5-"><td  style="white-space:normal; text-align:left;" id="TBL-12-5-1"  
+class="td11"> Long Precision Complex   </td><td  style="white-space:normal; text-align:left;" id="TBL-12-5-2"  
+class="td11"> psb_spmm    </td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-12-6-"><td  style="white-space:nowrap; text-align:left;" id="TBL-12-6-1"  
-class="td11">                     </td></tr></table></div></div>
-<br /> <div class="caption" 
+ style="vertical-align:baseline;" id="TBL-12-6-"><td  style="white-space:normal; text-align:left;" id="TBL-12-6-1"  
+class="td11">                       </td></tr></table>                                         </div></div>
+<br /><div class="caption" 
 ><span class="id">Table&#x00A0;12: </span><span  
-class="content">Data types</span></div><!--tex4ht:label?: x30-67004r12 -->
+class="content">Data types</span></div><!--tex4ht:label?: x31-68007r12 -->
                                                                   
 
                                                                   
    </div><hr class="endfloat" />
    </div>
-<!--l. 971--><p class="indent" >   <span class="lstinline"></span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_spmm</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">alpha</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">beta</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">y</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">)</span><br 
-class="newline" /><span class="lstinline"></span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_spmm</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">alpha</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">beta</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">y</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">trans</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">work</span><span 
-class="cmtt-10">)</span>
-     <dl class="description"><dt class="description">
+<!--l. 971--><p class="indent" >   <code class="lstinline"><span style="color:#000000">call</span><span style="color:#000000"> </span><span style="color:#000000">psb_spmm</span><span style="color:#000000">(</span><span style="color:#000000">alpha</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">beta</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">y</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000">)</span></code><br 
+class="newline" /><code class="lstinline"><span style="color:#000000">call</span><span style="color:#000000"> </span><span style="color:#000000">psb_spmm</span><span style="color:#000000">(</span><span style="color:#000000">alpha</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">beta</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">y</span><span style="color:#000000">,</span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">trans</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">work</span><span style="color:#000000">)</span></code>
+     <dl class="description"><dt class="description"><a 
+ id="x31-68008x4.12"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 975--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x31-68009x4.12"></a>
 <span 
-class="cmbx-10">alpha</span> </dt><dd 
-class="description">the scalar <span 
-class="cmmi-10">&#x03B1;</span>.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 976--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x31-68010x4.12"></a>
+<span 
+class="pplb7t-">alpha</span> </dt><dd 
+class="description">
+     <!--l. 977--><p class="noindent" >the scalar <span 
+class="zplmr7m-">&#x03B1;</span>.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global </span><br 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
-href="#x30-67004r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
-     </dd><dt class="description">
+href="#x31-68007r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
+     </dd><dt class="description"><a 
+ id="x31-68011x4.12"></a>
 <span 
-class="cmbx-10">a</span> </dt><dd 
-class="description">the local portion of the sparse matrix <span 
-class="cmmi-10">A</span>. <br 
+class="pplb7t-">a</span> </dt><dd 
+class="description">
+     <!--l. 983--><p class="noindent" >the local portion of the sparse matrix <span 
+class="zplmr7m-">A</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu6.html#spdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_Tspmat</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x31-68012x4.12"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the local portion of global dense matrix <span 
-class="cmmi-10">x</span>. <br 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 989--><p class="noindent" >the local portion of global dense matrix <span 
+class="zplmr7m-">x</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified   as:   a   rank   one   or   two   array   or   an   object   of   type
      <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -236,34 +200,41 @@ class="cmtt-10">psb</span><span
 class="cmtt-10">_T</span><span 
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of type specified in Table&#x00A0;<a 
-href="#x30-67004r12">12<!--tex4ht:ref: tab:f90spmm --></a>. The
+href="#x31-68007r12">12<!--tex4ht:ref: tab:f90spmm --></a>. The
      rank of <span 
-class="cmmi-10">x </span>must be the same of <span 
-class="cmmi-10">y</span>.
-     </dd><dt class="description">
+class="zplmr7m-">x </span>must be the same of <span 
+class="zplmr7m-">y</span>.
+     </dd><dt class="description"><a 
+ id="x31-68013x4.12"></a>
 <span 
-class="cmbx-10">beta</span> </dt><dd 
-class="description">the scalar <span 
-class="cmmi-10">&#x03B2;</span>.<br 
+class="pplb7t-">beta</span> </dt><dd 
+class="description">
+     <!--l. 999--><p class="noindent" >the scalar <span 
+class="zplmr7m-">&#x03B2;</span>.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global </span><br 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a number of the data type indicated in Table&#x00A0;<a 
-href="#x30-67004r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
-     </dd><dt class="description">
+href="#x31-68007r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
+     </dd><dt class="description"><a 
+ id="x31-68014x4.12"></a>
 <span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">the local portion of global dense matrix <span 
-class="cmmi-10">y</span>. <br 
+class="pplb7t-">y</span> </dt><dd 
+class="description">
+                                                                  
+
+                                                                  
+     <!--l. 1004--><p class="noindent" >the local portion of global dense matrix <span 
+class="zplmr7m-">y</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified   as:   a   rank   one   or   two   array   or   an   object   of   type
      <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -271,97 +242,119 @@ class="cmtt-10">psb</span><span
 class="cmtt-10">_T</span><span 
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of type specified in Table&#x00A0;<a 
-href="#x30-67004r12">12<!--tex4ht:ref: tab:f90spmm --></a>. The
+href="#x31-68007r12">12<!--tex4ht:ref: tab:f90spmm --></a>. The
      rank of <span 
-class="cmmi-10">y </span>must be the same of <span 
-class="cmmi-10">x</span>.
-     </dd><dt class="description">
+class="zplmr7m-">y </span>must be the same of <span 
+class="zplmr7m-">x</span>.
+     </dd><dt class="description"><a 
+ id="x31-68015x4.12"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">contains data structures for communications.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1014--><p class="noindent" >contains data structures for communications.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x31-68016x4.12"></a>
 <span 
-class="cmbx-10">trans</span> </dt><dd 
-class="description">indicates what kind of operation to perform.
-         <dl class="description"><dt class="description">
-     <span 
-class="cmbx-10">trans = N</span> </dt><dd 
-class="description">the operation is specified by equation <a 
-href="#x30-67001r1">1<!--tex4ht:ref: eq:f90spmm_no_tra --></a>
-         </dd><dt class="description">
-     <span 
-class="cmbx-10">trans = T</span> </dt><dd 
-class="description">the operation is specified by equation <a 
-href="#x30-67002r2">2<!--tex4ht:ref: eq:f90spmm_tra --></a>
-         </dd><dt class="description">
-     <span 
-class="cmbx-10">trans = C</span> </dt><dd 
-class="description">the operation is specified by equation <a 
-href="#x30-67003r3">3<!--tex4ht:ref: eq:f90spmm_con --></a></dd></dl>
-     <!--l. 1027--><p class="noindent" >Scope: <span 
-class="cmbx-10">global </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Default: <span 
-class="cmmi-10">trans </span>= <span 
-class="cmmi-10">N</span><br 
-class="newline" />Specified as: a character variable.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">work</span> </dt><dd 
-class="description">work array.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />Specified as: a rank one array of the same type of <span 
-class="cmmi-10">x </span>and <span 
-class="cmmi-10">y </span>with the TARGET
-     attribute.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">trans</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">the local portion of result matrix <span 
-class="cmmi-10">y</span>.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+     <!--l. 1019--><p class="noindent" >indicates what kind of operation to perform.
+         <dl class="description"><dt class="description"><a 
+ id="x31-68017x4.12"></a>
+     <span 
+class="pplb7t-">trans = N</span> </dt><dd 
+class="description">
+         <!--l. 1021--><p class="noindent" >the operation is specified by equation <a 
+href="#x31-68001r1">1<!--tex4ht:ref: eq:f90spmm_no_tra --></a>
+         </dd><dt class="description"><a 
+ id="x31-68018x4.12"></a>
+     <span 
+class="pplb7t-">trans = T</span> </dt><dd 
+class="description">
+         <!--l. 1022--><p class="noindent" >the operation is specified by equation <a 
+href="#x31-68002r2">2<!--tex4ht:ref: eq:f90spmm_tra --></a>
+         </dd><dt class="description"><a 
+ id="x31-68019x4.12"></a>
+     <span 
+class="pplb7t-">trans = C</span> </dt><dd 
+class="description">
+         <!--l. 1024--><p class="noindent" >the operation is specified by equation <a 
+href="#x31-68003r3">3<!--tex4ht:ref: eq:f90spmm_con --></a></dd></dl>
+     <!--l. 1027--><p class="noindent" >Scope: <span 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">in</span>.<br 
+class="newline" />Default: <span 
+class="zplmr7m-">trans </span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">N</span><br 
+class="newline" />Specified as: a character variable.
+     </dd><dt class="description"><a 
+ id="x31-68020x4.12"></a>
+<span 
+class="pplb7t-">work</span> </dt><dd 
+class="description">
+     <!--l. 1050--><p class="noindent" >work array.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a rank one array of the same type of <span 
+class="zplmr7m-">x </span>and <span 
+class="zplmr7m-">y </span>with the TARGET
+     attribute.
+     </dd><dt class="description"><a 
+ id="x31-68021x4.12"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1057--><p class="noindent" >
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x31-68022x4.12"></a>
+<span 
+class="pplb7t-">y</span> </dt><dd 
+class="description">
+     <!--l. 1058--><p class="noindent" >the local portion of result matrix <span 
+class="zplmr7m-">y</span>.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified as: an array of rank one or two containing numbers of type specified
      in Table&#x00A0;<a 
-href="#x30-67004r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
-     </dd><dt class="description">
+href="#x31-68007r12">12<!--tex4ht:ref: tab:f90spmm --></a>.
+     </dd><dt class="description"><a 
+ id="x31-68023x4.12"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1065--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 

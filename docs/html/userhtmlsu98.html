@@ -1,0 +1,141 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
+  "http://www.w3.org/TR/html4/loose.dtd">  
+<html > 
+<head><title>CUDA-class extensions</title> 
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
+<meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<!-- html,3 --> 
+<meta name="src" content="userhtml.tex"> 
+<link rel="stylesheet" type="text/css" href="userhtml.css"> 
+</head><body 
+>
+   <!--l. 2--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu97.html" >prev</a>] [<a 
+href="userhtmlsu97.html#tailuserhtmlsu97.html" >prev-tail</a>] [<a 
+href="userhtmlsu94.html#tailuserhtmlsu98.html">tail</a>] [<a 
+href="userhtmlse13.html#userhtmlli6.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">12.4    </span> <a 
+ id="x118-15700012.4"></a>CUDA-class extensions</h4>
+<!--l. 4--><p class="noindent" >For computing with CUDA we define a dual memorization strategy in which each
+variable on the CPU (&#8220;host&#8221;) side has a GPU (&#8220;device&#8221;) side. When a GPU-type
+variable is initialized, the data contained is (usually) the same on both sides. Each
+operator invoked on the variable may change the data so that only the host side or
+the device side are up-to-date.
+<!--l. 11--><p class="indent" >   Keeping track of the updates to data in the variables is essential: we want to
+perform most computations on the GPU, but we cannot afford the time needed to
+move data between the host memory and the device memory because the
+bandwidth of the interconnection bus would become the main bottleneck of the
+computation. Thus, each and every computational routine in the library is built
+according to the following principles:
+     <ul class="itemize1">
+     <li class="itemize">
+     <!--l. 18--><p class="noindent" >If the data type being handled is GPU-enabled, make sure that its device
+     copy is up to date, perform any arithmetic operation on the GPU, and
+     if the data has been altered as a result, mark the main-memory copy as
+     outdated.
+     </li>
+     <li class="itemize">
+     <!--l. 22--><p class="noindent" >The main-memory copy is never updated unless this is requested by the user
+     either
+         <dl class="description"><dt class="description"><a 
+ id="x118-157001x12.4"></a>
+     <span 
+class="pplb7t-">explicitly</span> </dt><dd 
+class="description">
+         <!--l. 25--><p class="noindent" >by invoking a synchronization method;
+         </dd><dt class="description"><a 
+ id="x118-157002x12.4"></a>
+     <span 
+class="pplb7t-">implicitly</span> </dt><dd 
+class="description">
+         <!--l. 26--><p class="noindent" >by invoking a method that involves other data items that are not
+         GPU-enabled, e.g., by assignment ov a vector to a normal array.</dd></dl>
+     </li></ul>
+<!--l. 31--><p class="noindent" >In this way, data items are put on the GPU memory &#8220;on demand&#8221; and remain there as
+long as &#8220;normal&#8221; computations are carried out. As an example, the following call to
+a matrix-vector product
+<div class="center" 
+>
+<!--l. 39--><p class="noindent" >
+                                                                  
+
+                                                                  
+<div class="minipage"><pre class="verbatim" id="verbatim-111">
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;call&#x00A0;psb_spmm(alpha,a,x,beta,y,desc_a,info)
+</pre>
+<!--l. 43--><p class="nopar" >                                                           </div></div>
+<!--l. 47--><p class="noindent" >will transparently and automatically be performed on the GPU whenever all three data
+inputs <code class="lstinline"><span style="color:#000000">a</span></code>, <code class="lstinline"><span style="color:#000000">x</span></code> and <code class="lstinline"><span style="color:#000000">y</span></code> are GPU-enabled. If a program makes many such calls sequentially,
+then
+     <ul class="itemize1">
+     <li class="itemize">
+     <!--l. 52--><p class="noindent" >The first kernel invocation will find the data in main memory, and will
+     copy it to the GPU memory, thus incurring a significant overhead; the
+     result is however <span 
+class="pplri7t-">not </span>copied back, and therefore:
+     </li>
+     <li class="itemize">
+     <!--l. 56--><p class="noindent" >Subsequent  kernel  invocations  involving  the  same  vector  will  find  the
+     data on the GPU side so that they will run at full speed.</li></ul>
+<!--l. 60--><p class="noindent" >For all invocations after the first the only data that will have to be transferred to/from
+the main memory will be the scalars <code class="lstinline"><span style="color:#000000">alpha</span></code> and <code class="lstinline"><span style="color:#000000">beta</span></code>, and the return code
+<code class="lstinline"><span style="color:#000000">info</span></code>.
+<!--l. 64--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x118-157003x12.4"></a>
+<span 
+class="pplb7t-">Vectors:</span> </dt><dd 
+class="description">
+     <!--l. 65--><p class="noindent" >The  data  type  <code class="lstinline"><span style="color:#000000">psb_T_vect_gpu</span></code> provides  a  GPU-enabled  extension  of
+     the inner type <code class="lstinline"><span style="color:#000000">psb_T_base_vect_type</span></code>, and must be used together with
+     the other inner matrix type to make full use of the GPU computational
+     capabilities;
+     </dd><dt class="description"><a 
+ id="x118-157004x12.4"></a>
+<span 
+class="pplb7t-">CSR:</span> </dt><dd 
+class="description">
+     <!--l. 69--><p class="noindent" >The data type <code class="lstinline"><span style="color:#000000">psb_T_csrg_sparse_mat</span></code> provides an interface to the GPU
+     version of CSR available in the NVIDIA CuSPARSE library;
+     </dd><dt class="description"><a 
+ id="x118-157005x12.4"></a>
+<span 
+class="pplb7t-">HYB:</span> </dt><dd 
+class="description">
+     <!--l. 72--><p class="noindent" >The data type <code class="lstinline"><span style="color:#000000">psb_T_hybg_sparse_mat</span></code> provides an interface to the HYB
+     GPU  storage  available  in  the  NVIDIA  CuSPARSE  library.  The  internal
+     structure is opaque, hence the host side is just CSR; the HYB data format
+     is only available up to CUDA version 10.
+     </dd><dt class="description"><a 
+ id="x118-157006x12.4"></a>
+<span 
+class="pplb7t-">ELL:</span> </dt><dd 
+class="description">
+     <!--l. 77--><p class="noindent" >The  data  type  <code class="lstinline"><span style="color:#000000">psb_T_elg_sparse_mat</span></code> provides  an  interface  to  the
+     ELLPACK implementation from SPGPU;
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x118-157007x12.4"></a>
+<span 
+class="pplb7t-">HLL:</span> </dt><dd 
+class="description">
+     <!--l. 80--><p class="noindent" >The  data  type  <code class="lstinline"><span style="color:#000000">psb_T_hlg_sparse_mat</span></code> provides  an  interface  to  the
+     Hacked ELLPACK implementation from SPGPU;
+     </dd><dt class="description"><a 
+ id="x118-157008x12.4"></a>
+<span 
+class="pplb7t-">HDIA:</span> </dt><dd 
+class="description">
+     <!--l. 82--><p class="noindent" >The  data  type  <code class="lstinline"><span style="color:#000000">psb_T_hdiag_sparse_mat</span></code> provides  an  interface  to  the
+     Hacked DIAgonals implementation from SPGPU;</dd></dl>
+   <!--l. 87--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu97.html" >prev</a>] [<a 
+href="userhtmlsu97.html#tailuserhtmlsu97.html" >prev-tail</a>] [<a 
+href="userhtmlsu98.html" >front</a>] [<a 
+href="userhtmlse13.html#userhtmlli6.html" >up</a>] </p></div>
+<!--l. 87--><p class="indent" >   <a 
+ id="tailuserhtmlsu98.html"></a>  
+</body></html> 

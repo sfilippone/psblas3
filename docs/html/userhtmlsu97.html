@@ -1,0 +1,521 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
+  "http://www.w3.org/TR/html4/loose.dtd">  
+<html > 
+<head><title>CPU-class extensions</title> 
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
+<meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<!-- html,3 --> 
+<meta name="src" content="userhtml.tex"> 
+<link rel="stylesheet" type="text/css" href="userhtml.css"> 
+</head><body 
+>
+   <!--l. 200--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlli6.html" >next</a>] [<a 
+href="userhtmlsu96.html" >prev</a>] [<a 
+href="userhtmlsu96.html#tailuserhtmlsu96.html" >prev-tail</a>] [<a 
+href="#tailuserhtmlsu97.html">tail</a>] [<a 
+href="userhtmlse13.html#userhtmlli5.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">12.3    </span> <a 
+ id="x117-15200012.3"></a>CPU-class extensions</h4>
+   
+   <h5 class="likesubsubsectionHead"><a 
+ id="x117-153000"></a>ELLPACK</h5>
+<!--l. 205--><p class="noindent" >The ELLPACK/ITPACK format (shown in Figure&#x00A0;<a 
+href="#x117-153001r6">6<!--tex4ht:ref: fig:ell --></a>) comprises two 2-dimensional
+arrays <span class="obeylines-h"><code class="verb">AS</code></span> and <span class="obeylines-h"><code class="verb">JA</code></span> with <span class="obeylines-h"><code class="verb">M</code></span> rows and <span class="obeylines-h"><code class="verb">MAXNZR</code></span> columns, where <span class="obeylines-h"><code class="verb">MAXNZR</code></span> is the maximum
+number of nonzeros in any row&#x00A0;<span class="cite">[<span 
+class="pplb7t-">?</span>]</span>. Each row of the arrays <span class="obeylines-h"><code class="verb">AS</code></span> and <span class="obeylines-h"><code class="verb">JA</code></span> contains the
+coefficients and column indices; rows shorter than <span class="obeylines-h"><code class="verb">MAXNZR</code></span> are padded with zero
+coefficients and appropriate column indices, e.g. the last valid one found in the same
+row.
+<!--l. 215--><p class="indent" >   <hr class="figure"><div class="figure" 
+>
+                                                                  
+
+                                                                  
+<a 
+ id="x117-153001r6"></a>
+                                                                  
+
+                                                                  
+<!--l. 219--><p class="noindent" ><img 
+src="ell.png" alt="PIC"  
+width="233" height="233" >
+<br /> <div class="caption" 
+><span class="id">Figure&#x00A0;6: </span><span  
+class="content">ELLPACK compression of matrix in Figure&#x00A0;<a 
+href="userhtmlsu96.html#x116-151002r5">5<!--tex4ht:ref: fig:dense --></a></span></div><!--tex4ht:label?: x117-153001r6 -->
+                                                                  
+
+                                                                  
+<!--l. 225--><p class="indent" >   </div><hr class="endfigure">
+<a 
+ id="x117-153002r1"></a>
+                                                                  
+
+                                                                  
+<!--l. 229--><p class="indent" >   <hr class="float"><div class="float" 
+>
+                                                                  
+
+                                                                  
+   <!--l. 231-->
+   <pre class="lstlisting" id="listing-238"><span class="label"><a 
+ id="x117-153003r1"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">do</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">i</span></span><span style="color:#000000"><span 
+class="cmtt-9">=1,</span></span><span style="color:#000000"><span 
+class="cmtt-9">n</span></span> 
+<span class="label"><a 
+ id="x117-153004r2"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">t</span></span><span style="color:#000000"><span 
+class="cmtt-9">=0</span></span> 
+<span class="label"><a 
+ id="x117-153005r3"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">do</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">j</span></span><span style="color:#000000"><span 
+class="cmtt-9">=1,</span></span><span style="color:#000000"><span 
+class="cmtt-9">maxnzr</span></span> 
+<span class="label"><a 
+ id="x117-153006r4"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">t</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">=</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">t</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">+</span></span><span style="color:#000000"> </span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">as</span></span><span style="color:#000000"><span 
+class="cmtt-9">(</span></span><span style="color:#000000"><span 
+class="cmtt-9">i</span></span><span style="color:#000000"><span 
+class="cmtt-9">,</span></span><span style="color:#000000"><span 
+class="cmtt-9">j</span></span><span style="color:#000000"><span 
+class="cmtt-9">)*</span></span><span style="color:#000000"><span 
+class="cmtt-9">x</span></span><span style="color:#000000"><span 
+class="cmtt-9">(</span></span><span style="color:#000000"><span 
+class="cmtt-9">ja</span></span><span style="color:#000000"><span 
+class="cmtt-9">(</span></span><span style="color:#000000"><span 
+class="cmtt-9">i</span></span><span style="color:#000000"><span 
+class="cmtt-9">,</span></span><span style="color:#000000"><span 
+class="cmtt-9">j</span></span><span style="color:#000000"><span 
+class="cmtt-9">))</span></span> 
+<span class="label"><a 
+ id="x117-153007r5"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">end</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">do</span></span> 
+<span class="label"><a 
+ id="x117-153008r6"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">y</span></span><span style="color:#000000"><span 
+class="cmtt-9">(</span></span><span style="color:#000000"><span 
+class="cmtt-9">i</span></span><span style="color:#000000"><span 
+class="cmtt-9">)</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">=</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">t</span></span> 
+<span class="label"><a 
+ id="x117-153009r7"></a></span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span 
+class="cmtt-9">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-9">end</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-9">do</span></span></pre>
+   
+<a 
+ id="x117-153010r1"></a>
+<a 
+ id="x117-153011"></a>
+         <span 
+class="pplb7t-">Algorithm</span><span 
+class="pplb7t-">&#x00A0;1:</span>&#x00A0; Matrix-Vector product in ELL format
+                                                                  
+
+                                                                  
+   </div><hr class="endfloat" />
+<!--l. 242--><p class="indent" >   The matrix-vector product <span 
+class="zplmr7m-">y </span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">Ax </span>can be computed with the code shown in
+Alg.&#x00A0;<a 
+href="#x117-153010r1">1<!--tex4ht:ref: alg:ell --></a>; it costs one memory write per outer iteration, plus three memory reads and
+two floating-point operations per inner iteration.
+<!--l. 247--><p class="indent" >   Unless all rows have exactly the same number of nonzeros, some of the
+coefficients in the <span class="obeylines-h"><code class="verb">AS</code></span> array will be zeros; therefore this data structure will have an
+overhead both in terms of memory space and redundant operations (multiplications
+by zero). The overhead can be acceptable if:
+     <ol  class="enumerate1" >
+<li 
+  class="enumerate" id="x117-153013x1">
+     <!--l. 253--><p class="noindent" >The maximum number of nonzeros per row is not much larger than the
+     average;
+     </li>
+<li 
+  class="enumerate" id="x117-153015x2">
+     <!--l. 255--><p class="noindent" >The regularity of the data structure allows for faster code, e.g. by allowing
+     vectorization, thereby offsetting the additional storage requirements.</li></ol>
+<!--l. 259--><p class="noindent" >In the extreme case where the input matrix has one full row, the ELLPACK
+structure would require more memory than the normal 2D array storage. The
+ELLPACK storage format was very popular in the vector computing days; in
+modern CPUs it is not quite as popular, but it is the basis for many GPU
+formats.
+<!--l. 265--><p class="indent" >   The relevant data type is <span class="obeylines-h"><code class="verb">psb_T_ell_sparse_mat</code></span>:
+<div class="center" 
+>
+<!--l. 281--><p class="noindent" >
+<div class="minipage"><pre class="verbatim" id="verbatim-106">
+&#x00A0;&#x00A0;type,&#x00A0;extends(psb_d_base_sparse_mat)&#x00A0;::&#x00A0;psb_d_ell_sparse_mat
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!&#x00A0;ITPACK/ELL&#x00A0;format,&#x00A0;extended.
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_),&#x00A0;allocatable&#x00A0;::&#x00A0;irn(:),&#x00A0;ja(:,:),&#x00A0;idiag(:)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;real(psb_dpk_),&#x00A0;allocatable&#x00A0;::&#x00A0;val(:,:)
+
+&#x00A0;&#x00A0;contains
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;....
+&#x00A0;&#x00A0;end&#x00A0;type&#x00A0;psb_d_ell_sparse_mat
+</pre>
+<!--l. 295--><p class="nopar" >                                                           </div></div>
+   
+   <h5 class="likesubsubsectionHead"><a 
+ id="x117-154000"></a>Hacked ELLPACK</h5>
+                                                                  
+
+                                                                  
+<!--l. 303--><p class="noindent" >The <span 
+class="pplri7t-">hacked ELLPACK </span>(<span 
+class="pplb7t-">HLL</span>) format alleviates the main problem of the ELLPACK
+format, that is, the amount of memory required by padding for sparse matrices in
+which the maximum row length is larger than the average.
+<!--l. 308--><p class="indent" >   The number of elements allocated to padding is
+<span 
+class="zplmr7t-">[(</span><span 
+class="zplmr7m-">m</span><span 
+class="zplmr7y-">*</span><span 
+class="zplmr7m-">maxNR</span><span 
+class="zplmr7t-">) </span><span 
+class="zplmr7y-">-</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">m</span><span 
+class="zplmr7y-">*</span><span 
+class="zplmr7m-">avgNR</span><span 
+class="zplmr7t-">) = </span><span 
+class="zplmr7m-">m</span><span 
+class="zplmr7y-">*</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">maxNR</span><span 
+class="zplmr7y-">-</span><span 
+class="zplmr7m-">avgNR</span><span 
+class="zplmr7t-">)] </span>for both <span class="obeylines-h"><code class="verb">AS</code></span> and <span class="obeylines-h"><code class="verb">JA</code></span> arrays,
+where <span 
+class="zplmr7m-">m </span>is equal to the number of rows of the matrix, <span 
+class="zplmr7m-">maxNR </span>is the maximum
+number of nonzero elements in every row and <span 
+class="zplmr7m-">avgNR </span>is the average number of
+nonzeros. Therefore a single densely populated row can seriously affect the total size
+of the allocation.
+<!--l. 317--><p class="indent" >   To limit this effect, in the HLL format we break the original matrix into equally
+sized groups of rows (called <span 
+class="pplri7t-">hacks</span>), and then store these groups as independent
+matrices in ELLPACK format. The groups can be arranged selecting rows in an
+arbitrarily manner; indeed, if the rows are sorted by decreasing number of nonzeros
+we obtain essentially the JAgged Diagonals format. If the rows are not in the original
+order, then an additional vector <span 
+class="pplri7t-">rIdx </span>is required, storing the actual row index for each
+row in the data structure.
+<!--l. 327--><p class="indent" >   The multiple ELLPACK-like buffers are stacked together inside a single, one
+dimensional array; an additional vector <span 
+class="pplri7t-">hackOffsets </span>is provided to keep track of the
+individual submatrices. All hacks have the same number of rows <span 
+class="pplri7t-">hackSize</span>; hence, the
+<span 
+class="pplri7t-">hackOffsets </span>vector is an array of <span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">m</span><span 
+class="zplmr7t-">/</span><span 
+class="zplmr7m-">hackSize</span><span 
+class="zplmr7t-">) + </span>1 elements, each one pointing to the
+first index of a submatrix inside the stacked <span 
+class="pplri7t-">cM</span>/<span 
+class="pplri7t-">rP </span>buffers, plus an additional
+element pointing past the end of the last block, where the next one would begin. We
+thus have the property that the elements of the <span 
+class="zplmr7m-">k</span>-th <span 
+class="pplri7t-">hack </span>are stored between
+<span class="obeylines-h"><code class="verb">hackOffsets[k]</code></span> and <span class="obeylines-h"><code class="verb">hackOffsets[k+1]</code></span>, similarly to what happens in the CSR
+format.
+<!--l. 342--><p class="indent" >   <hr class="figure"><div class="figure" 
+>
+                                                                  
+
+                                                                  
+<a 
+ id="x117-154001r7"></a>
+                                                                  
+
+                                                                  
+<!--l. 346--><p class="noindent" ><img 
+src="hll.png" alt="PIC"  
+width="248" height="248" >
+<br /> <div class="caption" 
+><span class="id">Figure&#x00A0;7: </span><span  
+class="content">Hacked ELLPACK compression of matrix in Figure&#x00A0;<a 
+href="userhtmlsu96.html#x116-151002r5">5<!--tex4ht:ref: fig:dense --></a></span></div><!--tex4ht:label?: x117-154001r7 -->
+                                                                  
+
+                                                                  
+<!--l. 352--><p class="indent" >   </div><hr class="endfigure">
+<!--l. 354--><p class="indent" >   With this data structure a very long row only affects one hack, and therefore the
+additional memory is limited to the hack in which the row appears.
+<!--l. 358--><p class="indent" >   The relevant data type is <span class="obeylines-h"><code class="verb">psb_T_hll_sparse_mat</code></span>:
+<div class="center" 
+>
+<!--l. 374--><p class="noindent" >
+<div class="minipage"><pre class="verbatim" id="verbatim-107">
+&#x00A0;&#x00A0;type,&#x00A0;extends(psb_d_base_sparse_mat)&#x00A0;::&#x00A0;psb_d_hll_sparse_mat
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!&#x00A0;HLL&#x00A0;format.&#x00A0;(Hacked&#x00A0;ELL)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_)&#x00A0;::&#x00A0;hksz
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_),&#x00A0;allocatable&#x00A0;::&#x00A0;irn(:),&#x00A0;ja(:),&#x00A0;idiag(:),&#x00A0;hkoffs(:)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;real(psb_dpk_),&#x00A0;allocatable&#x00A0;::&#x00A0;val(:)
+
+&#x00A0;&#x00A0;contains
+&#x00A0;&#x00A0;&#x00A0;....
+&#x00A0;&#x00A0;end&#x00A0;type
+</pre>
+<!--l. 388--><p class="nopar" >                                                           </div></div>
+   
+   <h5 class="likesubsubsectionHead"><a 
+ id="x117-155000"></a>Diagonal storage</h5>
+<!--l. 396--><p class="noindent" >The DIAgonal (DIA) format (shown in Figure&#x00A0;<a 
+href="#x117-155001r8">8<!--tex4ht:ref: fig:dia --></a>) has a 2-dimensional array <span class="obeylines-h"><code class="verb">AS</code></span>
+containing in each column the coefficients along a diagonal of the matrix, and an
+integer array <span class="obeylines-h"><code class="verb">OFFSET</code></span> that determines where each diagonal starts. The diagonals in <span class="obeylines-h"><code class="verb">AS</code></span>
+are padded with zeros as necessary.
+<!--l. 402--><p class="indent" >   The code to compute the matrix-vector product <span 
+class="zplmr7m-">y </span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">Ax </span>is shown in Alg.&#x00A0;<a 
+href="#x117-155003r2">2<!--tex4ht:ref: alg:dia --></a>; it
+costs one memory read per outer iteration, plus three memory reads, one memory
+write and two floating-point operations per inner iteration. The accesses to
+<span class="obeylines-h"><code class="verb">AS</code></span> and <span class="obeylines-h"><code class="verb">x</code></span> are in strict sequential order, therefore no indirect addressing is
+required.
+<!--l. 409--><p class="indent" >   <hr class="figure"><div class="figure" 
+>
+                                                                  
+
+                                                                  
+<a 
+ id="x117-155001r8"></a>
+                                                                  
+
+                                                                  
+<!--l. 413--><p class="noindent" ><img 
+src="dia.png" alt="PIC"  
+width="248" height="248" >
+<br /> <div class="caption" 
+><span class="id">Figure&#x00A0;8: </span><span  
+class="content">DIA compression of matrix in Figure&#x00A0;<a 
+href="userhtmlsu96.html#x116-151002r5">5<!--tex4ht:ref: fig:dense --></a></span></div><!--tex4ht:label?: x117-155001r8 -->
+                                                                  
+
+                                                                  
+<!--l. 419--><p class="indent" >   </div><hr class="endfigure">
+<a 
+ id="x117-155002r2"></a>
+                                                                  
+
+                                                                  
+<!--l. 423--><p class="indent" >   <hr class="float"><div class="float" 
+>
+                                                                  
+
+                                                                  
+   <div class="center" 
+>
+   <!--l. 437--><p class="noindent" >
+   <div class="minipage"><pre class="verbatim" id="verbatim-108">
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;do&#x00A0;j=1,ndiag
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;if&#x00A0;(offset(j)&#x00A0;&#x003E;&#x00A0;0)&#x00A0;then
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;ir1&#x00A0;=&#x00A0;1;&#x00A0;ir2&#x00A0;=&#x00A0;m&#x00A0;-&#x00A0;offset(j);
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;else
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;ir1&#x00A0;=&#x00A0;1&#x00A0;-&#x00A0;offset(j);&#x00A0;ir2&#x00A0;=&#x00A0;m;
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;end&#x00A0;if
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;do&#x00A0;i=ir1,ir2
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;y(i)&#x00A0;=&#x00A0;y(i)&#x00A0;+&#x00A0;alpha*as(i,j)*x(i+offset(j))
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;end&#x00A0;do
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;end&#x00A0;do
+</pre>
+<!--l. 450--><p class="nopar" >                                                           </div></div>
+   <a 
+ id="x117-155003r2"></a>
+   <a 
+ id="x117-155004"></a>
+         <span 
+class="pplb7t-">Algorithm</span><span 
+class="pplb7t-">&#x00A0;2:</span>&#x00A0; Matrix-Vector product in DIA format
+                                                                  
+
+                                                                  
+   </div><hr class="endfloat" />
+<!--l. 458--><p class="indent" >   The relevant data type is <span class="obeylines-h"><code class="verb">psb_T_dia_sparse_mat</code></span>:
+<div class="center" 
+>
+<!--l. 473--><p class="noindent" >
+<div class="minipage"><pre class="verbatim" id="verbatim-109">
+&#x00A0;&#x00A0;type,&#x00A0;extends(psb_d_base_sparse_mat)&#x00A0;::&#x00A0;psb_d_dia_sparse_mat
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!&#x00A0;DIA&#x00A0;format,&#x00A0;extended.
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_),&#x00A0;allocatable&#x00A0;::&#x00A0;offset(:)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_)&#x00A0;::&#x00A0;nzeros
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;real(psb_dpk_),&#x00A0;allocatable&#x00A0;::&#x00A0;data(:,:)
+
+&#x00A0;&#x00A0;end&#x00A0;type
+</pre>
+<!--l. 486--><p class="nopar" >                                                           </div></div>
+   
+   <h5 class="likesubsubsectionHead"><a 
+ id="x117-156000"></a>Hacked DIA</h5>
+<!--l. 495--><p class="noindent" >Storage by DIAgonals is an attractive option for matrices whose coefficients are
+located on a small set of diagonals, since they do away with storing explicitly the
+indices and therefore reduce significantly memory traffic. However, having a few
+coefficients outside of the main set of diagonals may significantly increase the
+amount of needed padding; moreover, while the DIA code is easily vectorized,
+it does not necessarily make optimal use of the memory hierarchy. While
+processing each diagonal we are updating entries in the output vector <span class="obeylines-h"><code class="verb">y</code></span>,
+which is then accessed multiple times; if the vector <span class="obeylines-h"><code class="verb">y</code></span> is too large to remain
+in the cache memory, the associated cache miss penalty is paid multiple
+times.
+<!--l. 507--><p class="indent" >   The <span 
+class="pplri7t-">hacked DIA </span>(<span 
+class="pplb7t-">HDIA</span>) format was designed to contain the amount of padding,
+by breaking the original matrix into equally sized groups of rows (<span 
+class="pplri7t-">hacks</span>), and then
+storing these groups as independent matrices in DIA format. This approach is
+similar to that of HLL, and requires using an offset vector for each submatrix. Again,
+similarly to HLL, the various submatrices are stacked inside a linear array to
+improve memory management. The fact that the matrix is accessed in slices
+helps in reducing cache misses, especially regarding accesses to the vector
+<span class="obeylines-h"><code class="verb">y</code></span>.
+<!--l. 519--><p class="indent" >   An additional vector <span 
+class="pplri7t-">hackOffsets </span>is provided to complete the matrix format; given
+that <span 
+class="pplri7t-">hackSize </span>is the number of rows of each hack, the <span 
+class="pplri7t-">hackOffsets </span>vector is made by an
+array of <span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">m</span><span 
+class="zplmr7t-">/</span><span 
+class="zplmr7m-">hackSize</span><span 
+class="zplmr7t-">) + </span>1 elements, pointing to the first diagonal offset of a
+submatrix inside the stacked <span 
+class="pplri7t-">offsets </span>buffers, plus an additional element equal to the
+number of nonzero diagonals in the whole matrix. We thus have the property
+that the number of diagonals of the <span 
+class="zplmr7m-">k</span>-th <span 
+class="pplri7t-">hack </span>is given by <span 
+class="pplri7t-">hackOffsets[k+1] -</span>
+<span 
+class="pplri7t-">hackOffsets[k]</span>.
+<!--l. 529--><p class="indent" >   <hr class="figure"><div class="figure" 
+>
+                                                                  
+
+                                                                  
+<a 
+ id="x117-156001r9"></a>
+                                                                  
+
+                                                                  
+<!--l. 533--><p class="noindent" ><img 
+src="hdia.png" alt="PIC"  
+width="248" height="248" >
+<br /> <div class="caption" 
+><span class="id">Figure&#x00A0;9: </span><span  
+class="content">Hacked DIA compression of matrix in Figure&#x00A0;<a 
+href="userhtmlsu96.html#x116-151002r5">5<!--tex4ht:ref: fig:dense --></a></span></div><!--tex4ht:label?: x117-156001r9 -->
+                                                                  
+
+                                                                  
+<!--l. 539--><p class="indent" >   </div><hr class="endfigure">
+<!--l. 541--><p class="indent" >   The relevant data type is <span class="obeylines-h"><code class="verb">psb_T_hdia_sparse_mat</code></span>:
+<div class="center" 
+>
+<!--l. 568--><p class="noindent" >
+<div class="minipage"><pre class="verbatim" id="verbatim-110">
+&#x00A0;&#x00A0;type&#x00A0;pm
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;real(psb_dpk_),&#x00A0;allocatable&#x00A0;&#x00A0;::&#x00A0;data(:,:)
+&#x00A0;&#x00A0;end&#x00A0;type&#x00A0;pm
+
+&#x00A0;&#x00A0;type&#x00A0;po
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_),&#x00A0;allocatable&#x00A0;&#x00A0;::&#x00A0;off(:)
+&#x00A0;&#x00A0;end&#x00A0;type&#x00A0;po
+
+&#x00A0;&#x00A0;type,&#x00A0;extends(psb_d_base_sparse_mat)&#x00A0;::&#x00A0;psb_d_hdia_sparse_mat
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!&#x00A0;HDIA&#x00A0;format,&#x00A0;extended.
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;!
+
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;type(pm),&#x00A0;allocatable&#x00A0;::&#x00A0;hdia(:)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;type(po),&#x00A0;allocatable&#x00A0;::&#x00A0;offset(:)
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_)&#x00A0;::&#x00A0;nblocks,&#x00A0;nzeros
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_ipk_)&#x00A0;::&#x00A0;hack&#x00A0;=&#x00A0;64
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;integer(psb_long_int_k_)&#x00A0;::&#x00A0;dim=0
+
+&#x00A0;&#x00A0;contains
+&#x00A0;&#x00A0;&#x00A0;....
+&#x00A0;&#x00A0;end&#x00A0;type
+</pre>
+<!--l. 593--><p class="nopar" >                                                           </div></div>
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+   <!--l. 2--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlli6.html" >next</a>] [<a 
+href="userhtmlsu96.html" >prev</a>] [<a 
+href="userhtmlsu96.html#tailuserhtmlsu96.html" >prev-tail</a>] [<a 
+href="userhtmlsu97.html" >front</a>] [<a 
+href="userhtmlse13.html#userhtmlli5.html" >up</a>] </p></div>
+<!--l. 2--><p class="indent" >   <a 
+ id="tailuserhtmlsu97.html"></a>   
+</body></html> 

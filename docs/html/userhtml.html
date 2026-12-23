@@ -22,49 +22,308 @@ class="newline" /><span
 class="pplb7t-">Alfredo Buttari </span><br 
 class="newline" /><span 
 class="pplb7t-">Fabio Durastante  </span><br 
-class="newline" />Software version: 3.9.0<br 
-class="newline" />December 23rd, 2025
+class="newline" />Software version: 3.9.1<br 
+class="newline" />December 23rd, 2026
                                                                   
 
                                                                   
                                                                   
 
                                                                   
+   
    <div class="tableofcontents">
-   &#x00A0;<span class="likesectionToc" ><a 
+   <span class="likesectionToc" ><a 
 href="userhtmlli1.html#x2-1000" id="QQ2-2-1">Contents</a></span>
-<br />   &#x00A0;<span class="likesectionToc" ><a 
+<br />   <span class="likesectionToc" ><a 
 href="userhtmlli2.html#x3-2000" id="QQ2-3-2">Preface</a></span>
-<br />   &#x00A0;<span class="sectionToc" ><a 
+<br />   <span class="sectionToc" ><a 
 href="userhtmlli2.html#Q1-3-3">Preface</a></span>
-<br />   &#x00A0;<span class="sectionToc" >1 <a 
+<br />   <span class="sectionToc" >1 <a 
 href="userhtmlse1.html#x4-30001" id="QQ2-4-4">Introduction</a></span>
-<br />   &#x00A0;<span class="sectionToc" >2 <a 
+<br />   <span class="sectionToc" >2 <a 
 href="userhtmlse2.html#x5-40002" id="QQ2-5-5">General overview</a></span>
-<br />   &#x00A0;<span class="sectionToc" >3 <a 
-href="userhtmlse3.html#x9-100003" id="QQ2-9-13">Data Structures and Classes</a></span>
-<br />   &#x00A0;<span class="sectionToc" >4 <a 
-href="userhtmlse4.html#x10-560004" id="QQ2-10-63">Computational routines</a></span>
-<br />   &#x00A0;<span class="sectionToc" >5 <a 
-href="userhtmlse5.html#x11-730005" id="QQ2-11-96">Communication routines</a></span>
-<br />   &#x00A0;<span class="sectionToc" >6 <a 
-href="userhtmlse6.html#x12-780006" id="QQ2-12-107">Data management routines</a></span>
-<br />   &#x00A0;<span class="sectionToc" >7 <a 
-href="userhtmlse7.html#x13-1060007" id="QQ2-13-135">Parallel environment routines</a></span>
-<br />   &#x00A0;<span class="sectionToc" >8 <a 
-href="userhtmlse8.html#x14-1240008" id="QQ2-14-153">Error handling</a></span>
-<br />   &#x00A0;<span class="sectionToc" >9 <a 
-href="userhtmlse9.html#x15-1290009" id="QQ2-15-160">Utilities</a></span>
-<br />   &#x00A0;<span class="sectionToc" >10 <a 
-href="userhtmlse10.html#x16-13600010" id="QQ2-16-167">Preconditioner routines</a></span>
-<br />   &#x00A0;<span class="sectionToc" >11 <a 
-href="userhtmlse11.html#x18-14600011" id="QQ2-18-178">Iterative Methods</a></span>
-<br />   &#x00A0;<span class="sectionToc" >12 <a 
-href="userhtmlse12.html#x20-14900012" id="QQ2-20-181">Extensions</a></span>
-<br />   &#x00A0;<span class="sectionToc" >13 <a 
-href="userhtmlse13.html#x21-15800013" id="QQ2-21-196">CUDA Environment Routines</a></span>
-<br />   &#x00A0;<span class="likesectionToc" ><a 
-href="userhtmlli3.html#x22-173000" id="QQ2-22-225">References</a></span>
+<br />   <span class="subsectionToc" >2.1 <a 
+href="userhtmlsu1.html#x7-50002.1" id="QQ2-7-7">Basic Nomenclature</a></span>
+<br />   <span class="subsectionToc" >2.2 <a 
+href="userhtmlsu2.html#x9-60002.2" id="QQ2-9-9">Library contents</a></span>
+<br />   <span class="subsectionToc" >2.3 <a 
+href="userhtmlsu3.html#x10-70002.3" id="QQ2-10-10">Application structure</a></span>
+<br />   <span class="subsectionToc" >2.4 <a 
+href="userhtmlsu4.html#x12-90002.4" id="QQ2-12-12">Programming model</a></span>
+<br />   <span class="sectionToc" >3 <a 
+href="userhtmlse3.html#x13-100003" id="QQ2-13-13">Data Structures and Classes</a></span>
+<br />   <span class="subsectionToc" >3.1 <a 
+href="userhtmlsu5.html#x14-110003.1" id="QQ2-14-14">Descriptor data structure</a></span>
+<br />   <span class="subsectionToc" >3.2 <a 
+href="userhtmlsu6.html#x15-270003.2" id="QQ2-15-31">Sparse Matrix class</a></span>
+<br />   <span class="subsectionToc" >3.3 <a 
+href="userhtmlsu7.html#x16-470003.3" id="QQ2-16-52">Dense Vector Data Structure</a></span>
+<br />   <span class="subsectionToc" >3.4 <a 
+href="userhtmlsu8.html#x17-540003.4" id="QQ2-17-60">Preconditioner data structure</a></span>
+<br />   <span class="subsectionToc" >3.5 <a 
+href="userhtmlsu9.html#x18-550003.5" id="QQ2-18-62">Heap data structure</a></span>
+<br />   <span class="sectionToc" >4 <a 
+href="userhtmlse4.html#x19-560004" id="QQ2-19-63">Computational routines</a></span>
+<br />   <span class="subsectionToc" >4.1 <a 
+href="userhtmlsu10.html#x20-570004.1" id="QQ2-20-64">psb_geaxpby &#8212; General Dense Matrix Sum</a></span>
+<br />   <span class="subsectionToc" >4.2 <a 
+href="userhtmlsu11.html#x21-580004.2" id="QQ2-21-66">psb_gedot &#8212; Dot Product</a></span>
+<br />   <span class="subsectionToc" >4.3 <a 
+href="userhtmlsu12.html#x22-590004.3" id="QQ2-22-68">psb_gedots &#8212; Generalized Dot Product</a></span>
+<br />   <span class="subsectionToc" >4.4 <a 
+href="userhtmlsu13.html#x23-600004.4" id="QQ2-23-70">psb_normi &#8212; Infinity-Norm of Vector</a></span>
+<br />   <span class="subsectionToc" >4.5 <a 
+href="userhtmlsu14.html#x24-610004.5" id="QQ2-24-72">psb_geamaxs &#8212; Generalized Infinity Norm</a></span>
+<br />   <span class="subsectionToc" >4.6 <a 
+href="userhtmlsu15.html#x25-620004.6" id="QQ2-25-74">psb_norm1 &#8212; 1-Norm of Vector</a></span>
+<br />   <span class="subsectionToc" >4.7 <a 
+href="userhtmlsu16.html#x26-630004.7" id="QQ2-26-76">psb_geasums &#8212; Generalized 1-Norm of Vector</a></span>
+<br />   <span class="subsectionToc" >4.8 <a 
+href="userhtmlsu17.html#x27-640004.8" id="QQ2-27-78">psb_norm2 &#8212; 2-Norm of Vector</a></span>
+<br />   <span class="subsectionToc" >4.9 <a 
+href="userhtmlsu18.html#x28-650004.9" id="QQ2-28-80">psb_genrm2s &#8212; Generalized 2-Norm of Vector</a></span>
+<br />   <span class="subsectionToc" >4.10 <a 
+href="userhtmlsu19.html#x29-660004.10" id="QQ2-29-82">psb_norm1 &#8212; 1-Norm of Sparse Matrix</a></span>
+<br />   <span class="subsectionToc" >4.11 <a 
+href="userhtmlsu20.html#x30-670004.11" id="QQ2-30-84">psb_normi &#8212; Infinity Norm of Sparse Matrix</a></span>
+<br />   <span class="subsectionToc" >4.12 <a 
+href="userhtmlsu21.html#x31-680004.12" id="QQ2-31-86">psb_spmm &#8212; Sparse Matrix by Dense Matrix Product</a></span>
+<br />   <span class="subsectionToc" >4.13 <a 
+href="userhtmlsu22.html#x32-690004.13" id="QQ2-32-88">psb_spsm &#8212; Triangular System Solve</a></span>
+<br />   <span class="subsectionToc" >4.14 <a 
+href="userhtmlsu23.html#x33-700004.14" id="QQ2-33-90">psb_gemlt &#8212; Entrywise Product</a></span>
+<br />   <span class="subsectionToc" >4.15 <a 
+href="userhtmlsu24.html#x34-710004.15" id="QQ2-34-92">psb_gediv &#8212; Entrywise Division</a></span>
+<br />   <span class="subsectionToc" >4.16 <a 
+href="userhtmlsu25.html#x35-720004.16" id="QQ2-35-94">psb_geinv &#8212; Entrywise Inversion</a></span>
+<br />   <span class="sectionToc" >5 <a 
+href="userhtmlse5.html#x36-730005" id="QQ2-36-96">Communication routines</a></span>
+<br />   <span class="subsectionToc" >5.1 <a 
+href="userhtmlsu26.html#x37-740005.1" id="QQ2-37-97">psb_halo &#8212; Halo Data Communication</a></span>
+<br />   <span class="subsectionToc" >5.2 <a 
+href="userhtmlsu27.html#x38-750005.2" id="QQ2-38-100">psb_ovrl &#8212; Overlap Update</a></span>
+<br />   <span class="subsectionToc" >5.3 <a 
+href="userhtmlsu28.html#x39-760005.3" id="QQ2-39-103">psb_gather &#8212; Gather Global Dense Matrix</a></span>
+<br />   <span class="subsectionToc" >5.4 <a 
+href="userhtmlsu29.html#x40-770005.4" id="QQ2-40-105">psb_scatter &#8212; Scatter Global Dense Matrix</a></span>
+<br />   <span class="sectionToc" >6 <a 
+href="userhtmlse6.html#x41-780006" id="QQ2-41-107">Data management routines</a></span>
+<br />   <span class="subsectionToc" >6.1 <a 
+href="userhtmlsu30.html#x42-790006.1" id="QQ2-42-108">psb_cdall &#8212; Allocates a communication descriptor</a></span>
+<br />   <span class="subsectionToc" >6.2 <a 
+href="userhtmlsu31.html#x43-800006.2" id="QQ2-43-109">psb_cdins &#8212; Communication descriptor insert routine</a></span>
+<br />   <span class="subsectionToc" >6.3 <a 
+href="userhtmlsu32.html#x44-810006.3" id="QQ2-44-110">psb_cdasb &#8212; Communication descriptor assembly routine</a></span>
+<br />   <span class="subsectionToc" >6.4 <a 
+href="userhtmlsu33.html#x45-820006.4" id="QQ2-45-111">psb_cdcpy &#8212; Copies a communication descriptor</a></span>
+<br />   <span class="subsectionToc" >6.5 <a 
+href="userhtmlsu34.html#x46-830006.5" id="QQ2-46-112">psb_cdfree &#8212; Frees a communication descriptor</a></span>
+<br />   <span class="subsectionToc" >6.6 <a 
+href="userhtmlsu35.html#x47-840006.6" id="QQ2-47-113">psb_cdbldext &#8212; Build an extended communication descriptor</a></span>
+<br />   <span class="subsectionToc" >6.7 <a 
+href="userhtmlsu36.html#x48-850006.7" id="QQ2-48-114">psb_spall &#8212; Allocates a sparse matrix</a></span>
+                                                                  
+
+                                                                  
+<br />   <span class="subsectionToc" >6.8 <a 
+href="userhtmlsu37.html#x49-860006.8" id="QQ2-49-115">psb_spins &#8212; Insert a set of coefficients into a sparse matrix</a></span>
+<br />   <span class="subsectionToc" >6.9 <a 
+href="userhtmlsu38.html#x50-870006.9" id="QQ2-50-116">psb_spasb &#8212; Sparse matrix assembly routine</a></span>
+<br />   <span class="subsectionToc" >6.10 <a 
+href="userhtmlsu39.html#x51-880006.10" id="QQ2-51-117">psb_spfree &#8212; Frees a sparse matrix</a></span>
+<br />   <span class="subsectionToc" >6.11 <a 
+href="userhtmlsu40.html#x52-890006.11" id="QQ2-52-118">psb_sprn &#8212; Reinit sparse matrix structure for psblas routines.</a></span>
+<br />   <span class="subsectionToc" >6.12 <a 
+href="userhtmlsu41.html#x53-900006.12" id="QQ2-53-119">psb_geall &#8212; Allocates a dense matrix</a></span>
+<br />   <span class="subsectionToc" >6.13 <a 
+href="userhtmlsu42.html#x54-910006.13" id="QQ2-54-120">psb_geins &#8212; Dense matrix insertion routine</a></span>
+<br />   <span class="subsectionToc" >6.14 <a 
+href="userhtmlsu43.html#x55-920006.14" id="QQ2-55-121">psb_geasb &#8212; Assembly a dense matrix</a></span>
+<br />   <span class="subsectionToc" >6.15 <a 
+href="userhtmlsu44.html#x56-930006.15" id="QQ2-56-122">psb_gefree &#8212; Frees a dense matrix</a></span>
+<br />   <span class="subsectionToc" >6.16 <a 
+href="userhtmlsu45.html#x57-940006.16" id="QQ2-57-123">psb_gelp &#8212; Applies a left permutation to a dense matrix</a></span>
+<br />   <span class="subsectionToc" >6.17 <a 
+href="userhtmlsu46.html#x58-950006.17" id="QQ2-58-124">psb_glob_to_loc &#8212; Global to local indices conversion</a></span>
+<br />   <span class="subsectionToc" >6.18 <a 
+href="userhtmlsu47.html#x59-960006.18" id="QQ2-59-125">psb_loc_to_glob &#8212; Local to global indices conversion</a></span>
+<br />   <span class="subsectionToc" >6.19 <a 
+href="userhtmlsu48.html#x60-970006.19" id="QQ2-60-126">psb_is_owned &#8212; </a></span>
+<br />   <span class="subsectionToc" >6.20 <a 
+href="userhtmlsu49.html#x61-980006.20" id="QQ2-61-127">psb_owned_index &#8212; </a></span>
+<br />   <span class="subsectionToc" >6.21 <a 
+href="userhtmlsu50.html#x62-990006.21" id="QQ2-62-128">psb_is_local &#8212; </a></span>
+<br />   <span class="subsectionToc" >6.22 <a 
+href="userhtmlsu51.html#x63-1000006.22" id="QQ2-63-129">psb_local_index &#8212; </a></span>
+<br />   <span class="subsectionToc" >6.23 <a 
+href="userhtmlsu52.html#x64-1010006.23" id="QQ2-64-130">psb_get_boundary &#8212; Extract list of boundary elements</a></span>
+<br />   <span class="subsectionToc" >6.24 <a 
+href="userhtmlsu53.html#x65-1020006.24" id="QQ2-65-131">psb_get_overlap &#8212; Extract list of overlap elements</a></span>
+<br />   <span class="subsectionToc" >6.25 <a 
+href="userhtmlsu54.html#x66-1030006.25" id="QQ2-66-132">psb_sp_getrow &#8212; Extract row(s) from a sparse matrix</a></span>
+<br />   <span class="subsectionToc" >6.26 <a 
+href="userhtmlsu55.html#x67-1040006.26" id="QQ2-67-133">psb_sizeof &#8212; Memory occupation</a></span>
+<br />   <span class="subsectionToc" >6.27 <a 
+href="userhtmlsu56.html#x68-1050006.27" id="QQ2-68-134">Sorting utilities &#8212; </a></span>
+<br />   <span class="sectionToc" >7 <a 
+href="userhtmlse7.html#x69-1060007" id="QQ2-69-135">Parallel environment routines</a></span>
+<br />   <span class="subsectionToc" >7.1 <a 
+href="userhtmlsu57.html#x70-1070007.1" id="QQ2-70-136">psb_init &#8212; Initializes PSBLAS parallel environment</a></span>
+<br />   <span class="subsectionToc" >7.2 <a 
+href="userhtmlsu58.html#x71-1080007.2" id="QQ2-71-137">psb_info &#8212; Return information about PSBLAS parallel environment</a></span>
+<br />   <span class="subsectionToc" >7.3 <a 
+href="userhtmlsu59.html#x72-1090007.3" id="QQ2-72-138">psb_exit &#8212; Exit from PSBLAS parallel environment</a></span>
+<br />   <span class="subsectionToc" >7.4 <a 
+href="userhtmlsu60.html#x73-1100007.4" id="QQ2-73-139">psb_get_mpi_comm &#8212; Get the MPI communicator</a></span>
+<br />   <span class="subsectionToc" >7.5 <a 
+href="userhtmlsu61.html#x74-1110007.5" id="QQ2-74-140">psb_get_mpi_rank &#8212; Get the MPI rank</a></span>
+<br />   <span class="subsectionToc" >7.6 <a 
+href="userhtmlsu62.html#x75-1120007.6" id="QQ2-75-141">psb_wtime &#8212; Wall clock timing</a></span>
+<br />   <span class="subsectionToc" >7.7 <a 
+href="userhtmlsu63.html#x76-1130007.7" id="QQ2-76-142">psb_barrier &#8212; Sinchronization point parallel environment</a></span>
+<br />   <span class="subsectionToc" >7.8 <a 
+href="userhtmlsu64.html#x77-1140007.8" id="QQ2-77-143">psb_abort &#8212; Abort a computation</a></span>
+<br />   <span class="subsectionToc" >7.9 <a 
+href="userhtmlsu65.html#x78-1150007.9" id="QQ2-78-144">psb_bcast &#8212; Broadcast data</a></span>
+<br />   <span class="subsectionToc" >7.10 <a 
+href="userhtmlsu66.html#x79-1160007.10" id="QQ2-79-145">psb_sum &#8212; Global sum</a></span>
+<br />   <span class="subsectionToc" >7.11 <a 
+href="userhtmlsu67.html#x80-1170007.11" id="QQ2-80-146">psb_max &#8212; Global maximum</a></span>
+<br />   <span class="subsectionToc" >7.12 <a 
+href="userhtmlsu68.html#x81-1180007.12" id="QQ2-81-147">psb_min &#8212; Global minimum</a></span>
+<br />   <span class="subsectionToc" >7.13 <a 
+href="userhtmlsu69.html#x82-1190007.13" id="QQ2-82-148">psb_amx &#8212; Global maximum absolute value</a></span>
+<br />   <span class="subsectionToc" >7.14 <a 
+href="userhtmlsu70.html#x83-1200007.14" id="QQ2-83-149">psb_amn &#8212; Global minimum absolute value</a></span>
+<br />   <span class="subsectionToc" >7.15 <a 
+href="userhtmlsu71.html#x84-1210007.15" id="QQ2-84-150">psb_nrm2 &#8212; Global 2-norm reduction</a></span>
+<br />   <span class="subsectionToc" >7.16 <a 
+href="userhtmlsu72.html#x85-1220007.16" id="QQ2-85-151">psb_snd &#8212; Send data</a></span>
+<br />   <span class="subsectionToc" >7.17 <a 
+href="userhtmlsu73.html#x86-1230007.17" id="QQ2-86-152">psb_rcv &#8212; Receive data</a></span>
+<br />   <span class="sectionToc" >8 <a 
+href="userhtmlse8.html#x87-1240008" id="QQ2-87-153">Error handling</a></span>
+<br />   <span class="subsectionToc" >8.1 <a 
+href="userhtmlsu74.html#x88-1250008.1" id="QQ2-88-156">psb_errpush &#8212; Pushes an error code onto the error stack</a></span>
+<br />   <span class="subsectionToc" >8.2 <a 
+href="userhtmlsu75.html#x89-1260008.2" id="QQ2-89-157">psb_error &#8212; Prints the error stack content and aborts execution</a></span>
+<br />   <span class="subsectionToc" >8.3 <a 
+href="userhtmlsu76.html#x90-1270008.3" id="QQ2-90-158">psb_set_errverbosity &#8212; Sets the verbosity of error messages</a></span>
+<br />   <span class="subsectionToc" >8.4 <a 
+href="userhtmlsu77.html#x91-1280008.4" id="QQ2-91-159">psb_set_erraction &#8212; Set the type of action to be taken upon error condition</a></span>
+<br />   <span class="sectionToc" >9 <a 
+href="userhtmlse9.html#x92-1290009" id="QQ2-92-160">Utilities</a></span>
+<br />   <span class="subsectionToc" >9.1 <a 
+href="userhtmlsu78.html#x93-1300009.1" id="QQ2-93-161"> hb_read &#8212; Read a sparse matrix from a file in the Harwell&#8211;Boeing format</a></span>
+<br />   <span class="subsectionToc" >9.2 <a 
+href="userhtmlsu79.html#x94-1310009.2" id="QQ2-94-162">hb_write &#8212; Write a sparse matrix to a file in the Harwell&#8211;Boeing format</a></span>
+<br />   <span class="subsectionToc" >9.3 <a 
+href="userhtmlsu80.html#x95-1320009.3" id="QQ2-95-163">mm_mat_read &#8212; Read a sparse matrix from a file in the MatrixMarket format</a></span>
+<br />   <span class="subsectionToc" >9.4 <a 
+href="userhtmlsu81.html#x96-1330009.4" id="QQ2-96-164">mm_array_read &#8212; Read a dense array from a file in the MatrixMarket format</a></span>
+<br />   <span class="subsectionToc" >9.5 <a 
+href="userhtmlsu82.html#x97-1340009.5" id="QQ2-97-165">mm_mat_write &#8212; Write a sparse matrix to a file in the MatrixMarket format</a></span>
+<br />   <span class="subsectionToc" >9.6 <a 
+href="userhtmlsu83.html#x98-1350009.6" id="QQ2-98-166">mm_array_write &#8212; Write a dense array from a file in the MatrixMarket format</a></span>
+                                                                  
+
+                                                                  
+<br />   <span class="sectionToc" >10 <a 
+href="userhtmlse10.html#x99-13600010" id="QQ2-99-167">Preconditioner routines</a></span>
+<br />   <span class="subsectionToc" >10.1 <a 
+href="userhtmlsu84.html#x100-13700010.1" id="QQ2-100-168">init &#8212; Initialize a preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.2 <a 
+href="userhtmlsu85.html#x102-13800010.2" id="QQ2-102-169">Set &#8212; set preconditioner parameters</a></span>
+<br />   <span class="subsectionToc" >10.3 <a 
+href="userhtmlsu86.html#x103-13900010.3" id="QQ2-103-171">build &#8212; Builds a preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.4 <a 
+href="userhtmlsu87.html#x104-14000010.4" id="QQ2-104-172">apply &#8212; Preconditioner application routine</a></span>
+<br />   <span class="subsectionToc" >10.5 <a 
+href="userhtmlsu88.html#x105-14100010.5" id="QQ2-105-173">descr &#8212; Prints a description of current preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.6 <a 
+href="userhtmlsu89.html#x106-14200010.6" id="QQ2-106-174">clone &#8212; clone current preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.7 <a 
+href="userhtmlsu90.html#x107-14300010.7" id="QQ2-107-175">free &#8212; Free a preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.8 <a 
+href="userhtmlsu91.html#x108-14400010.8" id="QQ2-108-176">allocate_wrk &#8212; preconditioner</a></span>
+<br />   <span class="subsectionToc" >10.9 <a 
+href="userhtmlsu92.html#x109-14500010.9" id="QQ2-109-177">deallocate_wrk &#8212; preconditioner</a></span>
+<br />   <span class="sectionToc" >11 <a 
+href="userhtmlse11.html#x110-14600011" id="QQ2-110-178">Iterative Methods</a></span>
+<br />   <span class="subsectionToc" >11.1 <a 
+href="userhtmlsu93.html#x111-14700011.1" id="QQ2-111-179">psb_krylov &#8212; Krylov Methods Driver Routine</a></span>
+<br />   <span class="subsectionToc" >11.2 <a 
+href="userhtmlsu94.html#x113-14800011.2" id="QQ2-113-180">psb_richardson &#8212; Richardson Iteration Driver Routine</a></span>
+<br />   <span class="sectionToc" >12 <a 
+href="userhtmlse12.html#x114-14900012" id="QQ2-114-181">Extensions</a></span>
+<br />   <span class="subsectionToc" >12.1 <a 
+href="userhtmlsu95.html#x115-15000012.1" id="QQ2-115-182">Using the extensions</a></span>
+<br />   <span class="subsectionToc" >12.2 <a 
+href="userhtmlsu96.html#x116-15100012.2" id="QQ2-116-183">Extensions&#8217; Data Structures</a></span>
+<br />   <span class="subsectionToc" >12.3 <a 
+href="userhtmlsu97.html#x117-15200012.3" id="QQ2-117-186">CPU-class extensions</a></span>
+<br />   <span class="subsectionToc" >12.4 <a 
+href="userhtmlsu98.html#x118-15700012.4" id="QQ2-118-195">CUDA-class extensions</a></span>
+<br />   <span class="sectionToc" >13 <a 
+href="userhtmlse13.html#x119-15800013" id="QQ2-119-196">CUDA Environment Routines</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli3.html#x120-159000" id="QQ2-120-197">psb_cuda_init &#8212; Initializes PSBLAS-CUDA environment</a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli3.html#Q1-120-198">psb_cuda_init</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli4.html#x121-160000" id="QQ2-121-199">psb_cuda_exit &#8212; Exit from PSBLAS-CUDA environment</a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli4.html#Q1-121-200">psb_cuda_exit</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli5.html#x122-161000" id="QQ2-122-201">psb_cuda_DeviceSync &#8212; Synchronize CUDA device</a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli5.html#Q1-122-202">psb_cuda_DeviceSync</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli6.html#x123-162000" id="QQ2-123-203">psb_cuda_getDeviceCount </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli6.html#Q1-123-204">psb_cuda_getDeviceCount</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli7.html#x124-163000" id="QQ2-124-205">psb_cuda_getDevice </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli7.html#Q1-124-206">psb_cuda_getDevice</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli8.html#x125-164000" id="QQ2-125-207">psb_cuda_setDevice </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli8.html#Q1-125-208">psb_cuda_setDevice</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli9.html#x126-165000" id="QQ2-126-209">psb_cuda_DeviceHasUVA </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli9.html#Q1-126-210">psb_cuda_DeviceHasUVA</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli10.html#x127-166000" id="QQ2-127-211">psb_cuda_WarpSize </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli10.html#Q1-127-212">psb_cuda_WarpSize</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli11.html#x128-167000" id="QQ2-128-213">psb_cuda_MultiProcessors </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli11.html#Q1-128-214">psb_cuda_MultiProcessors</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli12.html#x129-168000" id="QQ2-129-215">psb_cuda_MaxThreadsPerMP </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli12.html#Q1-129-216">psb_cuda_MaxThreadsPerMP</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli13.html#x130-169000" id="QQ2-130-217">psb_cuda_MaxRegistersPerBlock </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli13.html#Q1-130-218">psb_cuda_MaxRegisterPerBlock</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli14.html#x131-170000" id="QQ2-131-219">psb_cuda_MemoryClockRate </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli14.html#Q1-131-220">psb_cuda_MemoryClockRate</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli15.html#x132-171000" id="QQ2-132-221">psb_cuda_MemoryBusWidth </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli15.html#Q1-132-222">psb_cuda_MemoryBusWidth</a></span>
+<br />   <span class="likesubsectionToc" ><a 
+href="userhtmlli16.html#x133-172000" id="QQ2-133-223">psb_cuda_MemoryPeakBandwidth </a></span>
+<br />   <span class="subsectionToc" ><a 
+href="userhtmlli16.html#Q1-133-224">psb_cuda_MemoryPeakBandwidth</a></span>
+<br />   <span class="likesectionToc" ><a 
+href="userhtmlli17.html#x134-173000" id="QQ2-134-225">References</a></span>
    </div>
 
 

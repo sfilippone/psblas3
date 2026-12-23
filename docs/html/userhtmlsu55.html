@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_sizeof &#8212; Memory occupation</title> 
+<head><title>psb_izeof &#8212; Memory occupation</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,15 +10,15 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 1741--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 1742--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu58.html" >next</a>] [<a 
 href="userhtmlsu54.html" >prev</a>] [<a 
 href="userhtmlsu54.html#tailuserhtmlsu54.html" >prev-tail</a>] [<a 
 href="userhtmlsu52.html#tailuserhtmlsu55.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu57.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.26   </span> <a 
- id="x66-1030006.26"></a>psb_sizeof &#8212; Memory occupation</h4>
-<!--l. 1744--><p class="noindent" >This function computes the memory occupation of a PSBLAS object.
+   <h4 class="subsectionHead"><span class="titlemark">6.26    </span> <a 
+ id="x67-1040006.26"></a>psb_sizeof &#8212; Memory occupation</h4>
+<!--l. 1745--><p class="noindent" >This function computes the memory occupation of a PSBLAS object.
                                                                   
 
                                                                   
@@ -27,87 +27,103 @@ isz&#x00A0;=&#x00A0;psb_sizeof(a)
 isz&#x00A0;=&#x00A0;psb_sizeof(desc_a)
 isz&#x00A0;=&#x00A0;psb_sizeof(prec)
 </pre>
-<!--l. 1751--><p class="nopar" >
-<!--l. 1753--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 1752--><p class="nopar" >
+<!--l. 1754--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x67-104001x6.26"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1755--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x67-104002x6.26"></a>
 <span 
-class="cmbx-10">a</span> </dt><dd 
-class="description">A sparse matrix <span 
-class="cmmi-10">A</span>. <br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1756--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x67-104003x6.26"></a>
+<span 
+class="pplb7t-">a</span> </dt><dd 
+class="description">
+     <!--l. 1757--><p class="noindent" >A sparse matrix <span 
+class="zplmr7m-">A</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu6.html#spdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_Tspmat</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x67-104004x6.26"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">Communication descriptor.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1763--><p class="noindent" >Communication descriptor.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x67-104005x6.26"></a>
 <span 
-class="cmbx-10">prec</span> </dt><dd 
-class="description">Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 1768--><p class="noindent" >Scope: <span 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a preconditioner data structure <a 
 href="userhtmlsu8.html#precdata"><span 
 class="cmtt-10">psb</span><span 
-class="cmtt-10">_prec</span><span 
+class="cmtt-10">_Tprec</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x67-104006x6.26"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1773--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x67-104007x6.26"></a>
 <span 
-class="cmbx-10">Function value</span> </dt><dd 
-class="description">The memory occupation of the object specified in the calling
-     sequence, in bytes.<br 
+class="pplb7t-">Function value</span> </dt><dd 
+class="description">
+     <!--l. 1774--><p class="noindent" >The memory occupation of the object specified in the calling sequence, in
+     bytes.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Returned as: an <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">integer(psb_long_int_k_)</span></span></span> number.</dd></dl>
+class="pplb7t-">local </span><br 
+class="newline" />Returned as: an <span class="obeylines-h"><code class="verb">integer(psb_lpk_)</code></span> number.</dd></dl>
                                                                   
 
                                                                   
                                                                   
 
                                                                   
-   <!--l. 1780--><div class="crosslinks"><p class="noindent">[<a 
+                                                                  
+
+                                                                  
+   <!--l. 1781--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu58.html" >next</a>] [<a 
 href="userhtmlsu54.html" >prev</a>] [<a 
 href="userhtmlsu54.html#tailuserhtmlsu54.html" >prev-tail</a>] [<a 
 href="userhtmlsu55.html" >front</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu57.html" >up</a>] </p></div>
-<!--l. 1780--><p class="indent" >   <a 
+<!--l. 1781--><p class="indent" >   <a 
  id="tailuserhtmlsu55.html"></a>  
 </body></html> 

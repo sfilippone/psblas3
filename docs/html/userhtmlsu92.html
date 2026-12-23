@@ -1,0 +1,112 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
+  "http://www.w3.org/TR/html4/loose.dtd">  
+<html > 
+<head><title>deallocate_rk &#8212; preconditioner</title> 
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
+<meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<!-- html,3 --> 
+<meta name="src" content="userhtml.tex"> 
+<link rel="stylesheet" type="text/css" href="userhtml.css"> 
+</head><body 
+>
+   <!--l. 479--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu91.html" >prev</a>] [<a 
+href="userhtmlsu91.html#tailuserhtmlsu91.html" >prev-tail</a>] [<a 
+href="userhtmlsu88.html#tailuserhtmlsu92.html">tail</a>] [<a 
+href="userhtmlsu86.html#userhtmlse12.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">10.9    </span> <a 
+ id="x109-14500010.9"></a>deallocate_wrk &#8212; preconditioner</h4>
+                                                                  
+
+                                                                  
+   <pre class="verbatim" id="verbatim-104">
+call&#x00A0;prec%allocate_wrk(info)
+call&#x00A0;prec%free_wrk(info)
+</pre>
+<!--l. 484--><p class="nopar" >
+<!--l. 486--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x109-145001x10.9"></a>
+<span 
+class="pplb7t-">Type:</span> </dt><dd 
+class="description">
+     <!--l. 487--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x109-145002x10.9"></a>
+<span 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 488--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x109-145003x10.9"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 489--><p class="noindent" >the preconditioner.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a preconditioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x109-145004x10.9"></a>
+<span 
+class="pplb7t-">On Exit</span> </dt><dd 
+class="description">
+     <!--l. 494--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x109-145005x10.9"></a>
+<span 
+class="pplb7t-">prec</span> </dt><dd 
+class="description">
+     <!--l. 496--><p class="noindent" >Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />Specified as: a preconditioner data structure <a 
+href="userhtmlsu8.html#precdata"><span 
+class="cmtt-10">psb</span><span 
+class="cmtt-10">_Tprec</span><span 
+class="cmtt-10">_type</span></a>.
+     </dd><dt class="description"><a 
+ id="x109-145006x10.9"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 501--><p class="noindent" >Scope: <span 
+class="pplb7t-">global </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />Error code: if no error, 0 is returned.</dd></dl>
+<!--l. 507--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes </span>Deallocates preconditioner internal work storage; to be invoked after an
+iterative solver has completed execution, see the discussion in Sec.&#x00A0;<a 
+href="userhtmlsu91.html#x108-14400010.8">10.8<!--tex4ht:ref: sec:allocatewrk --></a>.
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+                                                                  
+
+                                                                  
+   <!--l. 1--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlsu91.html" >prev</a>] [<a 
+href="userhtmlsu91.html#tailuserhtmlsu91.html" >prev-tail</a>] [<a 
+href="userhtmlsu92.html" >front</a>] [<a 
+href="userhtmlsu86.html#userhtmlse12.html" >up</a>] </p></div>
+<!--l. 1--><p class="indent" >   <a 
+ id="tailuserhtmlsu92.html"></a>  
+</body></html> 

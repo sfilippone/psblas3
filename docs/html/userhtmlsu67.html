@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_max &#8212; Global maximum</title> 
+<head><title>psb_ax &#8212; Global maximum</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,178 +10,188 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 508--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 516--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu71.html" >next</a>] [<a 
 href="userhtmlsu66.html" >prev</a>] [<a 
 href="userhtmlsu66.html#tailuserhtmlsu66.html" >prev-tail</a>] [<a 
 href="userhtmlsu64.html#tailuserhtmlsu67.html">tail</a>] [<a 
 href="userhtmlsu59.html#userhtmlsu70.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">7.11   </span> <a 
- id="x79-1160007.11"></a>psb_max &#8212; Global maximum</h4>
+   <h4 class="subsectionHead"><span class="titlemark">7.11    </span> <a 
+ id="x80-1170007.11"></a>psb_max &#8212; Global maximum</h4>
                                                                   
 
                                                                   
    <pre class="verbatim" id="verbatim-75">
 call&#x00A0;psb_max(ctxt,&#x00A0;dat&#x00A0;[,&#x00A0;root,&#x00A0;mode,&#x00A0;request])
 </pre>
-<!--l. 512--><p class="nopar" >
-<!--l. 514--><p class="indent" >   This subroutine implements a maximum valuereduction operation based on the
+<!--l. 520--><p class="nopar" >
+<!--l. 522--><p class="indent" >   This subroutine implements a maximum valuereduction operation based on the
 underlying communication library.
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x80-117001x7.11"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span>  </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 525--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x80-117002x7.11"></a>
 <span 
-class="cmbx-10">ctxt</span> </dt><dd 
-class="description">the communication context identifying the virtual parallel machine.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 526--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x80-117003x7.11"></a>
+<span 
+class="pplb7t-">ctxt</span> </dt><dd 
+class="description">
+     <!--l. 527--><p class="noindent" >the communication context identifying the virtual parallel machine.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer variable.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x80-117004x7.11"></a>
 <span 
-class="cmbx-10">dat</span> </dt><dd 
-class="description">The local contribution to the global maximum.<br 
+class="pplb7t-">dat</span> </dt><dd 
+class="description">
+     <!--l. 533--><p class="noindent" >The local contribution to the global maximum.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified as: an integer or real variable, which may be a scalar, or a rank
      1 or 2 array. &#x00A0;Type, kind, rank and size must agree on all processes.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x80-117005x7.11"></a>
 <span 
-class="cmbx-10">root</span> </dt><dd 
-class="description">Process to hold the final maximum, or <span 
-class="cmsy-10">-</span>1 to make it available on all
+class="pplb7t-">root</span> </dt><dd 
+class="description">
+     <!--l. 540--><p class="noindent" >Process  to  hold  the  final  maximum,  or  <span 
+class="zplmr7y-">-</span>1  to  make  it  available  on  all
      processes.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value <span 
-class="cmsy-10">-</span>1 <span 
-class="cmmi-10">&#x003C;</span>= <span 
-class="cmmi-10">root &#x003C;</span>= <span 
-class="cmmi-10">np </span><span 
-class="cmsy-10">- </span>1, default -1. <br 
+class="zplmr7y-">-</span>1 <span 
+class="zplmr7m-">&#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">root &#x003C;</span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">np</span><span 
+class="zplmr7y-">- </span>1, default -1. <br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x80-117006x7.11"></a>
 <span 
-class="cmbx-10">mode</span> </dt><dd 
-class="description">Whether the call is started in non-blocking mode and completed later,
-     or is executed synchronously.<br 
+class="pplb7t-">mode</span> </dt><dd 
+class="description">
+     <!--l. 546--><p class="noindent" >Whether the call is started in non-blocking mode and completed later, or
+     is executed synchronously.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value. The action to be taken is determined by
-     its bit fields, which can be set with bitwise <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">OR</span></span></span>. Basic action values are
-     <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_collective_start_</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_collective_end_</span></span></span>. Default: both fields are
+     its  bit  fields,  which  can  be  set  with  bitwise  <span class="obeylines-h"><code class="verb">OR</code></span>.  Basic  action  values  are
+     <span class="obeylines-h"><code class="verb">psb_collective_start_</code></span>, <span class="obeylines-h"><code class="verb">psb_collective_end_</code></span>. Default: both fields are
      selected (i.e. require synchronous completion).<br 
 class="newline" />
+     </dd><dt class="description"><a 
+ id="x80-117007x7.11"></a>
+<span 
+class="pplb7t-">request</span> </dt><dd 
+class="description">
+     <!--l. 555--><p class="noindent" >A request variable to check for operation completion.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />If <span class="obeylines-h"><code class="verb">mode</code></span> specifies non-blocking action, then this variable must be present.</dd></dl>
+<!--l. 564--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x80-117008x7.11"></a>
+<span 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 565--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x80-117009x7.11"></a>
+<span 
+class="pplb7t-">dat</span> </dt><dd 
+class="description">
+     <!--l. 566--><p class="noindent" >On destination process(es), the result of the maximum operation.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">global</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">required</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an integer or real variable, which may be a scalar, or a rank
+     1 or 2 array. &#x00A0;Type, kind, rank and size must agree on all processes.
+     </dd><dt class="description"><a 
+ id="x80-117010x7.11"></a>
+<span 
+class="pplb7t-">request</span> </dt><dd 
+class="description">
+     <!--l. 573--><p class="noindent" >A request variable to check for operation completion.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type: <span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">inout</span>.<br 
+class="newline" />If <span class="obeylines-h"><code class="verb">mode</code></span> specifies non-blocking action, then this variable must be present.</dd></dl>
+<!--l. 582--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes</span>
+     <ol  class="enumerate1" >
+<li 
+  class="enumerate" id="x80-117012x1">
+     <!--l. 584--><p class="noindent" >The <span class="obeylines-h"><code class="verb">dat</code></span> argument is both input and output, and its value may be changed
+     even on processes different from the final result destination.
+     </li>
+<li 
+  class="enumerate" id="x80-117014x2">
+     <!--l. 587--><p class="noindent" >The <span class="obeylines-h"><code class="verb">mode</code></span> argument can be built with the bitwise <span class="obeylines-h"><code class="verb">IOR()</code></span> operator; in the
+     following example, the argument is forcing immediate completion, hence the
+     <span class="obeylines-h"><code class="verb">request</code></span> argument needs not be specified:
                                                                   
 
                                                                   
-     </dd><dt class="description">
-<span 
-class="cmbx-10">request</span> </dt><dd 
-class="description">A request variable to check for operation completion.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />If <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mode</span></span></span> does not specify synchronous completion, then this variable must
-     be present.</dd></dl>
-<!--l. 556--><p class="indent" >
-     <dl class="description"><dt class="description">
-<span 
-class="cmbx-10">On Return</span> </dt><dd 
-class="description">
-     </dd><dt class="description">
-<span 
-class="cmbx-10">dat</span> </dt><dd 
-class="description">On destination process(es), the result of the maximum operation.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">global</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">required</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an integer or real variable, which may be a scalar, or a rank
-     1 or 2 array. &#x00A0;Type, kind, rank and size must agree on all processes.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">request</span> </dt><dd 
-class="description">A request variable to check for operation completion.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
-class="newline" />If <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mode</span></span></span> does not specify synchronous completion, then this variable must
-     be present.</dd></dl>
-<!--l. 574--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
-     <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x79-116002x1">The <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">dat</span></span></span> argument is both input and output, and its value may be changed
-     even on processes different from the final result destination.
-     </li>
-     <li 
-  class="enumerate" id="x79-116004x2">The <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mode</span></span></span> argument can be built with the bitwise <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">IOR()</span></span></span> operator; in the
-     following example, the argument is forcing immediate completion, hence the
-     <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">request</span></span></span> argument needs not be specified:
      <div class="center" 
 >
-<!--l. 589--><p class="noindent" >
+<!--l. 597--><p class="noindent" >
 <div class="minipage"><pre class="verbatim" id="verbatim-76">
 &#x00A0;&#x00A0;call&#x00A0;psb_max(ctxt,dat,mode=ior(psb_collective_start_,psb_collective_end_))
 </pre>
-<!--l. 593--><p class="nopar" ></div></div>
+<!--l. 601--><p class="nopar" >                                                           </div></div>
      </li>
-     <li 
-  class="enumerate" id="x79-116006x3">When splitting the operation in two calls, the <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">dat</span></span></span> argument <span 
-class="cmti-10">must not </span>be
+<li 
+  class="enumerate" id="x80-117016x3">
+     <!--l. 606--><p class="noindent" >When splitting the operation in two calls, the <span class="obeylines-h"><code class="verb">dat</code></span> argument <span 
+class="pplri7t-">must not </span>be
      accessed between calls:
-                                                                  
-
-                                                                  
      <div class="center" 
 >
-<!--l. 609--><p class="noindent" >
+<!--l. 617--><p class="noindent" >
 <div class="minipage"><pre class="verbatim" id="verbatim-77">
 &#x00A0;&#x00A0;call&#x00A0;psb_max(ctxt,dat,mode=psb_collective_start_,request=max_request)
 &#x00A0;&#x00A0;.......&#x00A0;!&#x00A0;Do&#x00A0;not&#x00A0;access&#x00A0;dat
 &#x00A0;&#x00A0;call&#x00A0;psb_max(ctxt,dat,mode=psb_collective_end_,request=max_request)
 </pre>
-<!--l. 615--><p class="nopar" ></div></div>
+<!--l. 623--><p class="nopar" >                                                           </div></div>
      </li></ol>
                                                                   
 
@@ -189,12 +199,12 @@ class="cmti-10">must not </span>be
                                                                   
 
                                                                   
-   <!--l. 621--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 629--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu71.html" >next</a>] [<a 
 href="userhtmlsu66.html" >prev</a>] [<a 
 href="userhtmlsu66.html#tailuserhtmlsu66.html" >prev-tail</a>] [<a 
 href="userhtmlsu67.html" >front</a>] [<a 
 href="userhtmlsu59.html#userhtmlsu70.html" >up</a>] </p></div>
-<!--l. 621--><p class="indent" >   <a 
+<!--l. 629--><p class="indent" >   <a 
  id="tailuserhtmlsu67.html"></a>  
 </body></html> 

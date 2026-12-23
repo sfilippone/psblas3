@@ -482,7 +482,7 @@ if test "X$FCOPT" == "X" ; then
   # NOTE : PG & Sun use -fast instead -O3
  elif test "X$psblas_cv_fc" == X"nvidia" ; then
    # other compilers ..
-     FCOPT="-O3"
+     FCOPT="-O3 -fPIC"
  else 
      FCOPT="-g -O2 $FCOPT"
  fi
@@ -497,8 +497,10 @@ if test "X$psblas_cv_fc" == "Xgcc" ; then
 dnl   PAC_HAVE_GFORTRAN_10(
 dnl	[FCOPT="-fallow-argument-mismatch $FCOPT"],
 dnl        [])  
-fi   
-
+fi
+if test "X$psblas_cv_fc" == X"nvidia" ; then
+     EXTRA_NVCC="$EXTRA_NVCC -Xcompiler=-fPIC"
+fi
 
 # COPT,FCOPT are aliases for CFLAGS,FCFLAGS .
 ##############################################################################
@@ -993,7 +995,9 @@ dnl   AC_MSG_NOTICE([OpenACC 3 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC
    OACCD=oaccd;
    OACCMODS=oaccmods;
    OACCLD=oaccld;
-
+   LPSB_OACC="-lpsb_openacc -lpsb_ext";	
+   FOACCDEFINES=" -DPSB_HAVE_OPENACC"
+   
    #FCOPT="$FCOPT    $FCOPENACC";
    #CCOPT="$CCOPT    $CCOPENACC"	
    #CXXOPT="$CXXOPT  $CXXOPENACC"		
@@ -1164,6 +1168,8 @@ AC_SUBST(OACCLD)
 AC_SUBST(FCOPENACC)
 AC_SUBST(CCOPENACC)
 AC_SUBST(CXXOPENACC)
+AC_SUBST(LPSB_OACC)
+AC_SUBST(FOACCDEFINES)
 
 AC_SUBST(SPGPU_FLAGS)
 dnl AC_SUBST(SPGPU_DIR)

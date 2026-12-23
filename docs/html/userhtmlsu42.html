@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_geins &#8212; Dense matrix insertion routine</title> 
+<head><title>psb_eins &#8212; Dense matrix insertion routine</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu41.html" >prev</a>] [<a
 href="userhtmlsu41.html#tailuserhtmlsu41.html" >prev-tail</a>] [<a 
 href="userhtmlsu39.html#tailuserhtmlsu42.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu45.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.13   </span> <a 
- id="x53-900006.13"></a>psb_geins &#8212; Dense matrix insertion routine</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.13    </span> <a 
+ id="x54-910006.13"></a>psb_geins &#8212; Dense matrix insertion routine</h4>
                                                                   
 
                                                                   
@@ -26,100 +26,118 @@ call&#x00A0;psb_geins(m,&#x00A0;irw,&#x00A0;val,&#x00A0;x,&#x00A0;desc_a,&#x00A0
 </pre>
 <!--l. 1052--><p class="nopar" >
 <!--l. 1054--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x54-91001x6.13"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1055--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x54-91002x6.13"></a>
 <span 
-class="cmbx-10">m</span> </dt><dd 
-class="description">Number of rows in <span 
-class="cmmi-10">val </span>to be inserted.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1056--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x54-91003x6.13"></a>
+<span 
+class="pplb7t-">m</span> </dt><dd 
+class="description">
+     <!--l. 1057--><p class="noindent" >Number of rows in <span 
+class="zplmr7m-">val </span>to be inserted.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x54-91004x6.13"></a>
 <span 
-class="cmbx-10">irw</span> </dt><dd 
-class="description">Indices  of  the  rows  to  be  inserted.  Specifically,  row  <span 
-class="cmmi-10">i  </span>of  <span 
-class="cmmi-10">val  </span>will  be
+class="pplb7t-">irw</span> </dt><dd 
+class="description">
+     <!--l. 1062--><p class="noindent" >Indices  of  the  rows  to  be  inserted.  Specifically,  row  <span 
+class="zplmr7m-">i </span>of  <span 
+class="zplmr7m-">val </span>will  be
      inserted into the local row corresponding to the global row index <span 
-class="cmmi-10">irw</span>(<span 
-class="cmmi-10">i</span>).
+class="zplmr7m-">irw</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">i</span><span 
+class="zplmr7t-">)</span>.
      Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer array.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x54-91005x6.13"></a>
 <span 
-class="cmbx-10">val</span> </dt><dd 
-class="description">the dense submatrix to be inserted.<br 
+class="pplb7t-">val</span> </dt><dd 
+class="description">
+     <!--l. 1069--><p class="noindent" >the dense submatrix to be inserted.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a rank 1 or 2 array. Specified as: an integer value.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x54-91006x6.13"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the communication descriptor.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1075--><p class="noindent" >the communication descriptor.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">local</span> </dt><dd 
-class="description">Whether  the  entries  in  the  index  vector  <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">irw</span></span></span>,  are  already  in  local
-     numbering. <br 
-class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
-class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Specified as: a logical value; default: <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">.false.</span></span></span>.
-     </dd></dl>
-<!--l. 1088--><p class="indent" >
                                                                   
 
                                                                   
-     <dl class="description"><dt class="description">
+     </dd><dt class="description"><a 
+ id="x54-91007x6.13"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">local</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1080--><p class="noindent" >Whether  the  entries  in  the  index  vector  <span class="obeylines-h"><code class="verb">irw</code></span>,  are  already  in  local
+     numbering. <br 
+class="newline" />Scope:<span 
+class="pplb7t-">local</span>.<br 
+class="newline" />Type:<span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Specified as: a logical value; default: <span class="obeylines-h"><code class="verb">.false.</code></span>.
+     </dd></dl>
+<!--l. 1088--><p class="indent" >
+     <dl class="description"><dt class="description"><a 
+ id="x54-91008x6.13"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the output dense matrix.<br 
+class="pplb7t-">On Return</span> </dt><dd 
+class="description">
+     <!--l. 1089--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x54-91009x6.13"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1090--><p class="noindent" >the output dense matrix.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified   as:   a   rank   one   or   two   array   or   an   object   of   type
      <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -128,26 +146,30 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>, of type real, complex or integer.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x54-91010x6.13"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1096--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
 <!--l. 1103--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x53-90002x1">Dense vectors/matrices do not have an associated state;
+<li 
+  class="enumerate" id="x54-91012x1">
+     <!--l. 1105--><p class="noindent" >Dense vectors/matrices do not have an associated state;
      </li>
-     <li 
-  class="enumerate" id="x53-90004x2">Duplicate entries are either overwritten or added, there is no provision for
-     raising an error condition.</li></ol>
+<li 
+  class="enumerate" id="x54-91014x2">
+     <!--l. 1106--><p class="noindent" >Duplicate entries are either overwritten or added, there is no provision
+     for raising an error condition.</li></ol>
                                                                   
 
                                                                   
