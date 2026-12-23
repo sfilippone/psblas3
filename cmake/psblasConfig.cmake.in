@@ -7,6 +7,9 @@ set(psblas_INCLUDE_DIRS "@CMAKE_INSTALL_INCLUDEDIR@")
 
 include(CMakeFindDependencyMacro)
 
+if("@PSB_BUILD_CUDA@")
+  find_dependency(CUDAToolkit)
+endif()
 
 set(PSB_CMAKE_INSTALL_PREFIX "@PSB_CMAKE_INSTALL_PREFIX@")
 set(PSB_CMAKE_INSTALL_LIBDIR "@PSB_CMAKE_INSTALL_LIBDIR@")

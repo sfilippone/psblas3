@@ -73,6 +73,7 @@
 !
 !    a      -  type(psb_zspmat_type)      Input: sparse matrix containing A.
 !    prec   -  class(psb_zprec_type)       Input: preconditioner
+!    trans  -  character                    Operation on A and the preconditioner: 'N', 'T', or 'C'.
 !    b(:)   -  real                    Input: vector containing the
 !                                         right hand side B
 !    x(:)   -  real                    Input/Output: vector containing the
@@ -106,7 +107,7 @@
 !
 
 subroutine psb_zgcr_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace, irst, istop,s1,s2)
+     & itmax,iter,err,itrace, irst, istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_z_linsolve_conv_mod
@@ -125,23 +126,28 @@ subroutine psb_zgcr_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   real(psb_dpk_), Optional, Intent(out) :: err
   type(psb_z_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), intent(in), optional :: trans
   ! =   local data
   complex(psb_dpk_), allocatable   :: alpha(:), h(:,:)
   type(psb_z_vect_type), allocatable :: z(:), c(:), c_scale(:)
   type(psb_z_vect_type)   ::  r
   
-  real(psb_dpk_) :: r_norm, b_norm, a_norm, derr
+  real(psb_dpk_) :: derr
   integer(psb_ipk_) :: n_col, naux, err_act
   integer(psb_lpk_) :: mglob
   integer(psb_ipk_) :: debug_level, debug_unit
   type(psb_ctxt_type) :: ctxt
   integer(psb_ipk_) :: np, me
-  integer(psb_ipk_) ::  i, j, it, itx, istop_, itmax_, itrace_, nl, m, nrst
+  integer(psb_ipk_) ::  i, j, itx, istop_, itmax_, itrace_, nl, m
   complex(psb_dpk_) :: hjj
   complex(psb_dpk_), allocatable, target   :: aux(:)
   character(len=20)           :: name
+  character(len=1)           :: trans_
   type(psb_itconv_type)       :: stopdat
   character(len=*), parameter :: methdname='GCR'
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
+
   info = psb_success_
   name = 'psb_zgcr'
   call psb_erractionsave(err_act)
@@ -236,7 +242,6 @@ subroutine psb_zgcr_vect(a,prec,b,x,eps,desc_a,info,&
   allocate(aux(naux),h(nl+1,nl+1),&
        &c_scale(nl+1),c(nl+1),z(nl+1), alpha(nl+1), stat=info)
   
-  h = zzero
   if (info /= psb_success_) then 
     info=psb_err_from_subroutine_non_ 
     call psb_errpush(info,name)
@@ -252,109 +257,61 @@ subroutine psb_zgcr_vect(a,prec,b,x,eps,desc_a,info,&
   end do
   
   itx = 0
-  
-  nrst = -1
   call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
-       & desc_a,stopdat,info,s1=s1,s2=s2)
-  restart: do 
-    if (itx>= itmax_) exit restart 
-    h = zzero
-    
-    it = 0
-    ! compute r0 = b-ax0
-    
-    if (info /= psb_success_) then 
-      info=psb_err_from_subroutine_non_ 
-      call psb_errpush(info,name)
-      goto 9999
-    end if
-    
-    
-    call psb_geaxpby(zone, b, zzero, r, desc_a, info) 
-    call psb_spmm(-zone,a,x,zone,r,desc_a,info,work=aux)
-    if (info /= psb_success_) then 
-      info=psb_err_from_subroutine_non_ 
-      call psb_errpush(info,name)
-      goto 9999
-    end if
-    
+       & desc_a,stopdat,info,s1=s1,s2=s2,trans=trans_)
+  restart: do
+    ! Recompute the residual for the accumulated solution at each restart.
+    if (info == psb_success_) call psb_geaxpby(zone, b, zzero, r, desc_a, info)
+    if (info == psb_success_) call psb_spmm(-zone,a,x,zone,r,desc_a,info,trans=trans_,work=aux)
+    if (info /= psb_success_) goto 9000
     if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
-        
-    nrst = nrst + 1 
-    
-    iteration: do 
-      
+    if (info /= psb_success_) goto 9000
+
+    m = 0
+    iteration: do j = 1, nl
       itx = itx + 1
-      it = it + 1
-      j = it    
-      !Apply preconditioner
-      call prec%apply(r,z(j),desc_a,info,work=aux)  
-      
-      call psb_spmm(zone,a,z(j),zzero,c(1),desc_a,info,work=aux)
-      do i =1, j - 1
-        
-        h(i,j) = psb_gedot(c_scale(i), c(i), desc_a, info)   
-        
-        call psb_geaxpby(zone, c(i), zzero, c(i+1), desc_a, info)
-        call psb_geaxpby(-h(i,j), c_scale(i), zone, c(i+1), desc_a, info)   
+      call prec%apply(r,z(j),desc_a,info,trans=trans_,work=aux)
+      if (info == psb_success_) call psb_spmm(zone,a,z(j),zzero,c(1),desc_a,info,trans=trans_,work=aux)
+      if (info /= psb_success_) goto 9000
+      do i = 1, j - 1
+        h(i,j) = psb_gedot(c_scale(i), c(i), desc_a, info)
+        if (info == psb_success_) call psb_geaxpby(zone, c(i), zzero, c(i+1), desc_a, info)
+        if (info == psb_success_) call psb_geaxpby(-h(i,j), c_scale(i), zone, c(i+1), desc_a, info)
+        if (info /= psb_success_) goto 9000
       end do
-      
+
       h(j,j) = psb_norm2(c(j), desc_a, info)
+      if (info /= psb_success_) goto 9000
+      if (h(j,j) == zzero) exit iteration
       hjj = zone/h(j,j)
-      call psb_geaxpby(hjj, c(j), zzero, c_scale(j), desc_a, info)   
-      
-      alpha(j) = psb_gedot(c_scale(j), r, desc_a, info) 
-      
-      !Update residual
-      call psb_geaxpby(zone, r, zzero, r, desc_a, info)   
-      call psb_geaxpby(-alpha(j), c_scale(j), zone, r, desc_a, info)   
-      
-      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
-      
-      if (j >= nl) exit iteration
-      
-      
+      call psb_geaxpby(hjj, c(j), zzero, c_scale(j), desc_a, info)
+      if (info /= psb_success_) goto 9000
+      alpha(j) = psb_gedot(c_scale(j), r, desc_a, info)
+      if (info == psb_success_) call psb_geaxpby(-alpha(j), c_scale(j), zone, r, desc_a, info)
+      if (info /= psb_success_) goto 9000
+      m = j
+
+      if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit iteration
+      if (info /= psb_success_) goto 9000
     end do iteration
-    
-    m = j
-    
-    !Compute solution
-    
+
+    ! Add this cycle's correction before testing the true residual.
     call ztrsm('l','u','n','n',m,1,zone,h,size(h,1),alpha,size(alpha,1))
-    
-    if (nrst == 0 ) then    
-      call x%set(zzero)
-    endif
-    do i=1,m
-      call psb_geaxpby(alpha(i), z(i), zone, x, desc_a, info)   
-    enddo
-    
-    
-    
-    
+    do i = 1, m
+      call psb_geaxpby(alpha(i), z(i), zone, x, desc_a, info)
+      if (info /= psb_success_) goto 9000
+    end do
   end do restart
-  m = j
-  !Compute solution
-  call ztrsm('l','u','n','n',m,1,zone,h,size(h,1),alpha,size(alpha,1))
-  call x%set(zzero)
-  do i=1,m
-    call psb_geaxpby(alpha(i), z(i), zone, x, desc_a, info)   
-  enddo
-  
-  iter = j
-  
+
   call psb_end_conv(methdname,itx,desc_a,stopdat,info,derr,iter)
   if (present(err)) err = derr
   
   if (info == psb_success_) call psb_gefree(r,desc_a,info)
   
-  do j = 1,m
-    if (info == psb_success_) call psb_gefree(z(j),desc_a,info)
-    if (info == psb_success_) call psb_gefree(c_scale(j),desc_a,info)
-  enddo
-  
-  do i =1,nl+1
-    if (info == psb_success_) call psb_gefree(c(i),desc_a,info)   
+  do i = 1, nl+1
+    if (info == psb_success_) call psb_gefree(z(i),desc_a,info)
+    if (info == psb_success_) call psb_gefree(c_scale(i),desc_a,info)
+    if (info == psb_success_) call psb_gefree(c(i),desc_a,info)
   end do
   
   if (info == psb_success_) deallocate(aux,h,c_scale,z,c,alpha,stat=info)
@@ -367,6 +324,7 @@ subroutine psb_zgcr_vect(a,prec,b,x,eps,desc_a,info,&
   call psb_erractionrestore(err_act)
   return
   
+9000 call psb_errpush(psb_err_from_subroutine_non_,name)
 9999 continue
   call psb_erractionrestore(err_act)
   if (err_act.eq.psb_act_abort_) then

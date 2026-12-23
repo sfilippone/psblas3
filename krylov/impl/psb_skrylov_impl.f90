@@ -36,7 +36,7 @@
 ! 
 submodule (psb_skrylov_mod) psb_skrylov_impl
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
-  use psb_base_mod, only : psb_gedot, psb_genrm2, psb_max, psb_spmm, psb_success_, psb_toupper, &
+  use psb_base_mod, only : psb_geaxpby, psb_gedot, psb_genrm2, psb_max, psb_spmm, psb_success_, psb_toupper, &
     psb_err_alloc_dealloc_, psb_err_invalid_input_, psb_err_invalid_vect_state_, &
     psb_err_invalid_a_and_cd_state_, psb_err_invalid_matrix_sizes_
   implicit none
@@ -268,11 +268,13 @@ contains
       ! Lanczos uses the current and preceding basis vectors only.
       if (j > 1) then
         h(j-1) = previous_norm
-        w = w - previous_norm * space%V%v(:,j-1)
+        call psb_geaxpby(-h(j-1), space%V%v(:,j-1), sone, w, space%desc, info)
+        if (info /= psb_success_) return
       end if
       h(j) = real(psb_gedot(space%V%v(:,j), w, space%desc, info), kind=psb_spk_)
       if (info /= psb_success_) return
-      w = w - h(j) * space%V%v(:,j)
+      call psb_geaxpby(-h(j), space%V%v(:,j), sone, w, space%desc, info)
+      if (info /= psb_success_) return
     else
       call orthogonalize(w, space%V%v(:,1:j), space%desc, info, h)
       if (info /= psb_success_) return
@@ -302,7 +304,8 @@ contains
       do i = 1, size(basis,2,kind=psb_ipk_)
         coeff = psb_gedot(basis(:,i), w, desc, info)
         if (info /= psb_success_) return
-        w(1:nrow) = w(1:nrow) - coeff * basis(1:nrow,i)
+        call psb_geaxpby(-coeff, basis(:,i), sone, w, desc, info)
+        if (info /= psb_success_) return
         if (present(h)) h(i) = h(i) + coeff
       end do
     end do

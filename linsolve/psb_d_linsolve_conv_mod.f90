@@ -202,7 +202,7 @@ contains
   end function psb_d_check_conv
 
   subroutine psb_d_init_conv_vect(methdname, stopc, trace, itmax, &
-                                   & a, x, b, eps, desc_a, stopdat, info, s1, s2)
+                                   & a, x, b, eps, desc_a, stopdat, info, s1, s2, trans)
     use psb_base_mod
     implicit none 
     character(len = *), intent(in)        :: methdname
@@ -214,10 +214,12 @@ contains
     type(psb_itconv_type)                 :: stopdat
     integer(psb_ipk_), intent(out)        :: info
     type(psb_d_vect_type), optional :: s1, s2
+    character(len=1), optional, intent(in) :: trans
 
     type(psb_ctxt_type) :: ctxt
     integer(psb_ipk_)   :: me, np, err_act
     character(len = 20) :: name
+    character(len=1) :: trans_
     type(psb_d_vect_type) :: r
 
     info = psb_success_
@@ -228,6 +230,9 @@ contains
 
     call psb_info(ctxt, me, np)
 
+    trans_ = 'N'
+    if (present(trans)) trans_ = psb_toupper(trans)
+
     stopdat%controls(:) = 0
     stopdat%values(:)   = dzero
 
@@ -237,7 +242,11 @@ contains
 
     select case(stopdat%controls(psb_ik_stopc_))
       case (psb_istop_ani_) 
-        stopdat%values(psb_ik_ani_) = psb_spnrmi(a, desc_a, info)
+        if (trans_ == 'N') then
+          stopdat%values(psb_ik_ani_) = psb_spnrmi(a, desc_a, info)
+        else
+          stopdat%values(psb_ik_ani_) = psb_spnrm1(a, desc_a, info)
+        end if
         if(info == psb_success_) &
             & stopdat%values(psb_ik_bni_) = psb_geamax(b, desc_a, info)
 
@@ -250,7 +259,7 @@ contains
       case (psb_istop_rrn2_)
         call psb_geasb(r, desc_a, info, scratch = .true.)
         call psb_geaxpby(done, b, dzero, r, desc_a, info)
-        call psb_spmm(-done, a, x, done, r, desc_a, info)
+        call psb_spmm(-done, a, x, done, r, desc_a, info, trans=trans_)
         stopdat%values(psb_ik_r0n2_) = psb_genrm2(r, desc_a, info)
         call psb_gefree(r, desc_a, info)
 

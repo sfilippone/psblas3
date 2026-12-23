@@ -602,6 +602,7 @@ contains
         nerv = idx%v(pnti + psb_n_elem_recv_)
         nesd = idx%v(pnti + nerv + psb_n_elem_send_)
 
+        iret = mpi_success
         if((nesd > 0) .and. (proc_to_comm /= me)) then 
           call mpi_isend(y%combuf(snd_pt), n*nesd, psb_mpi_ipk_, prcid(i), &
                         & p2ptag, icomm, y%comid(i, 1), iret)

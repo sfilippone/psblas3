@@ -4244,4 +4244,105 @@ contains
     implicit none
     class(psb_d_base_multivect_type), intent(inout) :: x
   end subroutine d_base_mlv_dev_comm_end
+  module procedure d_base_mlv_qr_factor_local
+    ! Pad a short or empty local block with zero rows to give each rank a square R.
+    factor = dzero
+    factor(1:size(rows),:) = x%v(rows,:)
+    call psb_d_qr_factor(factor, tau, r, info)
+  end procedure
+
+  module procedure d_base_mlv_has_device_qr
+    d_base_mlv_has_device_qr = .false.
+  end procedure
+
+  module procedure d_base_mlv_device_qr
+    info = psb_err_invalid_mvect_state_
+  end procedure
+
+  module procedure psb_d_qr_factor
+#ifdef PSB_HAVE_LAPACK
+    integer(psb_mpk_) :: m, n, j, lwork, lapack_info
+    real(psb_dpk_) :: query(1)
+    real(psb_dpk_), allocatable :: work(:)
+    external :: dgeqrf
+
+    m = size(factor,1,kind=psb_mpk_)
+    n = size(factor,2,kind=psb_mpk_)
+    call dgeqrf(m, n, factor, m, tau, query, -1_psb_mpk_, lapack_info)
+    info = psb_err_from_subroutine_
+    if (lapack_info /= 0) return
+    lwork = max(n,int(real(query(1),kind=psb_dpk_),psb_mpk_))
+    allocate(work(lwork),stat=info)
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    call dgeqrf(m, n, factor, m, tau, work, lwork, lapack_info)
+    if (lapack_info /= 0) then
+      info = psb_err_from_subroutine_
+      return
+    end if
+    r = dzero
+    do j = 1, n
+      r(1:j,j) = factor(1:j,j)
+    end do
+#else
+    info = psb_err_from_subroutine_
+#endif
+  end procedure
+
+  module procedure psb_d_qr_apply
+#ifdef PSB_HAVE_LAPACK
+    integer(psb_mpk_) :: m, n, k, lwork, lapack_info
+    real(psb_dpk_) :: query(1)
+    real(psb_dpk_), allocatable :: work(:)
+    external :: dormqr
+
+    m = size(x,1,kind=psb_mpk_)
+    n = size(x,2,kind=psb_mpk_)
+    k = size(factor,2,kind=psb_mpk_)
+    call dormqr('L', 'N', m, n, k, factor, m, tau, x, m, query, -1_psb_mpk_, lapack_info)
+    info = psb_err_from_subroutine_
+    if (lapack_info /= 0) return
+    lwork = max(n,int(real(query(1),kind=psb_dpk_),psb_mpk_))
+    allocate(work(lwork),stat=info)
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    call dormqr('L', 'N', m, n, k, factor, m, tau, x, m, work, lwork, lapack_info)
+    if (lapack_info /= 0) info = psb_err_from_subroutine_
+#else
+    info = psb_err_from_subroutine_
+#endif
+  end procedure
+
+  module procedure psb_d_qr_check_rank
+#ifdef PSB_HAVE_LAPACK
+    use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
+    integer(psb_mpk_) :: n, lapack_info
+    real(psb_dpk_) :: rcond
+    real(psb_dpk_), allocatable :: work(:)
+    integer(psb_mpk_), allocatable :: aux(:)
+    external :: dtrcon
+
+    info = psb_err_invalid_mvect_state_
+    if (any(.not. ieee_is_finite(abs(r)))) return
+    n = size(r,1,kind=psb_mpk_)
+    allocate(work(3*n),aux(n),stat=info)
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    call dtrcon('1', 'U', 'N', n, r, n, rcond, work, aux, lapack_info)
+    if (lapack_info /= 0) then
+      info = psb_err_from_subroutine_
+    else if (.not. ieee_is_finite(rcond) .or. rcond <= epsilon(1.0_psb_dpk_)*n) then
+      info = psb_err_invalid_mvect_state_
+    end if
+#else
+    info = psb_err_from_subroutine_
+#endif
+  end procedure
+
 end submodule psb_d_base_multivect_impl

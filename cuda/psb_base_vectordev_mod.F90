@@ -41,6 +41,17 @@ module psb_base_vectordev_mod
     integer(c_int)  :: size
   end type multivec_dev_parms
 
+  interface
+    function qrMultiVecDevice(input, output, rows, rowCount, n, localRows, elementType, replicated, comm, root, r) &
+        result(status) bind(c, name='qrMultiVecDevice')
+      import :: c_ptr, c_int
+      type(c_ptr), value :: input, output, r
+      integer(c_int), intent(in) :: rows(*)
+      integer(c_int), value :: rowCount, n, localRows, elementType, replicated, comm, root
+      integer(c_int) :: status
+    end function
+  end interface
+
   interface 
     function FallocMultiVecDevice(deviceVec, count, size, elementType) result(res) &
         & bind(c, name = 'FallocMultiVecDevice')

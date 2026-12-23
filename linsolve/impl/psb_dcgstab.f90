@@ -64,6 +64,7 @@
 !
 !    a      -  type(psb_dspmat_type)      Input: sparse matrix containing A.
 !    prec   -  class(psb_dprec_type)       Input: preconditioner
+!    trans  -  character                    Operation on A and the preconditioner: 'N', 'T', or 'C'.
 !    b      -  real,dimension(:)       Input: vector containing the
 !                                         right hand side B
 !    x      -  real,dimension(:)       Input/Output: vector containing the
@@ -93,7 +94,7 @@
 !                                         where r is the (preconditioned, recursive
 !                                         estimate of) residual. 
 !
-Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,istop,s1,s2)
+Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_d_linsolve_conv_mod
@@ -110,6 +111,7 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
   integer(psb_ipk_), Optional, Intent(out)     :: iter
   Real(psb_dpk_), Optional, Intent(out) :: err
   type(psb_d_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), intent(in), optional :: trans
 ! =   Local data
   real(psb_dpk_), allocatable, target   :: aux(:),wwrk(:,:)
   type(psb_d_vect_type) :: q, r, p, v, s, t, z, f
@@ -129,7 +131,11 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
   type(psb_itconv_type) :: stopdat
 
   character(len=20)           :: name
+  character(len=1)           :: trans_
   character(len=*), parameter :: methdname='BiCGStab'
+
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
 
   info = psb_success_
   name = 'psb_dcgstab'
@@ -237,7 +243,7 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
 
   itx   = 0
   call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
-       & desc_a,stopdat,info,s1=s1,s2=s2)
+       & desc_a,stopdat,info,s1=s1,s2=s2,trans=trans_)
   if (psb_errstatus_fatal()) Then 
     call psb_errpush(psb_err_from_subroutine_non_,name)
     goto 9999
@@ -250,7 +256,7 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
     it = 0      
     call psb_geaxpby(done,b,dzero,r,desc_a,info)
 
-    call psb_spmm(-done,a,x,done,r,desc_a,info,work=aux)
+    call psb_spmm(-done,a,x,done,r,desc_a,info,trans=trans_,work=aux)
     call psb_geaxpby(done,r,dzero,q,desc_a,info)
 
     ! Perhaps we already satisfy the convergence criterion...
@@ -299,10 +305,10 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
         call psb_geaxpby(done,r,beta,p,desc_a,info)
       End If
 
-      call prec%apply(p,f,desc_a,info,work=aux)
+      call prec%apply(p,f,desc_a,info,trans=trans_,work=aux)
 
       call psb_spmm(done,a,f,dzero,v,desc_a,info,&
-           & work=aux)
+           & trans=trans_,work=aux)
 
 
       sigma = psb_gedot(q,v,desc_a,info)
@@ -336,8 +342,8 @@ Subroutine psb_dcgstab_vect(a,prec,b,x,eps,desc_a,info,itmax,iter,err,itrace,ist
       end if
 
 
-      call prec%apply(s,z,desc_a,info,work=aux)
-      Call psb_spmm(done,a,z,dzero,t,desc_a,info,work=aux)
+      call prec%apply(s,z,desc_a,info,trans=trans_,work=aux)
+      Call psb_spmm(done,a,z,dzero,t,desc_a,info,trans=trans_,work=aux)
 
       if(psb_errstatus_fatal()) then
         call psb_errpush(psb_err_from_subroutine_,name,a_err='precaply/spmm')

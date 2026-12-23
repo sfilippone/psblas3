@@ -370,6 +370,7 @@ list(APPEND PSB_cuda_source_C_files
   scusparse.c
   ccusparse.c
   vectordev.c
+  qrdev.c
   diagdev.c
   dnsdev.c
   hlldev.c

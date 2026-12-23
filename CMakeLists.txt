@@ -313,7 +313,7 @@ endif()
 #----------------------------------------------------------------------------
 # MPI detection and configuration
 #----------------------------------------------------------------------------
-find_package(MPI REQUIRED Fortran)
+find_package(MPI REQUIRED COMPONENTS C Fortran)
 
 if(MPI_FOUND)
   message(STATUS ">>> MPI found: ${MPI_C_LIBRARIES} ${MPI_Fortran_LIBRARIES}")
@@ -719,9 +719,6 @@ write_basic_package_version_file(
   COMPATIBILITY SameMajorVersion
   )
 
-configure_file("${CMAKE_SOURCE_DIR}/cmake/${CMAKE_PROJECT_NAME}Config.cmake.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${CMAKE_PROJECT_NAME}Config.cmake" @ONLY)
-
 install(
   FILES
     "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${CMAKE_PROJECT_NAME}Config.cmake"
@@ -784,7 +781,7 @@ if(PSB_BUILD_CUDA)
     enable_language(CXX)
     enable_language(CUDA)
     message(STATUS "Enabled CUDA ${CMAKE_CUDA_COMPILER_VERSION} ${CMAKE_CUDA_ARCHITECTURES};; ${CMAKE_CUDA_HOST_COMPILER_VERSION};")
-    find_package(CUDAToolkit)
+    find_package(CUDAToolkit REQUIRED)
     message(STATUS "Enabled CUDA throguh find ${CUDAToolkit_VERSION_MAJOR} ${CUDAToolkit_VERSION};; ${CUDAToolkit_VERSION_MINOR};")
     #compute cuda versio for psblas
     math(EXPR PSB_CUDA_VERSION "${CUDAToolkit_VERSION_MAJOR} * 1000 + ${CUDAToolkit_VERSION_MINOR} * 10")
@@ -1217,6 +1214,7 @@ if(PSB_BUILD_CUDA)
 
 
     add_library(psb_cuda_C OBJECT ${cuda_source_C_files} ${cuda_source_cu_files})
+    target_link_libraries(psb_cuda_C PRIVATE CUDA::cusolver)
     
 
     # Create the main CUDA library
@@ -1239,9 +1237,11 @@ if(PSB_BUILD_CUDA)
 
     # Link with other necessary libraries
     # NB: linsolve depends on cuda (see above), so cuda must not link linsolve
-    target_link_libraries(cuda PUBLIC base prec ext util)
+    target_link_libraries(cuda PUBLIC base prec ext util CUDA::cusolver CUDA::cublas CUDA::cusparse CUDA::cudart)
 endif()
 
+configure_file("${CMAKE_SOURCE_DIR}/cmake/${CMAKE_PROJECT_NAME}Config.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${CMAKE_PROJECT_NAME}Config.cmake" @ONLY)
 
 
 

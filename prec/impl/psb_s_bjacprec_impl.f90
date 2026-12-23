@@ -425,14 +425,13 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
   type(psb_ctxt_type) :: ctxt
   integer(psb_ipk_)   :: np, me
   integer(psb_ipk_)   :: n_row, n_col
-  integer(psb_ipk_)   :: err_act, ierr(5)
+  integer(psb_ipk_)   :: err_act, free_info
   integer(psb_ipk_)   :: debug_level, debug_unit
   logical             :: do_alloc_wrk
   character           :: trans_
-  character(len=20)   :: ch_err
   character(len=20)   :: name = 's_bjac_prec_apply'
-  type(psb_s_vect_type)   :: wv, wv1
-  real(psb_spk_), pointer :: ww(:), aux(:)
+  real(psb_spk_), allocatable, target :: local_work(:)
+  real(psb_spk_), pointer :: aux(:)
 
   info = psb_success_
   call psb_erractionsave(err_act)
@@ -441,12 +440,14 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
   ctxt        = desc_data%get_context()
   call psb_info(ctxt, me, np)
 
-  trans_ = psb_toupper(trans)
+  trans_ = 'N'
+  if(present(trans)) trans_ = psb_toupper(trans)
   select case(trans_)
     case('N', 'T', 'C')
       ! Ok
     case default
-      call psb_errpush(psb_err_iarg_invalid_i_, name)
+      info = psb_err_iarg_invalid_i_
+      call psb_errpush(info, name, a_err = trans_)
       goto 9999
   end select
 
@@ -454,14 +455,14 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
   n_col = desc_data%get_local_cols()
 
   if(x%get_nrows() < n_row) then
-    info = 36; ierr(1) = 2; ierr(2) = n_row;
-    call psb_errpush(info, name, i_err = ierr)
+    info = 36
+    call psb_errpush(info, name, i_err = [2_psb_ipk_, n_row])
     goto 9999
   end if
 
   if(y%get_nrows() < n_row) then
-    info = 36; ierr(1) = 3; ierr(2) = n_row;
-    call psb_errpush(info, name, i_err = ierr)
+    info = 36
+    call psb_errpush(info, name, i_err = [3_psb_ipk_, n_row])
     goto 9999
   end if
 
@@ -476,24 +477,25 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
     goto 9999
   end if
 
-  if(n_col <= size(work)) then
-    ww => work(1 : n_col)
-    if((4*n_col + n_col) <= size(work)) then
-      aux => work(n_col+1:)
-    else
-      allocate(aux(4*n_col), stat = info)
-    endif
-  else
-    allocate(ww(n_col), aux(4*n_col), stat = info)
-  endif
-
-  if(info /= psb_success_) then
-    call psb_errpush(psb_err_from_subroutine_, name, a_err = 'Allocate')
-    goto 9999
+  nullify(aux)
+  if(present(work)) then
+    if(size(work) >= 4*n_col) aux => work
+  end if
+  if(.not. associated(aux)) then
+    allocate(local_work(4*n_col), stat = info)
+    if(info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      call psb_errpush(info, name, a_err = 'Allocate')
+      goto 9999
+    end if
+    aux => local_work
   end if
 
   do_alloc_wrk = .not. prec%is_allocated_wrk()
-  if(do_alloc_wrk) call prec%allocate_wrk(info, vmold = x%v)
+  if(do_alloc_wrk) then
+    call prec%allocate_wrk(info, vmold = x%v, desc = desc_data)
+    if(info /= psb_success_) goto 9999
+  end if
 
   associate (wv => prec%wrk(1), wv1 => prec%wrk(2))
     select case(prec%iprcparm(psb_f_type_))
@@ -515,15 +517,15 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
             call psb_spsm(sone, prec%av(psb_u_pr_), x, szero, wv, desc_data, info, &
                           & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
 
-            call wv1%mlt(sone, prec%dv, wv, szero, info, conjgx = trans_)
+            if(info == psb_success_) call wv1%mlt(sone, prec%dv, wv, szero, info, conjgx = trans_)
 
             if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_l_pr_), wv1, beta, y, desc_data, info, &
                                                   & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
         end select
 
         if(info /= psb_success_) then
-          ch_err = "psb_spsm"
-          goto 9999
+          call psb_errpush(info, name, a_err = "psb_spsm")
+          goto 9000
         end if
 
       case(psb_f_ainv_, psb_f_invt_, psb_f_invk_)
@@ -538,39 +540,38 @@ subroutine psb_s_bjac_apply_vect(alpha, prec, x, beta, y, desc_data, info, trans
                                                   & trans = trans_, work = aux, doswap = .false.)
 
           case('T', 'C')
-            call psb_spmm(sone, prec%av(psb_l_pr_), x, szero, wv, desc_data, info, &
-                  & trans = trans_, work = aux, doswap = .false.)
-            if(info == psb_success_) call wv1%mlt(sone, prec%dv, wv, szero, info)
-            if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_u_pr_), wv1, beta, y, desc_data, info, &
+            call psb_spmm(sone, prec%av(psb_u_pr_), x, szero, wv, desc_data, info, &
+                          & trans = trans_, work = aux, doswap = .false.)
+            if(info == psb_success_) call wv1%mlt(sone, prec%dv, wv, szero, info, conjgx = trans_)
+            if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_l_pr_), wv1, beta, y, desc_data, info, &
                                                   & trans = trans_, work = aux, doswap = .false.)
         end select
 
         if(info /= psb_success_) then
-          ch_err = "psb_spsm"
-          goto 9999
+          call psb_errpush(info, name, a_err = "psb_spmm")
+          goto 9000
         end if
 
       case default
         info = psb_err_internal_error_
         call psb_errpush(info, name, a_err = 'Invalid factorization')
-        goto 9999
+        goto 9000
     end select
   end associate
 
   call psb_halo(y, desc_data, info, data = psb_comm_mov_)
 
-  if(do_alloc_wrk) call prec%free_wrk(info)
-  if(n_col <= size(work)) then
-    if((4*n_col+n_col) > size(work)) deallocate(aux)
-  else
-    deallocate(ww, aux)
-  endif
+9000 continue
+  if(do_alloc_wrk) then
+    call prec%free_wrk(free_info)
+    if(info == psb_success_) info = free_info
+  end if
+  if(info /= psb_success_) goto 9999
 
   call psb_erractionrestore(err_act)
   return
 
 9999 continue
-  call psb_errpush(info, name, i_err = ierr, a_err = ch_err)
   call psb_error_handler(err_act)
   return
 end subroutine psb_s_bjac_apply_vect

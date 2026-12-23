@@ -75,6 +75,7 @@
 !
 !    a      -  type(psb_sspmat_type)      Input: sparse matrix containing A.
 !    prec   -  class(psb_sprec_type)       Input: preconditioner
+!    trans  -  character                    Operation on A and the preconditioner: 'N', 'T', or 'C'.
 !    b      -  real,dimension(:)       Input: vector containing the
 !                                         right hand side B
 !    x      -  real,dimension(:)       Input/Output: vector containing the
@@ -110,7 +111,7 @@
 !
 
 subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,irst,istop,s1,s2)
+     & itmax,iter,err,itrace,irst,istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_s_linsolve_conv_mod
@@ -127,6 +128,7 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   Real(psb_spk_), Optional, Intent(out) :: err
   type(psb_s_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), intent(in), optional :: trans
 ! =   local data
   real(psb_spk_), allocatable   :: aux(:)
   real(psb_spk_), allocatable   :: c(:), s(:), h(:,:), rs(:), rst(:)
@@ -146,7 +148,11 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
   Real(psb_spk_)     :: rni, xni, bni, ani,bn2, dt, r0n2
   real(psb_dpk_)     :: errnum, errden, deps, derr
   character(len=20)           :: name
+  character(len=1)           :: trans_
   character(len=*), parameter :: methdname='RGMRES'
+
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
 
   info = psb_success_
   name = 'psb_sgmres'
@@ -270,7 +276,11 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
 
   select case(istop_)
   case(psb_istop_ani_)
-    ani = psb_spnrmi(a,desc_a,info)
+    if (trans_ == 'N') then
+      ani = psb_spnrmi(a,desc_a,info)
+    else
+      ani = psb_spnrm1(a,desc_a,info)
+    end if
     if (present(s1)) then
       call psb_gemlt(sone,s1,b,szero,v(1),desc_a,info)
       bni = psb_geamax(v(1),desc_a,info)
@@ -295,7 +305,7 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
       goto 9999
     end if
     
-    call psb_spmm(-sone,a,x,sone,v(1),desc_a,info,work=aux)
+    call psb_spmm(-sone,a,x,sone,v(1),desc_a,info,trans=trans_,work=aux)
     if (present(s1)) call psb_gemlt(s1,v(1),desc_a,info)
     if (info /= psb_success_) then 
       info=psb_err_from_subroutine_non_ 
@@ -332,7 +342,7 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
       goto 9999
     end if
 
-    call psb_spmm(-sone,a,x,sone,v(1),desc_a,info,work=aux)
+    call psb_spmm(-sone,a,x,sone,v(1),desc_a,info,trans=trans_,work=aux)
     if (info /= psb_success_) then 
       info=psb_err_from_subroutine_non_ 
       call psb_errpush(info,name)
@@ -396,11 +406,11 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
 
       if (present(s2)) then
         call psb_gediv(v(i),s2,w,desc_a,info)
-        call prec%apply(w,w1,desc_a,info)
+        call prec%apply(w,w1,desc_a,info,trans=trans_)
       else
-        call prec%apply(v(i),w1,desc_a,info)
+        call prec%apply(v(i),w1,desc_a,info,trans=trans_)
       end if
-      call psb_spmm(sone,a,w1,szero,w,desc_a,info,work=aux)
+      call psb_spmm(sone,a,w1,szero,w,desc_a,info,trans=trans_,work=aux)
       if (present(s1)) call psb_gemlt(s1,w,desc_a,info)
       !
       call mgs(i,h,v,w,rs,c,s,desc_a,info)
@@ -416,8 +426,8 @@ subroutine psb_srgmres_vect(a,prec,b,x,eps,desc_a,info,&
         call rebuildx(i,h,v,w,w1,xt,rst,c,s,prec,desc_a,info,s2=s2)
 
         call psb_geaxpby(sone,b,szero,w1,desc_a,info)
-        call psb_spmm(-sone,a,xt,sone,w1,desc_a,info,work=aux)
-        if (present(s1)) call psb_gemlt(s1,w,desc_a,info)
+        call psb_spmm(-sone,a,xt,sone,w1,desc_a,info,trans=trans_,work=aux)
+        if (present(s1)) call psb_gemlt(s1,w1,desc_a,info)
         rni = psb_geamax(w1,desc_a,info)
         xni = psb_geamax(xt,desc_a,info)
         errnum = rni
@@ -567,7 +577,7 @@ contains
       call psb_geaxpby(rs(k),v(k),sone,w,desc_a,info)
     end do
     if (present(s2)) call psb_gediv(s2,w,desc_a,info)
-    call prec%apply(w,w1,desc_a,info)
+    call prec%apply(w,w1,desc_a,info,trans=trans_)
     call psb_geaxpby(sone,w1,sone,x,desc_a,info)
   end subroutine rebuildx
 

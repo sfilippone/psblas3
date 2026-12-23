@@ -1,10 +1,17 @@
 ! Rank-1 Lyapunov equation for a distributed advection-diffusion-reaction stencil.
+! A is the negative of the semidiscrete PDE generator and is SPD at zero velocity.
+! The Gramian satisfies A*X + X*A^T = c*c^T.
 ! Run with a .inp file path, or use psb_lyapunov2d.inp from the runs directory.
+! Optional records after the outer trace: basis, inner solver, preconditioner,
+! inner tolerance, inner iteration limit, and restart length.
+! Optional BJAC records follow in pdegen order: subsolver, ILU variant,
+! scaling, forward fill, inverse fill, forward threshold, inverse threshold, AINV algorithm.
 program psb_dlyapunov_sample
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
-  use psb_krylov_mod, only : psb_d_polynomial_krylov_type
+  use psb_krylov_mod, only : psb_d_polynomial_krylov_type, psb_d_extended_krylov_type
   use psb_mex_mod, only : psb_gelyapunov
+  use psb_prec_mod, only : psb_dprec_type
 !$ use omp_lib, only : omp_get_num_threads
   implicit none
 
@@ -12,7 +19,9 @@ program psb_dlyapunov_sample
   type(psb_desc_type), target :: desc
   type(psb_dspmat_type), target :: a
   type(psb_d_vect_type), target :: c
+  type(psb_dprec_type), target :: prec
   type(psb_d_polynomial_krylov_type) :: space
+  type(psb_d_extended_krylov_type) :: extended_space
   real(psb_dpk_), allocatable :: y(:,:)
 
   integer(psb_ipk_) :: d = 0, m = 0, maxit = 500, trace = 0
@@ -21,13 +30,23 @@ program psb_dlyapunov_sample
   real(psb_dpk_) :: center(3) = 0, sigma = 0, tol = 1.0e-4_psb_dpk_
   character(16) :: rhs = 'gaussian'
   character(16) :: afmt = ''
+  character(16) :: basis = 'POLYNOMIAL', solver = 'AUTO', ptype = 'DIAG'
+  integer(psb_ipk_) :: inner_maxit = 1000, inner_restart = 10
+  real(psb_dpk_) :: inner_tol = sqrt(epsilon(1.0_psb_dpk_))
+  type ainvparms
+    character(16) :: alg = 'ILU', ilu_alg = 'NONE', ilut_scale = 'NONE', orth_alg = 'LLK'
+    integer(psb_ipk_) :: fill = 0, inv_fill = 1
+    real(psb_dpk_) :: thresh = 0.1_psb_dpk_, inv_thresh = 0.1_psb_dpk_
+  end type ainvparms
+  type(ainvparms) :: parms
 
   integer(psb_mpk_) :: me, np
-  integer(psb_ipk_) :: info, solve_info, iter, axis, nth
+  integer(psb_ipk_) :: info, solve_info, iter, axis, nth, basis_dim
+  integer(psb_epk_) :: amatsize, descsize, csize, vsize, ysize, ntasks, precsize
   integer(psb_lpk_) :: n, stride(3)
-  real(psb_dpk_) :: t1, tcreate, tsolve
+  real(psb_dpk_) :: t1, tcreate, tsolve, tprec
   real(psb_dpk_) :: h, diffusion, advection, sub(3), diag(3), sup(3), residual
-  logical :: upwind(3), symmetric
+  logical :: upwind(3), symmetric, extended, positive_prec
 
   call psb_init(ctxt)
   call psb_info(ctxt, me, np)
@@ -53,20 +72,43 @@ program psb_dlyapunov_sample
   do axis = 1, d
     advection = velocity(axis)/h
     upwind(axis) = abs(advection)/2 > diffusion
-    sub(axis) = diffusion + advection/2
-    diag(axis) = -2*diffusion
-    sup(axis) = diffusion - advection/2
+    sub(axis) = -diffusion - advection/2
+    diag(axis) = 2*diffusion
+    sup(axis) = -diffusion + advection/2
     if (upwind(axis)) then
-      sub(axis) = diffusion + max(advection,0.0_psb_dpk_)
-      diag(axis) = -2*diffusion - abs(advection)
-      sup(axis) = diffusion - min(advection,0.0_psb_dpk_)
+      sub(axis) = -diffusion - max(advection,0.0_psb_dpk_)
+      diag(axis) = 2*diffusion + abs(advection)
+      sup(axis) = -diffusion + min(advection,0.0_psb_dpk_)
     end if
   end do
   call check(merge(psb_success_,psb_err_invalid_input_, &
     all(ieee_is_finite(sub(1:d))) .and. all(ieee_is_finite(sup(1:d))) .and. &
-    ieee_is_finite(sum(diag(1:d))-alpha)), 'stencil coefficients')
+    ieee_is_finite(sum(diag(1:d))+alpha)), 'stencil coefficients')
 
   symmetric = all(velocity(1:d) == 0)
+  extended = (basis == 'EXTENDED')
+  if (extended) then
+    select case (ptype)
+    case ('NONE','NOPREC','DIAG','BJAC')
+    case default
+      call check(psb_err_invalid_input_, 'preconditioner must be NONE, DIAG or BJAC')
+    end select
+    if (.not. ieee_is_finite(inner_tol) .or. inner_tol <= 0 .or. inner_tol > 1 .or. &
+        inner_maxit < 1 .or. inner_restart < 1) &
+      call check(psb_err_invalid_input_, 'require 0 < inner tolerance <= 1 and positive iteration and restart limits')
+
+    positive_prec = (ptype /= 'BJAC')
+    if (solver == 'AUTO') solver = trim(merge('FCG  ','GMRES',symmetric .and. positive_prec))
+    select case (solver)
+    case ('CG','FCG','SSTEPCG','MINRES','PMINRES')
+      if (.not. symmetric .or. .not. positive_prec) &
+        call check(psb_err_invalid_input_, 'selected inner solver requires zero velocity and NONE or DIAG')
+    case ('GMRES','RGMRES','GCR','CGS','BICG','BICGSTAB','BICGSTABL')
+    case default
+      call check(psb_err_invalid_input_, 'unknown inner solver: '//trim(solver))
+    end select
+  end if
+
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   call assemble()
@@ -78,21 +120,136 @@ program psb_dlyapunov_sample
     do axis = 1, d
       write(psb_out_unit,'(a,i0,2a)') 'Axis ', axis, ': ', trim(merge('upwind ', 'central', upwind(axis)))
     end do
-    write(psb_out_unit,'(2a)') 'Krylov basis: ', trim(merge('Lanczos', 'Arnoldi', symmetric))
+    if (extended) then
+      write(psb_out_unit,'(2a)') 'Krylov basis: ', trim(basis)
+    else
+      write(psb_out_unit,'(4a)') 'Krylov basis: ', trim(basis), ' / ', trim(merge('Lanczos', 'Arnoldi', symmetric))
+    end if
+  end if
+
+  if (extended) then
+    if (me == psb_root_) then
+      write(psb_out_unit,'(2a)') 'Inner solver: ', trim(solver)
+      write(psb_out_unit,'(a,es12.5)') 'Inner relative tolerance: ', inner_tol
+      write(psb_out_unit,'(a,i0,a,i0)') 'Inner iteration limit: ', inner_maxit, ', restart: ', inner_restart
+      write(psb_out_unit,'(2a)') 'Preconditioner: ', trim(ptype)
+    end if
+    call prec%init(ctxt,ptype,info)
+    call check(info, 'initialize preconditioner')
+
+    ! Set the options for the BJAC preconditioner.
+    if (psb_toupper(ptype) == 'BJAC') then
+      call prec%set('sub_solve', parms%alg, info)
+      call check(info, 'set BJAC subsolver')
+      select case (psb_toupper(parms%alg))
+      case ('ILU')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('ilu_alg', parms%ilu_alg, info)
+      case ('ILUT')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      case ('AINV')
+        call prec%set('inv_thresh', parms%inv_thresh, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+        if (info == psb_success_) call prec%set('ainv_alg', parms%orth_alg, info)
+      case ('INVK')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      case ('INVT')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
+        if (info == psb_success_) call prec%set('inv_thresh', parms%inv_thresh, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      end select
+      call check(info, 'set BJAC options')
+    end if
+
+    call psb_barrier(ctxt)
+    t1 = psb_wtime()
+    call prec%build(a,desc,info)
+    call check(info, 'build preconditioner')
+    tprec = psb_wtime() - t1
+    call psb_amx(ctxt,tprec)
+    call prec%descr(info)
+    call check(info, 'describe preconditioner')
   end if
 
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_gelyapunov(space, a, desc, c, y, maxit, tol, trace=trace, issym=symmetric, &
-    info=solve_info, iter=iter, err=residual)
+  if (extended) then
+    call psb_gelyapunov(extended_space, a, desc, c, prec, y, maxit, tol, trace=trace, issym=symmetric, &
+      info=solve_info, iter=iter, err=residual, solver=solver, inner_tol=inner_tol, inner_maxit=inner_maxit, &
+      inner_restart=inner_restart)
+  else
+    call psb_gelyapunov(space, a, desc, c, y, maxit, tol, trace=trace, issym=symmetric, &
+      info=solve_info, iter=iter, err=residual)
+  end if
   if (solve_info /= -1) call check(solve_info, 'Lyapunov solve')
+  ! Recover the Gramian for the positive RHS by linearity in the RHS.
+  y = -y
   call psb_barrier(ctxt)
   tsolve = psb_wtime() - t1
   call psb_amx(ctxt,tsolve)
-  call print_performance()
 
-  call space%free(info)
-  call check(info, 'free Krylov space')
+  amatsize = a%sizeof()
+  descsize = desc%sizeof()
+  csize = c%sizeof()
+  if (extended) then
+    vsize = extended_space%V%sizeof()
+    basis_dim = extended_space%size
+    precsize = prec%sizeof(global=.true.)
+  else
+    vsize = space%V%sizeof()
+    basis_dim = space%size
+  end if
+  ysize = 0
+  if (allocated(y)) ysize = size(y,kind=psb_epk_) * (storage_size(y,kind=psb_epk_)/8)
+  ntasks = nth
+  call psb_sum(ctxt,amatsize)
+  call psb_sum(ctxt,descsize)
+  call psb_sum(ctxt,csize)
+  call psb_sum(ctxt,vsize)
+  call psb_sum(ctxt,ysize)
+  call psb_sum(ctxt,ntasks)
+
+  if (me == psb_root_) then
+    write(psb_out_unit,'()')
+    write(psb_out_unit,'("Number of processes             : ",i12)') np
+    write(psb_out_unit,'("Number of threads on root       : ",i12)') nth
+    write(psb_out_unit,'("Total number of tasks           : ",i12)') ntasks
+    write(psb_out_unit,'("Matrix size                     : ",i12)') n
+    write(psb_out_unit,'("Overall matrix creation time    : ",es12.5)') tcreate
+    if (extended) write(psb_out_unit,'("Preconditioner construction time : ",es12.5)') tprec
+    write(psb_out_unit,'("Time to solve Lyapunov equation  : ",es12.5)') tsolve
+    if (iter > 0) write(psb_out_unit,'("Time per iteration              : ",es12.5)') tsolve/iter
+    write(psb_out_unit,'("Number of iterations            : ",i12)') iter
+    write(psb_out_unit,'("Basis dimension                 : ",i12)') basis_dim
+    write(psb_out_unit,'("Convergence indicator on exit   : ",es12.5)') residual
+    write(psb_out_unit,'("Info on exit                    : ",i12)') solve_info
+    write(psb_out_unit,'("Total memory for          A (B)  : ",i12)') amatsize
+    if (extended) write(psb_out_unit,'("Total memory for       PREC (B)  : ",i12)') precsize
+    write(psb_out_unit,'("Total memory for     DESC_A (B)  : ",i12)') descsize
+    write(psb_out_unit,'("Total memory for          c (B)  : ",i12)') csize
+    write(psb_out_unit,'("Total memory for    basis V (B)  : ",i12)') vsize
+    write(psb_out_unit,'("Total memory for  reduced Y (B)  : ",i12)') ysize
+    write(psb_out_unit,'("Storage format for            A  : ",a)') a%get_fmt()
+    write(psb_out_unit,'("Storage format for       DESC_A  : ",a)') desc%get_fmt()
+    if (solve_info == -1) write(psb_out_unit,'(a)') 'The requested tolerance was not reached.'
+  end if
+
+  if (extended) then
+    call extended_space%free(info)
+    call check(info, 'free extended Krylov space')
+    call prec%free(info)
+    call check(info, 'free preconditioner')
+  else
+    call space%free(info)
+    call check(info, 'free polynomial Krylov space')
+  end if
   call psb_gefree(c, desc, info)
   call check(info, 'free sensor vector')
   call psb_spfree(a, desc, info)
@@ -125,7 +282,7 @@ contains
       npar = 0
       read(inp_unit,*,iostat=status,iomsg=message) npar
       if (status /= 0) call check(psb_err_invalid_input_, 'input record count: '//trim(message))
-      if (npar < 9 .or. npar > 12) call check(psb_err_invalid_input_, 'expected 9 to 12 input records')
+      if (npar < 9 .or. npar > 26) call check(psb_err_invalid_input_, 'expected 9 to 26 input records')
 
       read(inp_unit,*,iostat=status,iomsg=message) afmt
       if (status == 0) read(inp_unit,*,iostat=status,iomsg=message) d
@@ -150,13 +307,61 @@ contains
       if (status == 0 .and. npar >= 10) read(inp_unit,*,iostat=status,iomsg=message) maxit
       if (status == 0 .and. npar >= 11) read(inp_unit,*,iostat=status,iomsg=message) tol
       if (status == 0 .and. npar >= 12) read(inp_unit,*,iostat=status,iomsg=message) trace
+      if (status == 0 .and. npar >= 13) read(inp_unit,*,iostat=status,iomsg=message) basis
+      if (status == 0 .and. npar >= 14) read(inp_unit,*,iostat=status,iomsg=message) solver
+      if (status == 0 .and. npar >= 15) read(inp_unit,*,iostat=status,iomsg=message) ptype
+      if (status == 0 .and. npar >= 16) read(inp_unit,*,iostat=status,iomsg=message) inner_tol
+      if (status == 0 .and. npar >= 17) read(inp_unit,*,iostat=status,iomsg=message) inner_maxit
+      if (status == 0 .and. npar >= 18) read(inp_unit,*,iostat=status,iomsg=message) inner_restart
+      if (status == 0 .and. npar >= 19) read(inp_unit,*,iostat=status,iomsg=message) parms%alg
+      if (status == 0 .and. npar >= 20) read(inp_unit,*,iostat=status,iomsg=message) parms%ilu_alg
+      if (status == 0 .and. npar >= 21) read(inp_unit,*,iostat=status,iomsg=message) parms%ilut_scale
+      if (status == 0 .and. npar >= 22) read(inp_unit,*,iostat=status,iomsg=message) parms%fill
+      if (status == 0 .and. npar >= 23) read(inp_unit,*,iostat=status,iomsg=message) parms%inv_fill
+      if (status == 0 .and. npar >= 24) read(inp_unit,*,iostat=status,iomsg=message) parms%thresh
+      if (status == 0 .and. npar >= 25) read(inp_unit,*,iostat=status,iomsg=message) parms%inv_thresh
+      if (status == 0 .and. npar >= 26) read(inp_unit,*,iostat=status,iomsg=message) parms%orth_alg
       close(inp_unit)
       if (status /= 0) then
         write(psb_err_unit,'(4a)') 'Could not read file ', trim(filename), ': ', trim(message)
         call check(psb_err_invalid_input_, 'read input parameters')
       end if
       afmt = psb_toupper(afmt)
-      call validate_input()
+      basis = psb_toupper(basis)
+      solver = psb_toupper(solver)
+      ptype = psb_toupper(ptype)
+      if (len_trim(afmt) == 0) call check(psb_err_invalid_input_, 'matrix format must be specified')
+      if (m < 1 .or. maxit < 1 .or. trace < 0) &
+        call check(psb_err_invalid_input_, 'm and maxit must be positive, and trace nonnegative')
+      if (.not. all(ieee_is_finite([length,nu,alpha,tol,velocity(1:d)]))) &
+        call check(psb_err_invalid_input_, 'PDE and solver parameters must be finite')
+      if (length <= 0 .or. nu <= 0 .or. alpha < 0 .or. tol <= 0) &
+        call check(psb_err_invalid_input_, 'length, nu and tol must be positive, and alpha nonnegative')
+      if (basis /= 'POLYNOMIAL' .and. basis /= 'EXTENDED') &
+        call check(psb_err_invalid_input_, 'basis must be POLYNOMIAL or EXTENDED')
+      if (basis == 'EXTENDED' .and. ptype == 'BJAC') then
+        select case (psb_toupper(parms%alg))
+        case ('ILU','ILUT','INVK','INVT','AINV')
+        case default
+          call check(psb_err_invalid_input_, 'BJAC subsolver must be ILU, ILUT, INVK, INVT or AINV')
+        end select
+        if (min(parms%fill,parms%inv_fill) < 0 .or. min(parms%thresh,parms%inv_thresh) < 0 .or. &
+            .not. all(ieee_is_finite([parms%thresh,parms%inv_thresh]))) &
+          call check(psb_err_invalid_input_, 'BJAC fill levels and drop thresholds must be nonnegative and finite')
+      end if
+
+      select case (rhs)
+      case ('GAUSSIAN')
+        if (.not. all(ieee_is_finite([sigma,center(1:d)]))) &
+          call check(psb_err_invalid_input_, 'Gaussian parameters must be finite')
+        if (sigma <= 0 .or. any(center(1:d) <= 0) .or. any(center(1:d) >= length)) &
+          call check(psb_err_invalid_input_, 'sigma must be positive and the center inside the domain')
+      case ('NODE')
+        if (any(node(1:d) < 1) .or. any(node(1:d) > m)) &
+          call check(psb_err_invalid_input_, 'sensor node must be an interior grid index')
+      case default
+        call check(psb_err_invalid_input_, 'rhs must be gaussian or node')
+      end select
     end if
 
     call psb_bcast(ctxt,afmt)
@@ -173,30 +378,21 @@ contains
     call psb_bcast(ctxt,maxit)
     call psb_bcast(ctxt,tol)
     call psb_bcast(ctxt,trace)
+    call psb_bcast(ctxt,basis)
+    call psb_bcast(ctxt,solver)
+    call psb_bcast(ctxt,ptype)
+    call psb_bcast(ctxt,inner_tol)
+    call psb_bcast(ctxt,inner_maxit)
+    call psb_bcast(ctxt,inner_restart)
+    call psb_bcast(ctxt,parms%alg)
+    call psb_bcast(ctxt,parms%ilu_alg)
+    call psb_bcast(ctxt,parms%ilut_scale)
+    call psb_bcast(ctxt,parms%fill)
+    call psb_bcast(ctxt,parms%inv_fill)
+    call psb_bcast(ctxt,parms%thresh)
+    call psb_bcast(ctxt,parms%inv_thresh)
+    call psb_bcast(ctxt,parms%orth_alg)
   end subroutine get_parms
-
-  subroutine validate_input()
-    if (len_trim(afmt) == 0) call check(psb_err_invalid_input_, 'matrix format must be specified')
-    if (m < 1 .or. maxit < 1 .or. trace < 0) &
-      call check(psb_err_invalid_input_, 'm and maxit must be positive, and trace nonnegative')
-    if (.not. all(ieee_is_finite([length,nu,alpha,tol,velocity(1:d)]))) &
-      call check(psb_err_invalid_input_, 'PDE and solver parameters must be finite')
-    if (length <= 0 .or. nu <= 0 .or. alpha < 0 .or. tol <= 0) &
-      call check(psb_err_invalid_input_, 'length, nu and tol must be positive, and alpha nonnegative')
-
-    select case (rhs)
-    case ('GAUSSIAN')
-      if (.not. all(ieee_is_finite([sigma,center(1:d)]))) &
-        call check(psb_err_invalid_input_, 'Gaussian parameters must be finite')
-      if (sigma <= 0 .or. any(center(1:d) <= 0) .or. any(center(1:d) >= length)) &
-        call check(psb_err_invalid_input_, 'sigma must be positive and the center inside the domain')
-    case ('NODE')
-      if (any(node(1:d) < 1) .or. any(node(1:d) > m)) &
-        call check(psb_err_invalid_input_, 'sensor node must be an interior grid index')
-    case default
-      call check(psb_err_invalid_input_, 'rhs must be gaussian or node')
-    end select
-  end subroutine validate_input
 
   subroutine assemble()
     integer(psb_lpk_), allocatable :: rows(:)
@@ -225,7 +421,7 @@ contains
       row = p
       entry = 1
       col(entry) = p
-      value(entry) = sum(diag(1:d)) - alpha
+      value(entry) = sum(diag(1:d)) + alpha
       do axis = 1, d
         grid(axis) = int(mod((p-1)/stride(axis),int(m,psb_lpk_)),psb_ipk_) + 1
         ! Skip neighbors on the homogeneous Dirichlet boundary.
@@ -261,45 +457,6 @@ contains
     call psb_geasb(c,desc,status)
     call check(status, 'assemble sensor vector')
   end subroutine assemble
-
-  subroutine print_performance()
-    integer(psb_epk_) :: amatsize, descsize, csize, vsize, ysize, ntasks
-
-    amatsize = a%sizeof()
-    descsize = desc%sizeof()
-    csize = c%sizeof()
-    vsize = space%V%sizeof()
-    ysize = 0
-    if (allocated(y)) ysize = size(y,kind=psb_epk_) * (storage_size(y,kind=psb_epk_)/8)
-    ntasks = nth
-    call psb_sum(ctxt,amatsize)
-    call psb_sum(ctxt,descsize)
-    call psb_sum(ctxt,csize)
-    call psb_sum(ctxt,vsize)
-    call psb_sum(ctxt,ysize)
-    call psb_sum(ctxt,ntasks)
-
-    if (me /= psb_root_) return
-    write(psb_out_unit,'()')
-    write(psb_out_unit,'("Number of processes             : ",i12)') np
-    write(psb_out_unit,'("Number of threads on root       : ",i12)') nth
-    write(psb_out_unit,'("Total number of tasks           : ",i12)') ntasks
-    write(psb_out_unit,'("Matrix size                     : ",i12)') n
-    write(psb_out_unit,'("Overall matrix creation time    : ",es12.5)') tcreate
-    write(psb_out_unit,'("Time to solve Lyapunov equation  : ",es12.5)') tsolve
-    if (iter > 0) write(psb_out_unit,'("Time per iteration              : ",es12.5)') tsolve/iter
-    write(psb_out_unit,'("Number of iterations            : ",i12)') iter
-    write(psb_out_unit,'("Convergence indicator on exit   : ",es12.5)') residual
-    write(psb_out_unit,'("Info on exit                    : ",i12)') solve_info
-    write(psb_out_unit,'("Total memory for          A (B)  : ",i12)') amatsize
-    write(psb_out_unit,'("Total memory for     DESC_A (B)  : ",i12)') descsize
-    write(psb_out_unit,'("Total memory for          c (B)  : ",i12)') csize
-    write(psb_out_unit,'("Total memory for    basis V (B)  : ",i12)') vsize
-    write(psb_out_unit,'("Total memory for  reduced Y (B)  : ",i12)') ysize
-    write(psb_out_unit,'("Storage format for            A  : ",a)') a%get_fmt()
-    write(psb_out_unit,'("Storage format for       DESC_A  : ",a)') desc%get_fmt()
-    if (solve_info == -1) write(psb_out_unit,'(a)') 'The requested tolerance was not reached.'
-  end subroutine print_performance
 
   subroutine check(status,operation)
     integer(psb_ipk_), intent(in) :: status

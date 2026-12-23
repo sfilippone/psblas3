@@ -23,7 +23,8 @@ lib:  objs
 	$(RANLIB) $(HERE)/$(LIBNAME)
 	/bin/cp -p $(HERE)/$(LIBNAME) $(LIBDIR)
 
-psb_slinsolve_cbind_mod.o psb_dlinsolve_cbind_mod.o psb_clinsolve_cbind_mod.o psb_zlinsolve_cbind_mod.o: psb_base_linsolve_cbind_mod.o
+psb_slinsolve_cbind_mod.o psb_dlinsolve_cbind_mod.o psb_clinsolve_cbind_mod.o psb_zlinsolve_cbind_mod.o: \
+	psb_base_linsolve_cbind_mod.o $(MODDIR)/psb_linsolve_mod$(.mod)
 veryclean: clean
 	/bin/rm -f $(HERE)/$(LIBNAME)
 

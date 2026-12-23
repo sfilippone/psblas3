@@ -2329,7 +2329,7 @@ AC_CHECK_HEADER([cuda_runtime.h],
  [pac_cuda_header_ok=no; CUDA_INCLUDES=""])
 
 if test "x$pac_cuda_header_ok" == "xyes" ; then 
- CUDA_LIBS="-lcusparse -lcublas -lcudart $CUDA_LIBDIR"
+ CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
  LIBS="$CUDA_LIBS -lm $LIBS";
  AC_MSG_CHECKING([for cudaMemcpy in $CUDA_LIBS])
  AC_TRY_LINK_FUNC(cudaMemcpy, 
@@ -2393,7 +2393,7 @@ if test "x$pac_cv_have_cuda" == "xyes"; then
    CUDA_DEFINES="-DHAVE_CUDA"
    CPPFLAGS="$CUDA_INCLUDES $CPPFLAGS"
    CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
-  CUDA_LIBS="-lcusparse -lcublas -lcudart $CUDA_LIBDIR"
+  CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
   LIBS="$CUDA_LIBS -lm $LIBS";
   AC_MSG_CHECKING([for CUDA version])
   AC_LINK_IFELSE([AC_LANG_SOURCE([

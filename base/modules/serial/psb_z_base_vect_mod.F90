@@ -1649,6 +1649,8 @@ module psb_z_base_multivect_mod
   private
   public  :: psb_z_base_multivect, psb_z_base_multivect_type
 
+  public :: psb_z_qr_factor, psb_z_qr_apply, psb_z_qr_check_rank
+
   type psb_z_base_multivect_type
     !> Values.
     complex(psb_dpk_), allocatable     :: v(:, :)
@@ -1668,6 +1670,9 @@ module psb_z_base_multivect_mod
     integer(psb_ipk_), allocatable  :: iv(:)
 
   contains
+    procedure, pass(x) :: qr_factor_local => z_base_mlv_qr_factor_local
+    procedure, nopass :: has_device_qr => z_base_mlv_has_device_qr
+    procedure, pass(x) :: device_qr => z_base_mlv_device_qr
     !
     !  Constructors/allocators
     !
@@ -1845,6 +1850,45 @@ module psb_z_base_multivect_mod
     generic, public    :: sct      => sctb, sctbr2, sctb_x, sctb_buf
     procedure, pass(y) :: sctb_buf_col => z_base_mlv_sctb_buf_col
   end type psb_z_base_multivect_type
+
+  interface
+    module subroutine z_base_mlv_qr_factor_local(x, rows, factor, tau, r, info)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: rows(:)
+      complex(psb_dpk_), intent(out) :: factor(:,:), tau(:), r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module logical function z_base_mlv_has_device_qr()
+    end function
+
+    module subroutine z_base_mlv_device_qr(x, rows, r, desc, info)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: rows(:)
+      complex(psb_dpk_), intent(inout) :: r(:,:)
+      ! The serial layer is built before the communication descriptor.
+      class(*), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_z_qr_factor(factor, tau, r, info)
+      complex(psb_dpk_), contiguous, intent(inout) :: factor(:,:)
+      complex(psb_dpk_), intent(out) :: tau(:), r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_z_qr_apply(factor, tau, x, info)
+      complex(psb_dpk_), contiguous, intent(in) :: factor(:,:)
+      complex(psb_dpk_), intent(in) :: tau(:)
+      complex(psb_dpk_), contiguous, intent(inout) :: x(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_z_qr_check_rank(r, info)
+      complex(psb_dpk_), contiguous, intent(in) :: r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+  end interface
 
   interface psb_z_base_multivect
     module procedure constructor, size_const

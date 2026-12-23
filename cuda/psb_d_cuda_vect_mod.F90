@@ -1551,10 +1551,13 @@ module psb_d_cuda_multivect_mod
   use psb_i_cuda_vect_mod
   use psb_i_vectordev_mod
   use psb_d_vectordev_mod
+  use psb_base_vectordev_mod, only : qrMultiVecDevice
+  use psb_i_base_vect_mod, only : psb_i_base_vect_type
 
   integer(psb_ipk_), parameter, private :: is_host = -1
   integer(psb_ipk_), parameter, private :: is_sync = 0 
   integer(psb_ipk_), parameter, private :: is_dev  = 1 
+
   
   type, extends(psb_d_base_multivect_type) :: psb_d_multivect_cuda
     integer(psb_ipk_)           :: state = is_host, m_nrows = 0, m_ncols = 0
@@ -1567,9 +1570,8 @@ module psb_d_cuda_multivect_mod
     type(c_ptr)                 :: dt_p_buf = c_null_ptr
     type(c_ptr)                 :: i_buf = c_null_ptr
     integer                     :: i_buf_sz = 0
-    ! device communication buffer, held while DC_ON (see dev_comm_begin)
-    type(c_ptr)                 :: dc_buf = c_null_ptr
-    logical                     :: dc_on  = .false.
+    type(c_ptr), private :: dc_buf = c_null_ptr
+    logical, private :: dc_on = .false., dc_held = .false.
   contains
     !
     !  Constructors/allocators
@@ -1610,6 +1612,8 @@ module psb_d_cuda_multivect_mod
     !
     procedure, pass(x) :: set_scal  => d_cuda_multi_set_scal
     procedure, pass(x) :: set_vect  => d_cuda_multi_set_vect
+    procedure, nopass :: has_device_qr => d_cuda_has_device_qr
+    procedure, pass(x) :: device_qr => d_cuda_device_qr
 
     ! 
     ! AXPY - like operations 
@@ -1687,12 +1691,12 @@ module psb_d_cuda_multivect_mod
     procedure, pass(x) :: gthzbuf_col       => d_cuda_multi_gthzbuf_col
     procedure, pass(y) :: sctb_buf          => d_cuda_multi_sctb_buf
     procedure, pass(y) :: sctb_buf_col      => d_cuda_multi_sctb_buf_col
-    procedure, pass(x) :: dev_comm          => d_cuda_multi_dev_comm
-    procedure, pass(x) :: comm_buf_ptr      => d_cuda_multi_comm_buf_ptr
-    procedure, pass(x) :: comm_buf_copy     => d_cuda_multi_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin    => d_cuda_multi_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end      => d_cuda_multi_dev_comm_end
-final :: d_cuda_multi_vect_finalize
+    procedure, pass(x) :: dev_comm       => d_cuda_multi_dev_comm
+    procedure, pass(x) :: comm_buf_ptr   => d_cuda_multi_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy  => d_cuda_multi_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => d_cuda_multi_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => d_cuda_multi_dev_comm_end
+    final :: d_cuda_multi_vect_finalize
   end type psb_d_multivect_cuda
 
   public  :: psb_d_multivect_cuda
@@ -1967,6 +1971,7 @@ contains
 
     info = psb_success_
     nb   = n * x%get_ncols()
+    if (x%dc_held) return
     if(psb_cuda_DeviceHasUVA()) then
       if(allocated(x%combuf)) then
         if(size(x%combuf) < nb) then
@@ -2009,6 +2014,7 @@ contains
     integer(psb_ipk_), intent(out)             :: info
 
     info = psb_success_
+    if (x%dc_held) return
     if(psb_cuda_get_maybe_free_buffer()) call x%free_buffer(info)
   end subroutine d_cuda_multi_maybe_free_buffer
 
@@ -2055,7 +2061,7 @@ contains
     hbuf = x%dt_buf
     if(uva) hbuf = x%dt_p_buf
     if(x%dc_on) hbuf = x%dc_buf
-select type(ii => idx)
+    select type(ii => idx)
       class is (psb_i_vect_cuda)
         if(ii%is_host()) call ii%sync()
         info = igathMultiVecDeviceDoubleVecIdx(x%deviceVect, col - 1, n, i, ii%deviceVect, ixb, hbuf, 1)
@@ -2241,6 +2247,7 @@ select type(ii => idx)
     class(psb_d_multivect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(in)              :: n
 
+    if(x%dc_held) return
     if(x%dc_on) call x%dev_comm_end()
     x%dc_buf = c_null_ptr
     if(.not. psb_cuda_get_dev_comm()) return
@@ -2251,6 +2258,7 @@ select type(ii => idx)
     implicit none
     class(psb_d_multivect_cuda), intent(inout) :: x
 
+    if(x%dc_held) return
     if(x%dc_on) call psb_cuda_comm_buf_release()
     x%dc_on  = .false.
     x%dc_buf = c_null_ptr
@@ -2693,6 +2701,139 @@ select type(ii => idx)
     call x%psb_d_base_multivect_type%set_vect(val)
     call x%set_host()
   end subroutine d_cuda_multi_set_vect
+
+  logical function d_cuda_has_device_qr() result(res)
+    res = .true.
+  end function
+
+  subroutine d_cuda_device_qr(x, rows, r, desc, info)
+    class(psb_d_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: rows(:)
+    real(psb_dpk_), intent(inout) :: r(:,:)
+    class(*), intent(in) :: desc
+    integer(psb_ipk_), intent(out) :: info
+
+    select type (desc)
+    type is (psb_desc_type)
+      call d_cuda_distributed_qr(x, rows, r, desc, info)
+    class default
+      info = psb_err_invalid_cd_state_
+    end select
+  end subroutine
+
+  subroutine d_cuda_distributed_qr(x, rows, r, desc, info)
+    class(psb_d_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: rows(:)
+    real(psb_dpk_), intent(inout) :: r(:,:)
+    type(psb_desc_type), intent(in) :: desc
+    integer(psb_ipk_), intent(out) :: info
+    type(psb_ctxt_type) :: ctxt
+    type(psb_d_multivect_type) :: q
+    type(c_ptr) :: old_device
+    class(psb_i_base_vect_type), pointer :: indices
+    real(psb_dpk_), allocatable, target :: root_r(:,:)
+    integer(psb_mpk_) :: me, np
+    integer(psb_ipk_) :: nc, n, list_size, peers, recv, send
+    integer(c_int) :: status, fcomm, root
+
+    ctxt = desc%get_context()
+    call psb_info(ctxt, me, np)
+    nc = desc%get_local_cols()
+    n = x%get_ncols()
+    info = psb_success_
+    if (np > 1 .and. .not. psb_cuda_get_dev_comm()) info = psb_err_invalid_mvect_state_
+    call psb_max(ctxt, info)
+    if (info /= psb_success_) then
+      call psb_errpush(info, 'psb_geqr', a_err='CUDA-aware MPI required for CUDA QR')
+      return
+    end if
+
+    if (x%is_host()) then
+      call x%sync()
+      if (.not. x%is_sync()) info = psb_err_internal_error_
+    end if
+    if (info == psb_success_) then
+      allocate(root_r(n,n), stat=info)
+      if (info == psb_success_) allocate(psb_d_multivect_cuda :: q%v, stat=info)
+      if (info /= psb_success_) info = psb_err_alloc_dealloc_
+    end if
+    call psb_max(ctxt, info)
+    if (info /= psb_success_) return
+
+    select type (device_q => q%v)
+    type is (psb_d_multivect_cuda)
+      status = FallocMultiVecDevice(device_q%deviceVect, int(n,c_int), &
+        getMultiVecDeviceSize(x%deviceVect), spgpu_type_double)
+      info = d_cuda_qr_info(status)
+      device_q%m_nrows = x%m_nrows
+      device_q%m_ncols = n
+      call device_q%set_asb()
+      call device_q%set_dev()
+      call psb_max(ctxt, info)
+      if (info /= psb_success_) return
+
+      fcomm = 0_c_int
+      root = 0_c_int
+#if !defined(PSB_SERIAL_MPI)
+      fcomm = int(psb_get_mpi_comm(ctxt),c_int)
+      root = int(psb_get_mpi_rank(ctxt,psb_root_),c_int)
+#endif
+      status = qrMultiVecDevice(x%deviceVect, device_q%deviceVect, int(rows,c_int), &
+        size(rows,kind=c_int), int(n,c_int), int(nc,c_int), spgpu_type_double, &
+        merge(1_c_int,0_c_int,desc%is_repl()), fcomm, root, c_loc(root_r))
+      info = d_cuda_qr_info(status)
+      if (info == psb_success_ .and. me == psb_root_) call psb_d_qr_check_rank(root_r, info)
+      call psb_max(ctxt, info)
+      if (info /= psb_success_) return
+
+      if (np > 1 .and. .not. desc%is_repl()) then
+        ! Reserve the shared device buffer before posting any halo messages.
+        ! Keep it through both exchanges so neither can stage the payload.
+        call desc%get_list_p(psb_comm_mov_, indices, peers, recv, send, info)
+        list_size = 0
+        if (info == psb_success_) then
+          list_size = size(indices%v,kind=psb_ipk_)
+          call desc%get_list_p(psb_comm_halo_, indices, peers, recv, send, info)
+        end if
+        if (info == psb_success_) list_size = max(list_size,size(indices%v,kind=psb_ipk_))
+        if (int(list_size,psb_epk_)*n > huge(0_c_int)) info = psb_err_invalid_mvect_size_
+        if (info == psb_success_) call device_q%new_buffer(list_size, info)
+        if (info == psb_success_) then
+          call device_q%dev_comm_begin(n*list_size)
+          if (.not. device_q%dev_comm()) info = psb_err_alloc_dealloc_
+        end if
+        call psb_max(ctxt, info)
+        device_q%dc_held = device_q%dev_comm()
+        if (info == psb_success_) call psb_halo(q, desc, info, data=psb_comm_mov_)
+        call psb_max(ctxt, info)
+        if (info == psb_success_) call psb_halo(q, desc, info)
+        device_q%dc_held = .false.
+        call device_q%dev_comm_end()
+        call psb_max(ctxt, info)
+        if (info /= psb_success_) return
+      end if
+
+      old_device = x%deviceVect
+      x%deviceVect = device_q%deviceVect
+      device_q%deviceVect = old_device
+      call x%set_dev()
+      r = root_r
+    end select
+  end subroutine
+
+  integer(psb_ipk_) function d_cuda_qr_info(status) result(info)
+    integer(c_int), intent(in) :: status
+
+    select case (status)
+    case (spgpu_success)
+      info = psb_success_
+    case (spgpu_outofmem)
+      info = psb_err_alloc_dealloc_
+    case default
+      info = psb_err_from_subroutine_
+    end select
+  end function
+
 
   subroutine d_cuda_mvect_extract_col(m, alpha, x, idx_x, beta, y, info)
     use psi_serial_mod

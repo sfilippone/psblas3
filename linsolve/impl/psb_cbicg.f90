@@ -91,11 +91,13 @@
 !                                            stopped when  |r| <= eps * |b|
 !                                         where r is the (preconditioned, recursive
 !                                         estimate of) residual. 
+!    trans  -  character(optional)        'N', 'T', or 'C' for the matrix and
+!                                         preconditioner operations. Default: 'N'.
 ! 
 !
 
 subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,istop,s1,s2)
+     & itmax,iter,err,itrace,istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_c_linsolve_conv_mod
@@ -112,6 +114,7 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), optional, intent(out)       :: iter
   real(psb_spk_), optional, intent(out) :: err
   type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), optional, intent(in) :: trans
 ! !$   local data
   complex(psb_spk_), allocatable, target   :: aux(:)
   type(psb_c_vect_type), allocatable, target :: wwrk(:)
@@ -131,6 +134,7 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
   type(psb_itconv_type) :: stopdat
   character(len=20)           :: name,ch_err
   character(len=*), parameter :: methdname='BiCG'
+  character(len=1) :: trans_, shadow_trans
 
   info = psb_success_
   name = 'psb_cbicg'
@@ -142,6 +146,19 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
   call psb_info(ctxt, me, np)
   if (debug_level >= psb_debug_ext_)&
        & write(debug_unit,*) me,' ',trim(name),': from psb_info',np
+
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
+  select case (trans_)
+  case ('N')
+    shadow_trans = 'C'
+  case ('T','C')
+    shadow_trans = 'N'
+  case default
+    info = psb_err_iarg_invalid_value_
+    call psb_errpush(info,name,a_err=trans_)
+    goto 9999
+  end select
 
   mglob = desc_a%get_global_rows()
   n_row = desc_a%get_local_rows()
@@ -238,7 +255,7 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
 
 
   call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
-       & desc_a,stopdat,info,s1=s1,s2=s2)
+       & desc_a,stopdat,info,s1=s1,s2=s2,trans=trans_)
   if (info /= psb_success_) Then 
      call psb_errpush(psb_err_from_subroutine_non_,name)
      goto 9999
@@ -251,7 +268,7 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
     if (itx >= itmax_) exit restart  
     it = 0      
     call psb_geaxpby(cone,b,czero,r,desc_a,info)
-    if (info == psb_success_) call psb_spmm(-cone,a,x,cone,r,desc_a,info,work=aux)
+    if (info == psb_success_) call psb_spmm(-cone,a,x,cone,r,desc_a,info,trans=trans_,work=aux)
     if (debug_level >= psb_debug_ext_)&
          & write(debug_unit,*) me,' ',trim(name),' Done spmm',info
     if (info == psb_success_) call psb_geaxpby(cone,r,czero,rt,desc_a,info)
@@ -277,8 +294,17 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
       if (debug_level >= psb_debug_ext_) &
            & write(debug_unit,*) me,' ',trim(name),'iteration: ',itx
 
-      call prec%apply(r,z,desc_a,info,work=aux)
-      if (info == psb_success_) call prec%apply(rt,zt,desc_a,info,trans='c',work=aux)
+      call prec%apply(r,z,desc_a,info,trans=trans_,work=aux)
+      if (info /= psb_success_) goto 9999
+      ! The adjoint of a plain transpose is entrywise conjugation.
+      if (trans_ == 'T') then
+        call ww%set(conjg(rt%get_vect(n_row)))
+        call prec%apply(ww,zt,desc_a,info,trans=shadow_trans,work=aux)
+        if (info == psb_success_) call zt%set(conjg(zt%get_vect(n_row)))
+      else
+        call prec%apply(rt,zt,desc_a,info,trans=shadow_trans,work=aux)
+      end if
+      if (info /= psb_success_) goto 9999
 
       rho_old = rho    
       rho = psb_gedot(rt,z,desc_a,info)
@@ -295,13 +321,19 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
       else
         beta = (rho/rho_old)
         call psb_geaxpby(cone,z,beta,p,desc_a,info)
-        call psb_geaxpby(cone,zt,beta,pt,desc_a,info)
+        call psb_geaxpby(cone,zt,conjg(beta),pt,desc_a,info)
       end if
 
-      call psb_spmm(cone,a,p,czero,q,desc_a,info,&
-           & work=aux)
-      call psb_spmm(cone,a,pt,czero,qt,desc_a,info,&
-           & work=aux,trans='c')
+      call psb_spmm(cone,a,p,czero,q,desc_a,info,trans=trans_,work=aux)
+      if (info /= psb_success_) goto 9999
+      if (trans_ == 'T') then
+        call ww%set(conjg(pt%get_vect(n_row)))
+        call psb_spmm(cone,a,ww,czero,qt,desc_a,info,trans=shadow_trans,work=aux)
+        if (info == psb_success_) call qt%set(conjg(qt%get_vect(n_row)))
+      else
+        call psb_spmm(cone,a,pt,czero,qt,desc_a,info,trans=shadow_trans,work=aux)
+      end if
+      if (info /= psb_success_) goto 9999
 
       sigma = psb_gedot(pt,q,desc_a,info)
       if (sigma == czero) then
@@ -316,7 +348,7 @@ subroutine psb_cbicg_vect(a,prec,b,x,eps,desc_a,info,&
 
       call psb_geaxpby(alpha,p,cone,x,desc_a,info)
       call psb_geaxpby(-alpha,q,cone,r,desc_a,info)
-      call psb_geaxpby(-alpha,qt,cone,rt,desc_a,info)
+      call psb_geaxpby(-conjg(alpha),qt,cone,rt,desc_a,info)
 
       if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
       if (info /= psb_success_) Then 

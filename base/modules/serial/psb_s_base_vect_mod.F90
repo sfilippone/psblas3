@@ -1745,6 +1745,8 @@ module psb_s_base_multivect_mod
   private
   public  :: psb_s_base_multivect, psb_s_base_multivect_type
 
+  public :: psb_s_qr_factor, psb_s_qr_apply, psb_s_qr_check_rank
+
   type psb_s_base_multivect_type
     !> Values.
     real(psb_spk_), allocatable     :: v(:, :)
@@ -1764,6 +1766,9 @@ module psb_s_base_multivect_mod
     integer(psb_ipk_), allocatable  :: iv(:)
 
   contains
+    procedure, pass(x) :: qr_factor_local => s_base_mlv_qr_factor_local
+    procedure, nopass :: has_device_qr => s_base_mlv_has_device_qr
+    procedure, pass(x) :: device_qr => s_base_mlv_device_qr
     !
     !  Constructors/allocators
     !
@@ -1941,6 +1946,45 @@ module psb_s_base_multivect_mod
     generic, public    :: sct      => sctb, sctbr2, sctb_x, sctb_buf
     procedure, pass(y) :: sctb_buf_col => s_base_mlv_sctb_buf_col
   end type psb_s_base_multivect_type
+
+  interface
+    module subroutine s_base_mlv_qr_factor_local(x, rows, factor, tau, r, info)
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: rows(:)
+      real(psb_spk_), intent(out) :: factor(:,:), tau(:), r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module logical function s_base_mlv_has_device_qr()
+    end function
+
+    module subroutine s_base_mlv_device_qr(x, rows, r, desc, info)
+      class(psb_s_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: rows(:)
+      real(psb_spk_), intent(inout) :: r(:,:)
+      ! The serial layer is built before the communication descriptor.
+      class(*), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_s_qr_factor(factor, tau, r, info)
+      real(psb_spk_), contiguous, intent(inout) :: factor(:,:)
+      real(psb_spk_), intent(out) :: tau(:), r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_s_qr_apply(factor, tau, x, info)
+      real(psb_spk_), contiguous, intent(in) :: factor(:,:)
+      real(psb_spk_), intent(in) :: tau(:)
+      real(psb_spk_), contiguous, intent(inout) :: x(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine psb_s_qr_check_rank(r, info)
+      real(psb_spk_), contiguous, intent(in) :: r(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+  end interface
 
   interface psb_s_base_multivect
     module procedure constructor, size_const

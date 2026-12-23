@@ -517,6 +517,50 @@ subroutine psb_zdot_mvect(x, y, xty, desc_a, info, global)
   return
 end subroutine psb_zdot_mvect
 
+subroutine psb_zdot_mvect_array(res, x, y, desc)
+  use psb_base_mod, psb_protect_name => psb_zdot_mvect_array
+  implicit none
+  complex(psb_dpk_), contiguous, intent(out) :: res(:,:)
+  complex(psb_dpk_), contiguous, intent(in) :: x(:,:), y(:,:)
+  type(psb_desc_type), intent(in) :: desc
+  type(psb_ctxt_type) :: ctxt
+  integer(psb_mpk_) :: m, n, k, ldres, me, np
+  integer(psb_ipk_) :: i, idx, ndm
+  complex(psb_dpk_) :: overlap_x(size(x,2)), overlap_y(size(y,2)), factor
+  external :: zgemm
+
+  m = size(x,2,kind=psb_mpk_)
+  n = size(y,2,kind=psb_mpk_)
+  if (m == 0 .or. n == 0) return
+  ldres = size(res,1,kind=psb_mpk_)
+  ctxt = desc%get_context()
+  k = int(desc%get_local_rows(),psb_mpk_)
+  if (desc%is_repl()) then
+    call psb_info(ctxt, me, np)
+    if (me /= psb_root_) k = 0
+  end if
+
+  if (k == 0) then
+    res = zzero
+  else
+    call zgemm('C', 'N', m, n, k, zone, x, size(x,1,kind=psb_mpk_), &
+      y, size(y,1,kind=psb_mpk_), zzero, res, ldres)
+
+    ! Match the overlap correction in the other dot products: each copy contributes 1/ndm.
+    if (allocated(desc%ovrlap_elem) .and. .not. desc%is_repl()) then
+      do i = 1, size(desc%ovrlap_elem,1,kind=psb_ipk_)
+        idx = desc%ovrlap_elem(i,1)
+        ndm = desc%ovrlap_elem(i,2)
+        overlap_x = conjg(x(idx,:))
+        overlap_y = y(idx,:)
+        factor = real(1-ndm,psb_dpk_)/real(ndm,psb_dpk_)
+        call zgeru(m, n, factor, overlap_x, 1_psb_mpk_, overlap_y, 1_psb_mpk_, res, ldres)
+      end do
+    end if
+  end if
+  call psb_sum(ctxt, res)
+end subroutine psb_zdot_mvect_array
+
 subroutine psb_zdot_mvect_vect(x, y, xty, desc_a, info, global)
   use psb_base_mod, psb_protect_name => psb_zdot_mvect_vect
   implicit none

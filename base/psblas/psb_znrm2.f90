@@ -253,6 +253,43 @@ function psb_znrm2v(x, desc_a, info, global) result(res)
   return
 end function psb_znrm2v
 
+subroutine psb_znrm2_mvect_array(res, x, desc, global)
+  use psb_base_mod, psb_protect_name => psb_znrm2_mvect_array
+  implicit none
+  real(psb_dpk_), intent(out) :: res
+  complex(psb_dpk_), intent(in) :: x(:,:)
+  type(psb_desc_type), intent(in) :: desc
+  logical, intent(in), optional :: global
+  type(psb_ctxt_type) :: ctxt
+  integer(psb_mpk_) :: me, np
+  integer(psb_ipk_) :: nr, i, idx, ndm
+  real(psb_dpk_) :: fraction, row_norm
+  logical :: global_
+
+  global_ = .true.
+  if (present(global)) global_ = global
+  ctxt = desc%get_context()
+  nr = desc%get_local_rows()
+  if (desc%is_repl()) then
+    call psb_info(ctxt, me, np)
+    if (me /= psb_root_) nr = 0
+  end if
+
+  res = norm2(abs(x(1:nr,:)))
+  ! Use the vector norm's overlap correction on each row's contribution to ||X||_F**2.
+  if (allocated(desc%ovrlap_elem) .and. .not. desc%is_repl()) then
+    do i = 1, size(desc%ovrlap_elem,1,kind=psb_ipk_)
+      if (res == dzero) exit
+      idx = desc%ovrlap_elem(i,1)
+      ndm = desc%ovrlap_elem(i,2)
+      fraction = real(ndm-1,psb_dpk_)/real(ndm,psb_dpk_)
+      row_norm = norm2(abs(x(idx,:)))
+      res = res * sqrt(done - fraction*(row_norm/res)**2)
+    end do
+  end if
+  if (global_) call psb_nrm2(ctxt, res)
+end subroutine psb_znrm2_mvect_array
+
 ! Function: psb_znrm2_vect
 !    Computes the norm2 of a distributed vector, 
 !

@@ -405,6 +405,10 @@ set(PSB_base_source_files
   psblas/psb_zinv_vect.f90
   psblas/psb_dmlt_vect.f90
   psblas/psb_sabs_vect.f90
+  psblas/psb_sgeqr.f90
+  psblas/psb_dgeqr.f90
+  psblas/psb_cgeqr.f90
+  psblas/psb_zgeqr.f90
   psblas/psb_ddot.f90
   psblas/psb_camax.f90
   psblas/psb_cdiv_vect.f90
@@ -688,6 +692,7 @@ endforeach()
 
 list(APPEND PSB_base_source_C_files modules/cutil.c)
 list(APPEND PSB_base_source_C_files modules/desc/psb_hashval.c)
+list(APPEND PSB_base_source_C_files modules/penv/psi_buf_p2p.c)
 if (PSB_SERIAL_MPI)
  list(APPEND PSB_base_source_C_files modules/psb_fakempi.c)
  list(APPEND base_header_C_files ${CMAKE_CURRENT_LIST_DIR}/modules/psb_fakempi.h)

@@ -16,9 +16,10 @@ DTOBJS=d_file_spmv.o
 STOBJS=s_file_spmv.o
 DPGOBJS=pdgenspmv.o
 DVECOBJS=vecoperation.o
+DQROBJS=d_allreduceqr.o
 EXEDIR=./runs
 
-all: runsd pdgenspmv
+all: runsd pdgenspmv d_allreduceqr
 #d_file_spmv s_file_spmv pdgenspmv vecoperation
 
 runsd:
@@ -41,8 +42,18 @@ vecoperation: $(DVECOBJS)
 	$(FLINK) $(LOPT) $(DVECOBJS) -o vecoperation $(PSBLAS_LIB) $(LDLIBS)
 	/bin/mv vecoperation $(EXEDIR)
 
+.PHONY: d_allreduceqr
+d_allreduceqr: $(EXEDIR)/d_allreduceqr
+
+$(DQROBJS): $(MODDIR)/psb_base_mod$(.mod)
+
+$(EXEDIR)/d_allreduceqr: $(DQROBJS) $(LIBDIR)/libpsb_base.a | runsd
+	$(FLINK) $(LOPT) $(DQROBJS) -o d_allreduceqr $(PSBLAS_LIB) $(LDLIBS)
+	/bin/mv d_allreduceqr $(EXEDIR)
+
 clean:
 	/bin/rm -f $(DBOBJSS) $(DPGOBJS) $(DTOBJS) $(STOBJS) $(DVECOBJS)
+	/bin/rm -f $(DQROBJS) $(EXEDIR)/d_allreduceqr
 
 lib:
 	(cd ../../; make library)

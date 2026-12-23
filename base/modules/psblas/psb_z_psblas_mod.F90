@@ -35,6 +35,19 @@ module psb_z_psblas_mod
   use psb_z_multivect_mod, only : psb_z_multivect_type
   use psb_z_mat_mod, only : psb_zspmat_type
 
+  interface psb_geqr
+    ! Thin Householder QR. On success x stores Q and the leading square block
+    ! of r stores the replicated R. The caller provides storage for r.
+    ! A numerically rank-deficient multivector returns psb_err_invalid_mvect_state_.
+    subroutine psb_zgeqr(x, r, desc, info)
+      import :: psb_z_multivect_type, psb_desc_type, psb_dpk_, psb_ipk_
+      type(psb_z_multivect_type), intent(inout) :: x
+      complex(psb_dpk_), intent(inout) :: r(:,:)
+      type(psb_desc_type), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+  end interface
+
   interface psb_gedot
     function psb_zdot_vect(x, y, desc_a,info, global) result(res)
       import :: psb_z_vect_type, psb_desc_type, psb_dpk_, psb_ipk_
@@ -83,6 +96,15 @@ module psb_z_psblas_mod
       integer(psb_ipk_), intent(out)  :: info
       logical, intent(in), optional   :: global
     end subroutine psb_zmdots
+
+    ! Compute the distributed Gram product X^H Y for array multivectors.
+    ! Res has size(x,2) rows and size(y,2) columns.
+    subroutine psb_zdot_mvect_array(res, x, y, desc)
+      import :: psb_desc_type, psb_dpk_
+      complex(psb_dpk_), contiguous, intent(out) :: res(:,:)
+      complex(psb_dpk_), contiguous, intent(in) :: x(:,:), y(:,:)
+      type(psb_desc_type), intent(in) :: desc
+    end subroutine psb_zdot_mvect_array
 
     ! mvect dot products now available only as subroutines. 
     ! Maybe worth to implemented them also as allocatable-output functions
@@ -508,6 +530,15 @@ module psb_z_psblas_mod
       integer(psb_ipk_), intent(out)  :: info
       logical, intent(in), optional :: global
     end subroutine psb_znrm2vs
+
+    ! Distributed Frobenius norm of an array multivector.
+    subroutine psb_znrm2_mvect_array(res, x, desc, global)
+      import :: psb_desc_type, psb_dpk_
+      real(psb_dpk_), intent(out) :: res
+      complex(psb_dpk_), intent(in) :: x(:,:)
+      type(psb_desc_type), intent(in) :: desc
+      logical, intent(in), optional :: global
+    end subroutine psb_znrm2_mvect_array
   end interface
 
   interface psb_spnrmi

@@ -1144,6 +1144,16 @@ submodule (psb_c_multivect_mod) psb_c_multivect_impl
   use psb_realloc_mod
   use psb_c_vect_mod
 contains
+  module procedure c_mvect_qr_factor_local
+    use psb_error_mod, only : psb_get_errstatus
+    if (.not. x%v%is_host()) then
+      call x%sync()
+      info = psb_err_internal_error_
+      if (psb_get_errstatus() /= 0) return
+    end if
+    call x%v%qr_factor_local(rows, factor, tau, r, info)
+  end procedure
+
   module subroutine psb_c_swap_multivect(x, y, info)
     implicit none
     class(psb_c_multivect_type), intent(inout) :: x, y

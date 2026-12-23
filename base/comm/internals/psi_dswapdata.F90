@@ -611,6 +611,7 @@ contains
         nerv = idx%v(pnti + psb_n_elem_recv_)
         nesd = idx%v(pnti + nerv + psb_n_elem_send_)
 
+        iret = mpi_success
         if((nesd > 0) .and. (proc_to_comm /= me)) then 
           iret = psi_c_buf_isend(cbuf, int(snd_pt, c_int), int(n*nesd, c_int), &
                                 & int(psb_mpi_r_dpk_, c_int), int(psb_sizeof_dp, c_int), &

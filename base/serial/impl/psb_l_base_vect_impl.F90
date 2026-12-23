@@ -2342,4 +2342,5 @@ contains
   module subroutine l_base_mlv_device_wait()
     implicit none
   end subroutine l_base_mlv_device_wait
+
 end submodule psb_l_base_multivect_impl

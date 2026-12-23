@@ -628,6 +628,7 @@ submodule (psb_l_multivect_mod) psb_l_multivect_impl
   use psb_realloc_mod
   use psb_l_vect_mod
 contains
+
   module subroutine psb_l_swap_multivect(x, y, info)
     implicit none
     class(psb_l_multivect_type), intent(inout) :: x, y

@@ -1,13 +1,27 @@
-12                    Number of records below (last three are optional)
+26                    Number of records below (records 10 onward are optional)
 CSR                   Sparse matrix storage format
 3                     Spatial dimension
 80                    Interior points per axis
 1.0                   Domain length
 0.05                  Diffusivity
-1.0 -0.8 0.15         Advection velocity components
+0.0 0.0 0.0           Advection velocity components (zero for SPD)
 0.2                   Reaction coefficient
 NODE                  Sensor type: GAUSSIAN or NODE
 2 3 2                 Interior sensor node indices
-48                    Maximum number of iterations
+48                    Maximum outer iterations (pair steps for EXTENDED)
 1.0e-4                Relative residual tolerance
 5                     Trace interval
+POLYNOMIAL            Krylov space: POLYNOMIAL or EXTENDED
+AUTO                  Inner solver (used for EXTENDED only)
+DIAG                  Preconditioner: NONE, DIAG or BJAC
+5.0e-5                Inner relative residual tolerance
+1000                  Inner iteration limit
+10                    Inner restart length
+ILU                   BJAC subsolver: ILU, ILUT, INVK, INVT or AINV
+NONE                  ILU variant: NONE or MILU
+NONE                  ILUT or inverse factorization scaling
+0                     Forward factorization fill
+1                     Inverse factorization fill
+0.1                   Forward drop threshold
+0.1                   Inverse drop threshold
+LLK                   AINV algorithm

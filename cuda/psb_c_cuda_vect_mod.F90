@@ -1551,10 +1551,13 @@ module psb_c_cuda_multivect_mod
   use psb_i_cuda_vect_mod
   use psb_i_vectordev_mod
   use psb_c_vectordev_mod
+  use psb_base_vectordev_mod, only : qrMultiVecDevice
+  use psb_i_base_vect_mod, only : psb_i_base_vect_type
 
   integer(psb_ipk_), parameter, private :: is_host = -1
   integer(psb_ipk_), parameter, private :: is_sync = 0 
   integer(psb_ipk_), parameter, private :: is_dev  = 1 
+
   
   type, extends(psb_c_base_multivect_type) :: psb_c_multivect_cuda
     integer(psb_ipk_)           :: state = is_host, m_nrows = 0, m_ncols = 0
@@ -1567,6 +1570,8 @@ module psb_c_cuda_multivect_mod
     type(c_ptr)                 :: dt_p_buf = c_null_ptr
     type(c_ptr)                 :: i_buf = c_null_ptr
     integer                     :: i_buf_sz = 0
+    type(c_ptr), private :: dc_buf = c_null_ptr
+    logical, private :: dc_on = .false., dc_held = .false.
   contains
     !
     !  Constructors/allocators
@@ -1607,6 +1612,8 @@ module psb_c_cuda_multivect_mod
     !
     procedure, pass(x) :: set_scal  => c_cuda_multi_set_scal
     procedure, pass(x) :: set_vect  => c_cuda_multi_set_vect
+    procedure, nopass :: has_device_qr => c_cuda_has_device_qr
+    procedure, pass(x) :: device_qr => c_cuda_device_qr
 
     ! 
     ! AXPY - like operations 
@@ -1684,6 +1691,11 @@ module psb_c_cuda_multivect_mod
     procedure, pass(x) :: gthzbuf_col       => c_cuda_multi_gthzbuf_col
     procedure, pass(y) :: sctb_buf          => c_cuda_multi_sctb_buf
     procedure, pass(y) :: sctb_buf_col      => c_cuda_multi_sctb_buf_col
+    procedure, pass(x) :: dev_comm       => c_cuda_multi_dev_comm
+    procedure, pass(x) :: comm_buf_ptr   => c_cuda_multi_comm_buf_ptr
+    procedure, pass(x) :: comm_buf_copy  => c_cuda_multi_comm_buf_copy
+    procedure, pass(x) :: dev_comm_begin => c_cuda_multi_dev_comm_begin
+    procedure, pass(x) :: dev_comm_end   => c_cuda_multi_dev_comm_end
     final :: c_cuda_multi_vect_finalize
   end type psb_c_multivect_cuda
 
@@ -1959,6 +1971,7 @@ contains
 
     info = psb_success_
     nb   = n * x%get_ncols()
+    if (x%dc_held) return
     if(psb_cuda_DeviceHasUVA()) then
       if(allocated(x%combuf)) then
         if(size(x%combuf) < nb) then
@@ -2001,6 +2014,7 @@ contains
     integer(psb_ipk_), intent(out)             :: info
 
     info = psb_success_
+    if (x%dc_held) return
     if(psb_cuda_get_maybe_free_buffer()) call x%free_buffer(info)
   end subroutine c_cuda_multi_maybe_free_buffer
 
@@ -2010,6 +2024,7 @@ contains
     integer(psb_ipk_), intent(out)             :: info
 
     info = psb_success_
+    call x%dev_comm_end()
     if(allocated(x%combuf)) then
       if(c_associated(x%dt_p_buf)) call inner_unregister(x%combuf)
       deallocate(x%combuf, stat = info)
@@ -2026,6 +2041,8 @@ contains
   !
   ! Gather one column from the device into COMBUF(IXB:IXB+N-1); the indices are
   ! IDX(I:I+N-1). With UVA the data is complete only after device_wait.
+  ! With CUDA-aware MPI (DC_ON) the gather goes to the same position of the
+  ! device buffer DC_BUF, where MPI reads it, and COMBUF is not touched.
   !
   subroutine c_cuda_multi_dev_gth(i, ixb, n, idx, col, x)
     implicit none
@@ -2043,6 +2060,7 @@ contains
     uva  = psb_cuda_DeviceHasUVA()
     hbuf = x%dt_buf
     if(uva) hbuf = x%dt_p_buf
+    if(x%dc_on) hbuf = x%dc_buf
     select type(ii => idx)
       class is (psb_i_vect_cuda)
         if(ii%is_host()) call ii%sync()
@@ -2052,12 +2070,14 @@ contains
         info = writeInt(i, x%i_buf, ii%v(i:), n, 1)
         if(info == psb_success_) info = igathMultiVecDeviceFloatComplex(x%deviceVect, col - 1, n, i, x%i_buf, ixb, hbuf, 1)
     end select
-    if((info == psb_success_) .and. (.not. uva)) info = readFloatComplex(ixb, x%dt_buf, x%combuf(ixb:), n, 1)
+    if((info == psb_success_) .and. (.not. uva) .and. (.not. x%dc_on)) &
+         & info = readFloatComplex(ixb, x%dt_buf, x%combuf(ixb:), n, 1)
     if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, 'c_cuda_multi_dev_gth')
   end subroutine c_cuda_multi_dev_gth
 
   !
-  ! Scatter COMBUF(IYB:IYB+N-1) into one column on the device.
+  ! Scatter COMBUF(IYB:IYB+N-1) into one column on the device; with DC_ON
+  ! the received data are already in DC_BUF(IYB:IYB+N-1).
   !
   subroutine c_cuda_multi_dev_sct(i, iyb, n, idx, col, beta, y)
     implicit none
@@ -2072,7 +2092,9 @@ contains
 
     if(n <= 0) return
     info = psb_success_
-    if(psb_cuda_DeviceHasUVA()) then
+    if(y%dc_on) then
+      hbuf = y%dc_buf
+    else if(psb_cuda_DeviceHasUVA()) then
       hbuf = y%dt_p_buf
     else
       hbuf = y%dt_buf
@@ -2096,6 +2118,9 @@ contains
   !
   ! Gather: use the device only when it holds the valid copy; the host path
   ! avoids moving the whole multivector just to read a few entries.
+  ! With DC_ON MPI reads the device buffer: gather there whenever the device
+  ! copy is valid (also in the sync state), else gather on the host and copy
+  ! the gathered entries to DC_BUF.
   !
   subroutine c_cuda_multi_gthzbuf(i, ixb, n, idx, x)
     implicit none
@@ -2103,18 +2128,22 @@ contains
     integer(psb_mpk_)           :: n
     class(psb_i_base_vect_type) :: idx
     class(psb_c_multivect_cuda) :: x
-    integer(psb_ipk_) :: j
+    integer(psb_ipk_) :: j, info
 
     if(.not. allocated(x%combuf)) then
       call psb_errpush(psb_err_alloc_dealloc_, 'gthzbuf')
       return
     end if
-    if(x%is_dev()) then
+    if(x%is_dev() .or. (x%dc_on .and. (.not. x%is_host()))) then
       do j = 1, x%get_ncols()
         call c_cuda_multi_dev_gth(i, ixb + (j - 1)*n, n, idx, j, x)
       end do
     else
       call x%psb_c_base_multivect_type%gthzbuf(i, ixb, n, idx)
+      if(x%dc_on .and. (n > 0)) then
+        info = writeFloatComplex(ixb, x%dc_buf, x%combuf(ixb:), n*x%get_ncols(), 1)
+        if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, 'gthzbuf')
+      end if
     end if
   end subroutine c_cuda_multi_gthzbuf
 
@@ -2124,15 +2153,20 @@ contains
     integer(psb_mpk_)           :: n
     class(psb_i_base_vect_type) :: idx
     class(psb_c_multivect_cuda) :: x
+    integer(psb_ipk_) :: info
 
     if(.not. allocated(x%combuf)) then
       call psb_errpush(psb_err_alloc_dealloc_, 'gthzbuf_col')
       return
     end if
-    if(x%is_dev()) then
+    if(x%is_dev() .or. (x%dc_on .and. (.not. x%is_host()))) then
       call c_cuda_multi_dev_gth(i, ixb, n, idx, col, x)
     else
       call x%psb_c_base_multivect_type%gthzbuf_col(i, ixb, n, idx, col)
+      if(x%dc_on .and. (n > 0)) then
+        info = writeFloatComplex(ixb, x%dc_buf, x%combuf(ixb:), n, 1)
+        if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, 'gthzbuf_col')
+      end if
     end if
   end subroutine c_cuda_multi_gthzbuf_col
 
@@ -2140,6 +2174,8 @@ contains
   ! Scatter: update every copy that is valid, and leave the state unchanged.
   ! In the sync state both copies are updated, so neither is invalidated.
   ! The parent routine is called on the host copy only when that copy is valid.
+  ! With DC_ON the received data are in DC_BUF: they are copied to COMBUF only
+  ! when the host copy has to be updated.
   !
   subroutine c_cuda_multi_sctb_buf(i, iyb, n, idx, beta, y)
     implicit none
@@ -2149,7 +2185,7 @@ contains
     complex(psb_spk_)              :: beta
     class(psb_c_multivect_cuda) :: y
 
-    integer(psb_ipk_) :: j
+    integer(psb_ipk_) :: j, info
     logical           :: was_sync
 
     if(.not. allocated(y%combuf)) then
@@ -2162,7 +2198,13 @@ contains
         call c_cuda_multi_dev_sct(i, iyb + (j - 1)*n, n, idx, j, beta, y)
       end do
     end if
-    if(.not. y%is_dev()) call y%psb_c_base_multivect_type%sctb_buf(i, iyb, n, idx, beta)
+    if(.not. y%is_dev()) then
+      if(y%dc_on .and. (n > 0)) then
+        info = readFloatComplex(iyb, y%dc_buf, y%combuf(iyb:), n*y%get_ncols(), 1)
+        if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, 'sctb_buf')
+      end if
+      call y%psb_c_base_multivect_type%sctb_buf(i, iyb, n, idx, beta)
+    end if
     if(was_sync) call y%set_sync()
   end subroutine c_cuda_multi_sctb_buf
 
@@ -2174,7 +2216,8 @@ contains
     complex(psb_spk_)              :: beta
     class(psb_c_multivect_cuda) :: y
     
-    logical :: was_sync
+    logical           :: was_sync
+    integer(psb_ipk_) :: info
 
     if(.not. allocated(y%combuf)) then
       call psb_errpush(psb_err_alloc_dealloc_, 'sctb_buf_col')
@@ -2182,9 +2225,85 @@ contains
     end if
     was_sync = y%is_sync()
     if(.not. y%is_host()) call c_cuda_multi_dev_sct(i, iyb, n, idx, col, beta, y)
-    if(.not. y%is_dev())  call y%psb_c_base_multivect_type%sctb_buf_col(i, iyb, n, idx, col, beta)
+    if(.not. y%is_dev()) then
+      if(y%dc_on .and. (n > 0)) then
+        info = readFloatComplex(iyb, y%dc_buf, y%combuf(iyb:), n, 1)
+        if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, 'sctb_buf_col')
+      end if
+      call y%psb_c_base_multivect_type%sctb_buf_col(i, iyb, n, idx, col, beta)
+    end if
     if(was_sync) call y%set_sync()
   end subroutine c_cuda_multi_sctb_buf_col
+
+  !
+  ! Halo exchange on device buffers (CUDA-aware MPI), as for the vectors (see
+  ! d_cuda_dev_comm_begin): psi_swapdata calls dev_comm_begin after
+  ! new_buffer, and the multivector takes the per-process shared device buffer
+  ! (DC_BUF, same layout as COMBUF) until dev_comm_end, if CUDA-aware MPI is
+  ! enabled and the buffer is free; otherwise the exchange uses COMBUF.
+  !
+  subroutine c_cuda_multi_dev_comm_begin(x, n)
+    implicit none
+    class(psb_c_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in)              :: n
+
+    if(x%dc_held) return
+    if(x%dc_on) call x%dev_comm_end()
+    x%dc_buf = c_null_ptr
+    if(.not. psb_cuda_get_dev_comm()) return
+    x%dc_on = psb_cuda_comm_buf_acquire(int(max(n,1), c_size_t) * int((2*psb_sizeof_sp), c_size_t), x%dc_buf)
+  end subroutine c_cuda_multi_dev_comm_begin
+
+  subroutine c_cuda_multi_dev_comm_end(x)
+    implicit none
+    class(psb_c_multivect_cuda), intent(inout) :: x
+
+    if(x%dc_held) return
+    if(x%dc_on) call psb_cuda_comm_buf_release()
+    x%dc_on  = .false.
+    x%dc_buf = c_null_ptr
+  end subroutine c_cuda_multi_dev_comm_end
+
+  function c_cuda_multi_dev_comm(x) result(res)
+    implicit none
+    class(psb_c_multivect_cuda), intent(in) :: x
+    logical :: res
+
+    res = x%dc_on
+  end function c_cuda_multi_dev_comm
+
+  ! Shared device buffer while held (dev_comm_begin/end), else host COMBUF
+  function c_cuda_multi_comm_buf_ptr(x) result(res)
+    implicit none
+    class(psb_c_multivect_cuda), intent(in), target :: x
+    type(c_ptr) :: res
+
+    if(x%dc_on) then
+      res = x%dc_buf
+    else
+      res = c_null_ptr
+      if(allocated(x%combuf)) then
+        if(size(x%combuf) > 0) res = c_loc(x%combuf)
+      end if
+    end if
+  end function c_cuda_multi_comm_buf_ptr
+
+  subroutine c_cuda_multi_comm_buf_copy(x, dst, src, n)
+    implicit none
+    class(psb_c_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in)              :: dst, src, n
+
+    integer(psb_ipk_) :: info
+
+    if(n <= 0) return
+    if(x%dc_on) then
+      info = copyDeviceRange(x%dc_buf, dst, src, n, int((2*psb_sizeof_sp), c_int))
+      if(info /= psb_success_) call psb_errpush(psb_err_internal_error_, &
+                                                & 'c_cuda_multi_comm_buf_copy')
+    else
+      x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
+    end if
+  end subroutine c_cuda_multi_comm_buf_copy
 
   subroutine c_cuda_multi_free(x, info)
     use psi_serial_mod
@@ -2582,6 +2701,139 @@ contains
     call x%psb_c_base_multivect_type%set_vect(val)
     call x%set_host()
   end subroutine c_cuda_multi_set_vect
+
+  logical function c_cuda_has_device_qr() result(res)
+    res = .true.
+  end function
+
+  subroutine c_cuda_device_qr(x, rows, r, desc, info)
+    class(psb_c_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: rows(:)
+    complex(psb_spk_), intent(inout) :: r(:,:)
+    class(*), intent(in) :: desc
+    integer(psb_ipk_), intent(out) :: info
+
+    select type (desc)
+    type is (psb_desc_type)
+      call c_cuda_distributed_qr(x, rows, r, desc, info)
+    class default
+      info = psb_err_invalid_cd_state_
+    end select
+  end subroutine
+
+  subroutine c_cuda_distributed_qr(x, rows, r, desc, info)
+    class(psb_c_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: rows(:)
+    complex(psb_spk_), intent(inout) :: r(:,:)
+    type(psb_desc_type), intent(in) :: desc
+    integer(psb_ipk_), intent(out) :: info
+    type(psb_ctxt_type) :: ctxt
+    type(psb_c_multivect_type) :: q
+    type(c_ptr) :: old_device
+    class(psb_i_base_vect_type), pointer :: indices
+    complex(psb_spk_), allocatable, target :: root_r(:,:)
+    integer(psb_mpk_) :: me, np
+    integer(psb_ipk_) :: nc, n, list_size, peers, recv, send
+    integer(c_int) :: status, fcomm, root
+
+    ctxt = desc%get_context()
+    call psb_info(ctxt, me, np)
+    nc = desc%get_local_cols()
+    n = x%get_ncols()
+    info = psb_success_
+    if (np > 1 .and. .not. psb_cuda_get_dev_comm()) info = psb_err_invalid_mvect_state_
+    call psb_max(ctxt, info)
+    if (info /= psb_success_) then
+      call psb_errpush(info, 'psb_geqr', a_err='CUDA-aware MPI required for CUDA QR')
+      return
+    end if
+
+    if (x%is_host()) then
+      call x%sync()
+      if (.not. x%is_sync()) info = psb_err_internal_error_
+    end if
+    if (info == psb_success_) then
+      allocate(root_r(n,n), stat=info)
+      if (info == psb_success_) allocate(psb_c_multivect_cuda :: q%v, stat=info)
+      if (info /= psb_success_) info = psb_err_alloc_dealloc_
+    end if
+    call psb_max(ctxt, info)
+    if (info /= psb_success_) return
+
+    select type (device_q => q%v)
+    type is (psb_c_multivect_cuda)
+      status = FallocMultiVecDevice(device_q%deviceVect, int(n,c_int), &
+        getMultiVecDeviceSize(x%deviceVect), spgpu_type_complex_float)
+      info = c_cuda_qr_info(status)
+      device_q%m_nrows = x%m_nrows
+      device_q%m_ncols = n
+      call device_q%set_asb()
+      call device_q%set_dev()
+      call psb_max(ctxt, info)
+      if (info /= psb_success_) return
+
+      fcomm = 0_c_int
+      root = 0_c_int
+#if !defined(PSB_SERIAL_MPI)
+      fcomm = int(psb_get_mpi_comm(ctxt),c_int)
+      root = int(psb_get_mpi_rank(ctxt,psb_root_),c_int)
+#endif
+      status = qrMultiVecDevice(x%deviceVect, device_q%deviceVect, int(rows,c_int), &
+        size(rows,kind=c_int), int(n,c_int), int(nc,c_int), spgpu_type_complex_float, &
+        merge(1_c_int,0_c_int,desc%is_repl()), fcomm, root, c_loc(root_r))
+      info = c_cuda_qr_info(status)
+      if (info == psb_success_ .and. me == psb_root_) call psb_c_qr_check_rank(root_r, info)
+      call psb_max(ctxt, info)
+      if (info /= psb_success_) return
+
+      if (np > 1 .and. .not. desc%is_repl()) then
+        ! Reserve the shared device buffer before posting any halo messages.
+        ! Keep it through both exchanges so neither can stage the payload.
+        call desc%get_list_p(psb_comm_mov_, indices, peers, recv, send, info)
+        list_size = 0
+        if (info == psb_success_) then
+          list_size = size(indices%v,kind=psb_ipk_)
+          call desc%get_list_p(psb_comm_halo_, indices, peers, recv, send, info)
+        end if
+        if (info == psb_success_) list_size = max(list_size,size(indices%v,kind=psb_ipk_))
+        if (int(list_size,psb_epk_)*n > huge(0_c_int)) info = psb_err_invalid_mvect_size_
+        if (info == psb_success_) call device_q%new_buffer(list_size, info)
+        if (info == psb_success_) then
+          call device_q%dev_comm_begin(n*list_size)
+          if (.not. device_q%dev_comm()) info = psb_err_alloc_dealloc_
+        end if
+        call psb_max(ctxt, info)
+        device_q%dc_held = device_q%dev_comm()
+        if (info == psb_success_) call psb_halo(q, desc, info, data=psb_comm_mov_)
+        call psb_max(ctxt, info)
+        if (info == psb_success_) call psb_halo(q, desc, info)
+        device_q%dc_held = .false.
+        call device_q%dev_comm_end()
+        call psb_max(ctxt, info)
+        if (info /= psb_success_) return
+      end if
+
+      old_device = x%deviceVect
+      x%deviceVect = device_q%deviceVect
+      device_q%deviceVect = old_device
+      call x%set_dev()
+      r = root_r
+    end select
+  end subroutine
+
+  integer(psb_ipk_) function c_cuda_qr_info(status) result(info)
+    integer(c_int), intent(in) :: status
+
+    select case (status)
+    case (spgpu_success)
+      info = psb_success_
+    case (spgpu_outofmem)
+      info = psb_err_alloc_dealloc_
+    case default
+      info = psb_err_from_subroutine_
+    end select
+  end function
+
 
   subroutine c_cuda_mvect_extract_col(m, alpha, x, idx_x, beta, y, info)
     use psi_serial_mod

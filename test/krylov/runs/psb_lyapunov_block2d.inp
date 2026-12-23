@@ -1,0 +1,16 @@
+15                    Number of records below (last four are optional)
+CSR                   Sparse matrix storage format
+2                     Spatial dimension
+6                     Interior points per axis
+1.0                   Domain length
+0.1                   Diffusivity
+0.0 0.0               Advection velocity components (zero for SPD)
+0.1                   Reaction coefficient
+GAUSSIAN              RHS type: GAUSSIAN, NODE or SINE
+2                     Number of RHS columns
+0.28 0.39 0.14 1.0    Gaussian center, width and optional positive weight
+0.71 0.64 0.18 0.5
+18                    Maximum number of block iterations
+1.0e-4                Relative Frobenius residual tolerance
+5                     Trace interval in blocks
+DUAL                  Equation orientation: PRIMAL (default) or DUAL

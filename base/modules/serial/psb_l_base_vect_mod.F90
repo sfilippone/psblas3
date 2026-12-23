@@ -980,6 +980,7 @@ module psb_l_base_multivect_mod
   private
   public  :: psb_l_base_multivect, psb_l_base_multivect_type
 
+
   type psb_l_base_multivect_type
     !> Values.
     integer(psb_lpk_), allocatable     :: v(:, :)
@@ -1096,6 +1097,7 @@ module psb_l_base_multivect_mod
     generic, public    :: sct      => sctb, sctbr2, sctb_x, sctb_buf
     procedure, pass(y) :: sctb_buf_col => l_base_mlv_sctb_buf_col
   end type psb_l_base_multivect_type
+
 
   interface psb_l_base_multivect
     module procedure constructor, size_const

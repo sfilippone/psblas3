@@ -9,11 +9,15 @@ TYPED_OBJS=psb_skrylov_mod.o psb_dkrylov_mod.o psb_ckrylov_mod.o psb_zkrylov_mod
 MEX_OBJS=$(TYPED_OBJS:%krylov_mod.o=%mex_mod.o)
 MODOBJS=$(TYPED_OBJS) $(MEX_OBJS) psb_mex_mod.o psb_krylov_mod.o
 IMPL_OBJS=$(TYPED_OBJS:%_mod.o=impl/%_impl.o) $(MEX_OBJS:%_mod.o=impl/%_impl.o)
-OBJS=$(MODOBJS) $(IMPL_OBJS)
+BLOCK_OBJS=$(TYPED_OBJS:%krylov_mod.o=impl/%blockkrylov_impl.o)
+EXTENDED_OBJS=$(TYPED_OBJS:%krylov_mod.o=impl/%extended_krylov_impl.o)
+BLOCK_MEX_OBJS=$(MEX_OBJS:%mex_mod.o=impl/%blockmex_impl.o)
+EXTENDED_MEX_OBJS=$(MEX_OBJS:%mex_mod.o=impl/%extended_mex_impl.o)
+OBJS=$(MODOBJS) $(IMPL_OBJS) $(BLOCK_OBJS) $(EXTENDED_OBJS) $(BLOCK_MEX_OBJS) $(EXTENDED_MEX_OBJS)
 LOCAL_MODS=$(MODOBJS:.o=$(.mod))
 
 .PHONY: objs mods lib clean veryclean
-objs: mods $(IMPL_OBJS)
+objs: mods $(IMPL_OBJS) $(BLOCK_OBJS) $(EXTENDED_OBJS) $(BLOCK_MEX_OBJS) $(EXTENDED_MEX_OBJS)
 
 mods: $(MODOBJS)
 	$(INSTALL) -p $(CPUPDFLAG) $(LOCAL_MODS) $(MODDIR)
@@ -28,6 +32,10 @@ psb_krylov_mod.o: $(TYPED_OBJS) psb_mex_mod.o
 psb_mex_mod.o: $(MEX_OBJS)
 $(MEX_OBJS): %mex_mod.o: %krylov_mod.o
 $(IMPL_OBJS): impl/%_impl.o: %_mod.o
+$(BLOCK_OBJS): impl/%blockkrylov_impl.o: %krylov_mod.o
+$(EXTENDED_OBJS): impl/%extended_krylov_impl.o: %krylov_mod.o
+$(BLOCK_MEX_OBJS): impl/%blockmex_impl.o: %mex_mod.o
+$(EXTENDED_MEX_OBJS): impl/%extended_mex_impl.o: %mex_mod.o
 
 clean:
 	$(RM) $(OBJS) $(LOCAL_MODS) *krylov*.smod *mex*.smod

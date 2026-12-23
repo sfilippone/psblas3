@@ -35,16 +35,16 @@
 !
 submodule (psb_smex_mod) psb_smex_impl
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
-  use psb_base_mod, only : psb_mpk_, log_kind => psb_dpk_, psb_info, psb_max, psb_success_, &
+  use psb_base_mod, only : szero, psb_mpk_, log_kind => psb_dpk_, psb_info, psb_max, psb_success_, &
     psb_err_invalid_input_, psb_err_alloc_dealloc_, psb_err_from_subroutine_
   use psb_base_linsolve_conv_mod, only : log_header, log_conv, log_end
   implicit none
-  integer(psb_ipk_), parameter :: singular_projection = 1
+  external :: sgemm
 
 contains
   module procedure psb_slyapunov
     character(*), parameter :: method = 'Lyapunov'
-    integer(psb_mpk_) :: me, np
+    integer(psb_mpk_) :: me, np, blas_m
     integer(psb_ipk_) :: m, trace_every, solve_info
     real(psb_spk_) :: residual
     real(psb_spk_), allocatable :: solution(:,:), reduced_residual(:,:)
@@ -70,10 +70,16 @@ contains
       if (present(iter)) iter = m
       residual = huge(tol)
       ! Solve for the normalized RHS -e_1 e_1^T. Restore ||c||_2**2 on output.
-      call solve_projected(space%H(1:m,1:m), hermitian_form, solution, solve_info)
+      call solve_projected(space%H(1:m,1:m), hermitian_form, reshape([sone], [1,1]), solution, solve_info)
       call psb_max(desc%get_context(), solve_info)
       if (solve_info == psb_success_) then
-        reduced_residual = matmul(space%H(1:m,1:m), solution)
+        allocate(reduced_residual(m,m), stat=info)
+        if (info /= psb_success_) info = psb_err_alloc_dealloc_
+        call psb_max(desc%get_context(), info)
+        if (info /= psb_success_) return
+        blas_m = int(m,psb_mpk_)
+        call sgemm('N', 'N', blas_m, blas_m, blas_m, sone, space%H, size(space%H,1,kind=psb_mpk_), &
+          solution, blas_m, szero, reduced_residual, blas_m)
         if (hermitian_form) then
           reduced_residual = reduced_residual + transpose((reduced_residual))
         else
@@ -83,6 +89,7 @@ contains
         ! Arnoldi/Lanczos leaves one coupling outside the projected equation.
         residual = hypot(norm2(norm2(abs(reduced_residual),dim=1)), &
           sqrt(2.0_psb_spk_) * (space%get_residual_norm() * norm2(abs(solution(m,:)))))
+        deallocate(reduced_residual)
         if (.not. ieee_is_finite(residual)) residual = huge(tol)
         call psb_max(desc%get_context(), residual)
       else if (solve_info /= singular_projection) then
@@ -113,23 +120,22 @@ contains
     if (residual > tol) info = -1
   end procedure
 
-  subroutine solve_projected(h, adjoint, solution, info)
-    real(psb_spk_), intent(in) :: h(:,:)
-    logical, intent(in) :: adjoint
-    real(psb_spk_), allocatable, intent(out) :: solution(:,:)
-    integer(psb_ipk_), intent(out) :: info
-    integer(psb_mpk_) :: m, i, lwork, selected, lapack_info
-    real(psb_spk_), allocatable :: t(:,:), q(:,:), work(:), eigenvalues(:)
+  module procedure solve_projected
+    integer(psb_mpk_) :: m, b, nrhs, lwork, selected, lapack_info
+    real(psb_spk_), allocatable :: t(:,:), q(:,:), work(:), eigenvalues(:), schur_rhs(:,:)
     real(psb_spk_), allocatable :: realwork(:)
     real(psb_spk_) :: scale
     logical :: bwork(1)
+    character :: right_op
     external :: sgees, strsyl
 
     info = psb_err_invalid_input_
     if (size(h,1,kind=psb_ipk_) > huge(m)/3) return
     m = size(h,1,kind=psb_mpk_)
+    b = size(rhs_factor,1,kind=psb_mpk_)
+    nrhs = size(rhs_factor,2,kind=psb_mpk_)
     lwork = 3*m
-    allocate(t(m,m), q(m,m), solution(m,m), eigenvalues(m), work(lwork), realwork(m), stat=info)
+    allocate(t(m,m), q(m,m), solution(m,m), eigenvalues(m), work(lwork), realwork(m), schur_rhs(m,nrhs), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
       return
@@ -142,13 +148,9 @@ contains
       return
     end if
 
-    do i = 1, m
-      if (adjoint) then
-        solution(:,i) = -(q(1,:)) * q(1,i)
-      else
-        solution(:,i) = -(q(1,:) * q(1,i))
-      end if
-    end do
+    right_op = merge('C', 'T', adjoint)
+    call sgemm('C', 'N', m, nrhs, b, sone, q, m, rhs_factor, b, szero, schur_rhs, m)
+    call sgemm('N', right_op, m, m, nrhs, -sone, schur_rhs, m, schur_rhs, m, szero, solution, m)
     call strsyl('N', 'T', 1_psb_mpk_, m, m, t, m, t, m, solution, m, scale, lapack_info)
     ! A singular small equation can become solvable after another expansion.
     if (lapack_info == 1) then
@@ -159,15 +161,17 @@ contains
       return
     end if
 
+    ! Reuse the Schur form storage for the intermediate Q*solution.
+    call sgemm('N', 'N', m, m, m, sone, q, m, solution, m, szero, t, m)
+    call sgemm('N', right_op, m, m, m, sone, t, m, q, m, szero, solution, m)
+    solution = solution / scale
     if (adjoint) then
-      solution = matmul(matmul(q, solution), transpose((q))) / scale
       solution = 0.5_psb_spk_ * solution + 0.5_psb_spk_ * transpose((solution))
     else
-      solution = matmul(matmul(q, solution), transpose(q)) / scale
       solution = 0.5_psb_spk_ * solution + 0.5_psb_spk_ * transpose(solution)
     end if
     if (any(.not. ieee_is_finite(abs(solution)))) info = psb_err_from_subroutine_
-  end subroutine solve_projected
+  end procedure solve_projected
 
   logical function select_none(wr, wi)
     real(psb_spk_), intent(in) :: wr, wi

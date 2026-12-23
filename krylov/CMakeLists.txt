@@ -8,6 +8,14 @@ add_library(krylov STATIC
   impl/psb_dkrylov_impl.f90
   impl/psb_ckrylov_impl.f90
   impl/psb_zkrylov_impl.f90
+  impl/psb_sblockkrylov_impl.f90
+  impl/psb_dblockkrylov_impl.f90
+  impl/psb_cblockkrylov_impl.f90
+  impl/psb_zblockkrylov_impl.f90
+  impl/psb_sextended_krylov_impl.f90
+  impl/psb_dextended_krylov_impl.f90
+  impl/psb_cextended_krylov_impl.f90
+  impl/psb_zextended_krylov_impl.f90
   psb_smex_mod.f90
   psb_dmex_mod.f90
   psb_cmex_mod.f90
@@ -17,6 +25,14 @@ add_library(krylov STATIC
   impl/psb_dmex_impl.f90
   impl/psb_cmex_impl.f90
   impl/psb_zmex_impl.f90
+  impl/psb_sblockmex_impl.f90
+  impl/psb_dblockmex_impl.f90
+  impl/psb_cblockmex_impl.f90
+  impl/psb_zblockmex_impl.f90
+  impl/psb_sextended_mex_impl.f90
+  impl/psb_dextended_mex_impl.f90
+  impl/psb_cextended_mex_impl.f90
+  impl/psb_zextended_mex_impl.f90
 )
 set_target_properties(krylov PROPERTIES
   OUTPUT_NAME psb_krylov

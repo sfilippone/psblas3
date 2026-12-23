@@ -1049,6 +1049,7 @@ module psb_i_cuda_multivect_mod
   integer(psb_ipk_), parameter, private :: is_host = -1
   integer(psb_ipk_), parameter, private :: is_sync = 0 
   integer(psb_ipk_), parameter, private :: is_dev  = 1 
+
   
   type, extends(psb_i_base_multivect_type) :: psb_i_multivect_cuda
     integer(psb_ipk_)           :: state = is_host, m_nrows = 0, m_ncols = 0
@@ -1969,6 +1970,8 @@ contains
     call x%psb_i_base_multivect_type%set_vect(val)
     call x%set_host()
   end subroutine i_cuda_multi_set_vect
+
+
 
 
   subroutine i_cuda_multi_vect_finalize(x)

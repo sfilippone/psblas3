@@ -590,6 +590,7 @@ module psb_i_multivect_mod
 
   end type psb_i_multivect_type
 
+
   public :: psb_i_multivect, psb_i_multivect_type, psb_i_base_multivect_type, &
           & psb_set_multivect_default, psb_get_multivect_default, psb_swap_multivect
 

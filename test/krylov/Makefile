@@ -5,12 +5,14 @@ include $(INCDIR)/Make.inc.psblas
 
 # Libraries used
 LIBDIR=$(INSTALLDIR)/lib
-PSBLAS_LIB=-L$(LIBDIR) -lpsb_krylov -lpsb_linsolve -lpsb_prec -lpsb_base
-LDLIBS=$(PSBLDLIBS)
+PSBLAS_LIB=-L$(LIBDIR) -lpsb_krylov -lpsb_linsolve -lpsb_prec $(LPSB_CUDA) -lpsb_base
+LDLIBS=$(if $(LPSB_CUDA),$(CUDA_LIBS) -lstdc++) $(PSBLDLIBS)
 FINCLUDES=$(FMFLAG)$(MODDIR) $(FMFLAG).
 
 EXEDIR=./runs
-SAMPLES=psb_slyapunov_sample psb_dlyapunov_sample psb_clyapunov_sample psb_zlyapunov_sample
+SAMPLE_KINDS=lyapunov lyapunov_block
+ARITHMETICS=s d c z
+SAMPLES=$(foreach kind,$(SAMPLE_KINDS),$(foreach arith,$(ARITHMETICS),psb_$(arith)$(kind)_sample))
 EXES=$(addprefix $(EXEDIR)/,$(SAMPLES))
 MPIRUN?=mpirun
 MPI_NP?=2
@@ -23,14 +25,18 @@ $(EXEDIR):
 
 $(SAMPLES): %: $(EXEDIR)/%
 
-$(EXES): $(EXEDIR)/%: %.o | $(EXEDIR)
+$(SAMPLES:%=%.o): $(MODDIR)/psb_krylov_mod$(.mod) $(MODDIR)/psb_mex_mod$(.mod)
+
+$(EXES): $(EXEDIR)/%: %.o $(LIBDIR)/libpsb_krylov.a $(LIBDIR)/$(METHDLIBNAME) | $(EXEDIR)
 	$(FLINK) $(LOPT) $< -o $(@F) $(PSBLAS_LIB) $(LDLIBS)
 	/bin/mv $(@F) $(EXEDIR)
 
 check: all
-	@set -e; cd $(EXEDIR); for sample in $(SAMPLES); do \
-	  $(MPIRUN) -n $(MPI_NP) ./$$sample psb_lyapunov2d.inp; \
-	  $(MPIRUN) -n $(MPI_NP) ./$$sample psb_lyapunov3d.inp; \
+	@set -e; cd $(EXEDIR); for kind in $(SAMPLE_KINDS); do \
+	  for arith in $(ARITHMETICS); do \
+	    $(MPIRUN) -n $(MPI_NP) ./psb_$${arith}$${kind}_sample psb_$${kind}2d.inp; \
+	    $(MPIRUN) -n $(MPI_NP) ./psb_$${arith}$${kind}_sample psb_$${kind}3d.inp; \
+	  done; \
 	done
 
 clean:

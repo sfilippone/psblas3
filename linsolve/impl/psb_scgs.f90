@@ -63,6 +63,7 @@
 !
 !    a      -  type(psb_sspmat_type)      Input: sparse matrix containing A.
 !    prec   -  class(psb_sprec_type)       Input: preconditioner
+!    trans  -  character                    Operation on A and the preconditioner: 'N', 'T', or 'C'.
 !    b      -  real,dimension(:)       Input: vector containing the
 !                                         right hand side B
 !    x      -  real,dimension(:)       Input/Output: vector containing the
@@ -93,7 +94,7 @@
 !                                         estimate of) residual. 
 !
 Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,istop,s1,s2)
+     & itmax,iter,err,itrace,istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_s_linsolve_conv_mod
@@ -110,6 +111,7 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   Real(psb_spk_), Optional, Intent(out) :: err
   type(psb_s_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), intent(in), optional :: trans
 ! =   local data
   real(psb_spk_), allocatable, target   :: aux(:)
   type(psb_s_vect_type), allocatable, target :: wwrk(:)
@@ -125,7 +127,11 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
   real(psb_dpk_)     :: derr  
   type(psb_itconv_type) :: stopdat
   character(len=20)           :: name
+  character(len=1)           :: trans_
   character(len=*), parameter :: methdname='CGS'
+
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
 
   info = psb_success_
   name = 'psb_scgs'
@@ -225,7 +231,7 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
   itx   = 0
 
   call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
-       & desc_a,stopdat,info,s1=s1,s2=s2)
+       & desc_a,stopdat,info,s1=s1,s2=s2,trans=trans_)
   if (info /= psb_success_) Then 
      call psb_errpush(psb_err_from_subroutine_non_,name)
      goto 9999
@@ -238,7 +244,7 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
     if (itx >= itmax_) exit restart  
     it = 0      
     call psb_geaxpby(sone,b,szero,r,desc_a,info)
-    if (info == psb_success_) call psb_spmm(-sone,a,x,sone,r,desc_a,info,work=aux)
+    if (info == psb_success_) call psb_spmm(-sone,a,x,sone,r,desc_a,info,trans=trans_,work=aux)
     if (info == psb_success_) call psb_geaxpby(sone,r,szero,rt,desc_a,info)
     if (info /= psb_success_) then
        info=psb_err_from_subroutine_non_
@@ -283,10 +289,10 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
         if (info == psb_success_) call psb_geaxpby(sone,uv,beta,p,desc_a,info)
       end if
 
-      if (info == psb_success_) call prec%apply(p,f,desc_a,info,work=aux)
+      if (info == psb_success_) call prec%apply(p,f,desc_a,info,trans=trans_,work=aux)
 
       if (info == psb_success_) call psb_spmm(sone,a,f,szero,v,desc_a,info,&
-           & work=aux)
+           & trans=trans_,work=aux)
       
       if (info /= psb_success_) then
          call psb_errpush(psb_err_from_subroutine_,name,a_err='First loop part ')
@@ -308,12 +314,12 @@ Subroutine psb_scgs_vect(a,prec,b,x,eps,desc_a,info,&
       if (info == psb_success_) call psb_geaxpby(sone,uv,szero,s,desc_a,info)
       if (info == psb_success_) call psb_geaxpby(sone,q,sone,s,desc_a,info)
       
-      if (info == psb_success_) call prec%apply(s,z,desc_a,info,work=aux)
+      if (info == psb_success_) call prec%apply(s,z,desc_a,info,trans=trans_,work=aux)
 
       if (info == psb_success_) call psb_geaxpby(alpha,z,sone,x,desc_a,info)
 
       if (info == psb_success_) call psb_spmm(sone,a,z,szero,qt,desc_a,info,&
-           & work=aux)
+           & trans=trans_,work=aux)
       
       if (info == psb_success_) call psb_geaxpby(-alpha,qt,sone,r,desc_a,info)
       

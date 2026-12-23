@@ -43,14 +43,19 @@
 ! of the matrix equation is low-rank.
 !
 module psb_dmex_mod
-  use psb_dkrylov_mod, only : psb_d_polynomial_krylov_type
-  use psb_base_mod, only : psb_ipk_, psb_dpk_, psb_desc_type, psb_dspmat_type, psb_d_vect_type
+  use psb_dkrylov_mod, only : psb_d_polynomial_krylov_type, psb_d_polynomial_blockkrylov_type, &
+    psb_d_extended_krylov_type
+  use psb_base_mod, only : psb_ipk_, psb_dpk_, psb_desc_type, psb_dspmat_type, &
+    psb_d_vect_type, psb_d_multivect_type, done
+  use psb_prec_mod, only : psb_dprec_type
   implicit none
   private
-  public :: psb_gelyapunov, psb_dlyapunov
+  public :: psb_gelyapunov, psb_dlyapunov, psb_dlyapunov_block
+  public :: psb_dlyapunov_extended
+  integer(psb_ipk_), parameter :: singular_projection = 1
 
   interface psb_gelyapunov
-    module procedure psb_dlyapunov
+    module procedure psb_dlyapunov, psb_dlyapunov_block, psb_dlyapunov_extended
   end interface
 
   interface
@@ -79,5 +84,74 @@ module psb_dmex_mod
       real(psb_dpk_), optional, intent(out) :: err
       logical, optional, intent(in) :: adjoint
     end subroutine psb_dlyapunov
+
+    ! Solve A*X + X*A^T = -C*C^T with X approximated by V*Y*V^T.
+    ! With adjoint=.true., replace all transposes by conjugate transposes.
+    ! C is an assembled multivector with linearly independent columns.
+    ! Keep the assembled matrix, descriptor and multivector targets alive while using space.
+    ! maxit, iter and trace count blocks. Y has size iter*space%bsize in each dimension.
+    ! issym selects block Lanczos for symmetric/Hermitian A. Block Arnoldi is the default.
+    ! tol and err are relative to the Frobenius norm of the full right-hand side.
+    ! info=0 indicates convergence. info=-1 returns the current approximation if
+    ! maxit or fixed-width Krylov breakdown stops expansion before convergence.
+    module subroutine psb_dlyapunov_block(space, a, desc, c, Y, maxit, tol, trace, issym, info, iter, err, adjoint)
+      type(psb_d_polynomial_blockkrylov_type), intent(inout) :: space
+      type(psb_dspmat_type), pointer, intent(in) :: a
+      type(psb_desc_type), pointer, intent(in) :: desc
+      type(psb_d_multivect_type), pointer, intent(in) :: c
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+    end subroutine psb_dlyapunov_block
+
+    ! Solve op(A)*X + X*op(A)^T = -c*c^T by extended Krylov projection, with
+    ! X = V*Y*V^T as the returned approximation. trans selects op(A): 'N'
+    ! (default), 'T' (transpose), or 'C' (conjugate transpose).
+    ! adjoint=.true. uses conjugate transposes on the right in the equation
+    ! and in the approximation.
+    ! Call collectively. The matrix, descriptor, RHS and preconditioner are borrowed
+    ! as in space%init, which also defines the optional inner-solve arguments.
+    ! Build prec for A and select an inner solver compatible with op(A).
+    ! maxit, iter and trace count pair steps, starting at one for the initial pair.
+    ! Y is square with space%size rows, including a one-column space at initial breakdown.
+    ! tol and err are relative Frobenius residuals, scaled by ||c||_2**2.
+    ! basis_tol controls basis breakdown independently of tol and inner_tol.
+    ! info=0 indicates convergence. info=-1 returns the current approximation if
+    ! the step limit or basis breakdown stops expansion before convergence.
+    module subroutine psb_dlyapunov_extended(space, a, desc, c, prec, Y, maxit, tol, trace, issym, &
+        info, iter, err, adjoint, solver, inner_tol, inner_maxit, inner_restart, basis_tol, trans)
+      type(psb_d_extended_krylov_type), intent(inout) :: space
+      type(psb_dspmat_type), pointer, intent(in) :: a
+      type(psb_desc_type), pointer, intent(in) :: desc
+      type(psb_d_vect_type), pointer, intent(in) :: c
+      class(psb_dprec_type), pointer, intent(in) :: prec
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+      character(*), optional, intent(in) :: solver
+      real(psb_dpk_), optional, intent(in) :: inner_tol, basis_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+      character, optional, intent(in) :: trans
+    end subroutine psb_dlyapunov_extended
+
+    ! rhs_factor occupies the leading rows of the projected right-hand side factor.
+    module subroutine solve_projected(h, adjoint, rhs_factor, solution, info)
+      real(psb_dpk_), intent(in) :: h(:,:), rhs_factor(:,:)
+      logical, intent(in) :: adjoint
+      real(psb_dpk_), allocatable, intent(out) :: solution(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine solve_projected
   end interface
 end module psb_dmex_mod

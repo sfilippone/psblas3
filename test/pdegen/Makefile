@@ -7,8 +7,9 @@ include $(INCDIR)/Make.inc.psblas
 LIBDIR=$(INSTALLDIR)/lib
 # BLASLIBDIR=/opt/share/sdk/intel/nvidia_hpc_sdk/Linux_x86_64/24.3/compilers/lib
 # GKLIBDIR=/home/jalmerol/GKlib/build/Linux-x86_64
-PSBLAS_LIB= -L$(LIBDIR) -lpsb_util -lpsb_linsolve -lpsb_prec -lpsb_base
-LDLIBS= $(PSBLDLIBS)
+# CUDA builds of linsolve reference the CUDA and extension archives before base.
+PSBLAS_LIB= -L$(LIBDIR) -lpsb_util -lpsb_linsolve -lpsb_prec $(LPSB_CUDA) -lpsb_base
+LDLIBS= $(if $(LPSB_CUDA),$(CUDA_LIBS) -lstdc++) $(PSBLDLIBS)
 #
 # Compilers and such
 #

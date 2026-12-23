@@ -40,7 +40,8 @@ module psb_d_linsolve_mod
   interface psb_krylov
     subroutine psb_dkrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
                           & itmax, iter, err, itrace, irst, istop, cond, s1, s2, wrk, &
-                          & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version)
+                          & steps, base_type, eigext, Gram_solver, FGS_sweeps, alg_version, &
+                          & trans)
       use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_dspmat_type, psb_dpk_, psb_d_vect_type
       use psb_prec_mod, only : psb_dprec_type
       character(len=*)                      :: method
@@ -60,6 +61,10 @@ module psb_d_linsolve_mod
       integer(psb_ipk_), optional, intent(in)   :: FGS_sweeps
       integer(psb_ipk_), optional, intent(in)   :: alg_version
       type(psb_d_vect_type), intent(inout), optional          :: s1,s2
+      ! General solvers apply the selected operation to A and the preconditioner.
+      ! N (default), T and C select A, transpose and conjugate transpose.
+      ! The option is case-insensitive. Symmetric/Hermitian solvers ignore it.
+      character(len=1), optional, intent(in)    :: trans
       ! Optional persistent workspace, currently used by FCG only.
       ! TODO: extend WRK to all the Krylov methods, not only FCG.
       type(psb_d_vect_type), intent(inout), optional, target  :: wrk(:)

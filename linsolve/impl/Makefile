@@ -24,6 +24,12 @@ FINCLUDES=$(FMFLAG).. $(FMFLAG)$(MODDIR)
 FDEFINES+=$(FCUDEFINES)
 
 objs:  $(OBJS)
+
+$(filter psb_s%,$(OBJS)): ../psb_s_linsolve_conv_mod$(.mod)
+$(filter psb_d%,$(OBJS)): ../psb_d_linsolve_conv_mod$(.mod)
+$(filter psb_c%,$(OBJS)): ../psb_c_linsolve_conv_mod$(.mod)
+$(filter psb_z%,$(OBJS)): ../psb_z_linsolve_conv_mod$(.mod)
+
 lib:  objs
 	$(AR) $(HERE)/$(LIBNAME) $(OBJS)
 	$(RANLIB) $(HERE)/$(LIBNAME)

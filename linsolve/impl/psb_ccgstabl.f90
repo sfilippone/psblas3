@@ -71,6 +71,7 @@
 !
 !    a      -  type(psb_cspmat_type)      Input: sparse matrix containing A.
 !    prec   -  class(psb_cprec_type)       Input: preconditioner
+!    trans  -  character                    Operation on A and the preconditioner: 'N', 'T', or 'C'.
 !    b(:)   -  complex                    Input: vector containing the
 !                                         right hand side B
 !    x(:)   -  complex                    Input/Output: vector containing the
@@ -104,7 +105,7 @@
 !
 !
 Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
-     & itmax,iter,err,itrace,irst,istop,s1,s2)
+     & itmax,iter,err,itrace,irst,istop,s1,s2,trans)
   use psb_base_mod
   use psb_prec_mod
   use psb_c_linsolve_conv_mod
@@ -121,6 +122,7 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
   integer(psb_ipk_), Optional, Intent(out)       :: iter
   Real(psb_spk_), Optional, Intent(out) :: err
   type(psb_c_vect_type), intent(inout), optional   :: s1, s2
+  character(len=1), intent(in), optional :: trans
 ! =   local data
   complex(psb_spk_), allocatable, target   :: aux(:), gamma(:),&
        & gamma1(:), gamma2(:), taum(:,:), sigma(:)
@@ -142,7 +144,11 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
   real(psb_dpk_)     :: derr  
   type(psb_itconv_type)        :: stopdat
   character(len=20)            :: name
+  character(len=1)           :: trans_
   character(len=*), parameter  :: methdname='BiCGStab(L)'
+
+  trans_ = 'N'
+  if (present(trans)) trans_ = psb_toupper(trans)
 
   info = psb_success_
   name = 'psb_ccgstabl'
@@ -269,7 +275,7 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
   
 
   call psb_init_conv(methdname,istop_,itrace_,itmax_,a,x,b,eps,&
-       & desc_a,stopdat,info,s1=s1,s2=s2)
+       & desc_a,stopdat,info,s1=s1,s2=s2,trans=trans_)
   if (info /= psb_success_) Then 
      call psb_errpush(psb_err_from_subroutine_non_,name)
      goto 9999
@@ -282,13 +288,20 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
 ! = 
     if (debug_level >= psb_debug_ext_) &
          & write(debug_unit,*) me,' ',trim(name),' restart: ',itx,it
-    if (itx >= itmax_) exit restart  
-
     it = 0      
     call psb_geaxpby(cone,b,czero,r,desc_a,info)
-    if (info == psb_success_) call psb_spmm(-cone,a,x,cone,r,desc_a,info,work=aux)
+    if (info == psb_success_) call psb_spmm(-cone,a,x,cone,r,desc_a,info,trans=trans_,work=aux)
+    if (info /= psb_success_) then
+      call psb_errpush(psb_err_from_subroutine_non_,name)
+      goto 9999
+    endif
+    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
+    if (info /= psb_success_) then
+      call psb_errpush(psb_err_from_subroutine_non_,name)
+      goto 9999
+    endif
     
-    if (info == psb_success_) call prec%apply(r,desc_a,info)
+    call prec%apply(r,desc_a,info,trans=trans_)
 
     if (info == psb_success_) call psb_geaxpby(cone,r,czero,rt0,desc_a,info)
     if (info == psb_success_) call psb_geaxpby(cone,r,czero,rh(0),desc_a,info)
@@ -307,12 +320,6 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
          & write(debug_unit,*) me,' ',trim(name),&
          & ' on entry to amax: b: ',b%get_nrows()
 
-    if (psb_check_conv(methdname,itx,x,r,desc_a,stopdat,info,s1=s1)) exit restart
-    if (info /= psb_success_) Then 
-      call psb_errpush(psb_err_from_subroutine_non_,name)
-      goto 9999
-    End If
-    
     iteration:  do 
       it   = it  + nl
       itx  = itx + nl
@@ -327,7 +334,7 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
              & write(debug_unit,*) me,' ',trim(name),'bicg part:  ',j, nl
 
         rho_old = rho
-        rho = psb_gedot(rh(j),rt0,desc_a,info)
+        rho = psb_gedot(rt0,rh(j),desc_a,info)
         if (rho == czero) then
           if (debug_level >= psb_debug_ext_) &
                & write(debug_unit,*) me,' ',trim(name),&
@@ -341,11 +348,11 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
 ! =          call psb_geaxpby(cone,rh(:,0:j),-beta,uh(:,0:j),desc_a,info)
           call psb_geaxpby(cone,rh(k),-beta,uh(k),desc_a,info)
         end do
-        call psb_spmm(cone,a,uh(j),czero,uh(j+1),desc_a,info,work=aux)
+        call psb_spmm(cone,a,uh(j),czero,uh(j+1),desc_a,info,trans=trans_,work=aux)
 
-        call prec%apply(uh(j+1),desc_a,info)
+        call prec%apply(uh(j+1),desc_a,info,trans=trans_)
 
-        gamma(j) = psb_gedot(uh(j+1),rt0,desc_a,info)
+        gamma(j) = psb_gedot(rt0,uh(j+1),desc_a,info)
 
         if (gamma(j) == czero) then
           if (debug_level >= psb_debug_ext_) &
@@ -363,9 +370,9 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
           call psb_geaxpby(-alpha,uh(k+1),cone,rh(k),desc_a,info)        
         end do
         call psb_geaxpby(alpha,uh(0),cone,x,desc_a,info)
-        call psb_spmm(cone,a,rh(j),czero,rh(j+1),desc_a,info,work=aux)
+        call psb_spmm(cone,a,rh(j),czero,rh(j+1),desc_a,info,trans=trans_,work=aux)
 
-        call prec%apply(rh(j+1),desc_a,info)
+        call prec%apply(rh(j+1),desc_a,info,trans=trans_)
                 
       enddo
       
@@ -380,7 +387,8 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
           call psb_geaxpby(-taum(i,j),rh(i),cone,rh(j),desc_a,info)        
         enddo        
         sigma(j)  = psb_gedot(rh(j),rh(j),desc_a,info)
-        gamma1(j) = psb_gedot(rh(0),rh(j),desc_a,info)
+        if (sigma(j) == czero) exit iteration
+        gamma1(j) = psb_gedot(rh(j),rh(0),desc_a,info)
         gamma1(j) = gamma1(j)/sigma(j)
       enddo
       
@@ -411,7 +419,8 @@ Subroutine psb_ccgstabl_vect(a,prec,b,x,eps,desc_a,info,&
         call psb_geaxpby(-gamma1(j),rh(j),cone,rh(0),desc_a,info)        
       enddo
       
-      if (psb_check_conv(methdname,itx,x,rh(0),desc_a,stopdat,info,s1=s1)) exit restart
+      ! Confirm convergence against b - op(A)*x when the recursive residual is small.
+      if (psb_check_conv(methdname,itx,x,rh(0),desc_a,stopdat,info,s1=s1)) exit iteration
       if (info /= psb_success_) Then 
         call psb_errpush(psb_err_from_subroutine_non_,name)
         goto 9999
