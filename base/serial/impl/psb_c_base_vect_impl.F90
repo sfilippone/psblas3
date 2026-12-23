@@ -2153,40 +2153,21 @@ contains
   end subroutine c_base_comm_buf_copy
 
   !
-  !> subroutine  base_dev_comm_begin / base_dev_comm_end
+  !> subroutine  base_dev_comm_reserve
   !! \memberof  psb_c_base_vect_type
-  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
-  !!         after new_buffer and after the final scatter). A device class
-  !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !! \brief  Called at vector assembly: a device class allocates here its
+  !!         communication buffer for a halo exchange of N entries.
+  !!         BUFFER_IS_NEW: -1 no device buffer in use (same answer on all
+  !!         the processes), 0 same buffer as before, 1 new buffer.
+  !!         Base version: host buffers, -1.
   !!
-  module subroutine c_base_dev_comm_begin(x, n)
+  module subroutine c_base_dev_comm_reserve(x, n, buffer_is_new)
     implicit none
     class(psb_c_base_vect_type), intent(inout)  :: x
     integer(psb_ipk_), intent(in)               :: n
-  end subroutine c_base_dev_comm_begin
+    integer(psb_ipk_), intent(out)              :: buffer_is_new
 
-  module subroutine c_base_dev_comm_end(x)
-    implicit none
-    class(psb_c_base_vect_type), intent(inout)  :: x
-  end subroutine c_base_dev_comm_end
-
-  !
-  !> subroutine  base_dev_comm_reserve
-  !! \memberof  psb_c_base_vect_type
-  !! \brief  Called at vector assembly with the halo exchange list HIDX of
-  !!         the descriptor: a device class can size its communication
-  !!         buffer here. WMODE/WARM drive the halo warm-up,
-  !!         see psb_geasb. Base version: nothing.
-  !!
-  module subroutine c_base_dev_comm_reserve(x, hidx, wmode, warm)
-    implicit none
-    class(psb_c_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: hidx(:)
-    logical, intent(out)                        :: wmode, warm
-
-    wmode = .false.
-    warm  = .false.
+    buffer_is_new = -1
   end subroutine c_base_dev_comm_reserve
 
 

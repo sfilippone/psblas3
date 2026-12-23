@@ -116,13 +116,19 @@ int readMultiDouble(void*, double*, int, int );
 int writeDoubleFirst(int, void *, double*, int, int);
 int readDoubleFirst(int, void *, double*, int, int);
 int copyDeviceRange(void *, int, int, int, int);
+/* In psb_cuda_halo_buffer.c */
 int psi_c_cuda_comm_buf_acquire(size_t, void **);
 void psi_c_cuda_comm_buf_release(void);
 void psi_c_cuda_comm_buf_free(void);
-double psi_c_cuda_ipc_warmup(int);
 int psi_c_cuda_comm_buf_reserve(size_t);
-int psi_c_cuda_halo_warmup_mode(int);
+int psi_c_cuda_comm_buf_was_used(void);
+int psi_c_cuda_comm_buf_verbose(void);
+/* In cuda_util.c */
 void psi_c_cuda_reset(void);
+/* In psb_cuda_mpi.c */
+int psi_c_mpi_cuda_query(void);
+int psi_c_cuda_aware_mpi(void);
+int psi_c_node_local_rank(int);
 void freeDouble(void *);
 
 int allocateFloatComplex(void **, int);

@@ -180,8 +180,6 @@ module psb_l_base_vect_mod
     procedure, pass(x) :: dev_comm         => l_base_dev_comm
     procedure, pass(x) :: comm_buf_ptr     => l_base_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy    => l_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin   => l_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end     => l_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => l_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => l_base_check_addr
@@ -937,24 +935,13 @@ module psb_l_base_vect_mod
     end subroutine l_base_comm_buf_copy
   end interface
 
+
+
   interface
-    module subroutine l_base_dev_comm_begin(x, n)
+    module subroutine l_base_dev_comm_reserve(x, n, buffer_is_new)
       class(psb_l_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(in)               :: n
-    end subroutine l_base_dev_comm_begin
-  end interface
-
-  interface
-    module subroutine l_base_dev_comm_end(x)
-      class(psb_l_base_vect_type), intent(inout)  :: x
-    end subroutine l_base_dev_comm_end
-  end interface
-
-  interface
-    module subroutine l_base_dev_comm_reserve(x, hidx, wmode, warm)
-      class(psb_l_base_vect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(in)               :: hidx(:)
-      logical, intent(out)                        :: wmode, warm
+      integer(psb_ipk_), intent(out)              :: buffer_is_new
     end subroutine l_base_dev_comm_reserve
   end interface
 

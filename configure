@@ -682,6 +682,7 @@ CHAVELIBRSB
 RSB_LIBS
 LIBDIR
 PSBLASRULES
+CFORCECUDAAWARE
 CVERSIONCUDA
 CSHORTVCUDA
 CHAVECUDA
@@ -891,6 +892,7 @@ with_amddir
 with_amdincdir
 with_amdlibdir
 enable_cuda
+enable_force_cuda_aware
 with_cudadir
 with_cudacc
 enable_openacc
@@ -1549,6 +1551,11 @@ Optional Features:
   --enable-openmp         Specify whether to enable openmp.
   --disable-openmp        do not use OpenMP
   --enable-cuda           Specify whether to enable cuda.
+  --enable-force-cuda-aware
+                          With CUDA, pass device buffers to MPI in the halo
+                          exchange even if MPI does not declare CUDA support.
+                          The environment variable PSB_CUDA_AWARE (0, 1, auto)
+                          still decides at run time.
   --enable-openacc        Specify whether to enable openacc.
   --disable-openacc       do not use Openacc
 
@@ -11256,6 +11263,22 @@ fi
 printf "%s\n" "$pac_cv_cuda" >&6; }
 
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether we want to force CUDA-aware MPI" >&5
+printf %s "checking whether we want to force CUDA-aware MPI... " >&6; }
+pac_cv_force_cuda_aware="no";
+# Check whether --enable-force-cuda-aware was given.
+if test ${enable_force_cuda_aware+y}
+then :
+  enableval=$enable_force_cuda_aware;
+pac_cv_force_cuda_aware="$enableval";
+
+
+fi
+
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $pac_cv_force_cuda_aware" >&5
+printf "%s\n" "$pac_cv_force_cuda_aware" >&6; }
+
+
 if test "x$pac_cv_cuda" == "xyes"; then
 if test "x$pac_cv_ipk_size" != "x4"; then
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: For CUDA I need psb_ipk_ to be 4 bytes but it is $pac_cv_ipk_size,  disabling CUDA/SPGPU" >&5
@@ -11529,6 +11552,9 @@ printf "%s\n" "$as_me: CUDA version ${PSB_CUDA_VERSION}" >&6;}
          CHAVECUDA="#define PSB_HAVE_CUDA"
          CSHORTVCUDA="#define PSB_CUDA_SHORT_VERSION ${PSB_CUDA_SHORT_VERSION}"
          CVERSIONCUDA="#define PSB_CUDA_VERSION ${PSB_CUDA_VERSION}"
+         if test "x$pac_cv_force_cuda_aware" == "xyes"; then
+            CFORCECUDAAWARE="#define PSB_FORCE_CUDA_AWARE"
+         fi
 	          CUDAD=cudad;
          CUDAMODS=cudamods;
          CUDALD=cudald;
@@ -13478,6 +13504,7 @@ fi
 
 	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
+	FORCE_CUDA_AWARE      : ${pac_cv_force_cuda_aware}
 
 	OPENACC		      : ${pac_cv_openacc}
         FCOPENACC             : ${FCOPENACC}
@@ -13520,6 +13547,7 @@ printf "%s\n" "$as_me:
 
 	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
+	FORCE_CUDA_AWARE      : ${pac_cv_force_cuda_aware}
 
 	OPENACC		      : ${pac_cv_openacc}
         FCOPENACC             : ${FCOPENACC}

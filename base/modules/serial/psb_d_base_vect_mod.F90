@@ -183,8 +183,6 @@ module psb_d_base_vect_mod
     procedure, pass(x) :: dev_comm         => d_base_dev_comm
     procedure, pass(x) :: comm_buf_ptr     => d_base_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy    => d_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin   => d_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end     => d_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => d_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => d_base_check_addr
@@ -1628,24 +1626,13 @@ module psb_d_base_vect_mod
     end subroutine d_base_comm_buf_copy
   end interface
 
+
+
   interface
-    module subroutine d_base_dev_comm_begin(x, n)
+    module subroutine d_base_dev_comm_reserve(x, n, buffer_is_new)
       class(psb_d_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(in)               :: n
-    end subroutine d_base_dev_comm_begin
-  end interface
-
-  interface
-    module subroutine d_base_dev_comm_end(x)
-      class(psb_d_base_vect_type), intent(inout)  :: x
-    end subroutine d_base_dev_comm_end
-  end interface
-
-  interface
-    module subroutine d_base_dev_comm_reserve(x, hidx, wmode, warm)
-      class(psb_d_base_vect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(in)               :: hidx(:)
-      logical, intent(out)                        :: wmode, warm
+      integer(psb_ipk_), intent(out)              :: buffer_is_new
     end subroutine d_base_dev_comm_reserve
   end interface
 
@@ -1928,8 +1915,6 @@ module psb_d_base_multivect_mod
     procedure, pass(x) :: dev_comm       => d_base_mlv_dev_comm
     procedure, pass(x) :: comm_buf_ptr   => d_base_mlv_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy  => d_base_mlv_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => d_base_mlv_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => d_base_mlv_dev_comm_end
 
     !
     ! Gather/scatter. These are needed for MPI interfacing.
@@ -3128,16 +3113,5 @@ module psb_d_base_multivect_mod
     end subroutine d_base_mlv_comm_buf_copy
   end interface
 
-  interface
-    module subroutine d_base_mlv_dev_comm_begin(x, n)
-      class(psb_d_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)                    :: n
-    end subroutine d_base_mlv_dev_comm_begin
-  end interface
 
-  interface
-    module subroutine d_base_mlv_dev_comm_end(x)
-      class(psb_d_base_multivect_type), intent(inout) :: x
-    end subroutine d_base_mlv_dev_comm_end
-  end interface
 end module psb_d_base_multivect_mod

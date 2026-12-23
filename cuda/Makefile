@@ -46,7 +46,7 @@ FOBJS=cusparse_mod.o base_cusparse_mod.o \
 	dnsdev_mod.o
 
 COBJS= elldev.o hlldev.o diagdev.o hdiagdev.o vectordev.o  ivectordev.o dnsdev.o\
-	svectordev.o dvectordev.o cvectordev.o zvectordev.o cuda_util.o \
+	svectordev.o dvectordev.o cvectordev.o zvectordev.o cuda_util.o psb_cuda_mpi.o psb_cuda_halo_buffer.o \
 	fcusparse.o scusparse.o dcusparse.o ccusparse.o zcusparse.o 
 
 OBJS=$(COBJS) $(FOBJS)
