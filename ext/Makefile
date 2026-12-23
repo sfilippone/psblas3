@@ -39,8 +39,15 @@ lib: objs ilib
    
 objs: mods $(OBJS) iobjs
 
-mods: $(MODOBJS)
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_ext_mods
+
+mods: $(MODSTAMP)
+
+$(MODSTAMP): $(MODOBJS)
 	/bin/cp -p *$(.mod) $(MODDIR)
+	touch $@
 
 
 
@@ -71,7 +78,7 @@ iobjs: mods
 	$(MAKE) -C impl objs 
 
 clean: cclean iclean
-	/bin/rm -f  $(MODOBJS) *$(.mod) *.a
+	/bin/rm -f  $(MODOBJS) *$(.mod) *.a $(MODSTAMP)
 
 cclean: 
 	/bin/rm -f  $(COBJS) 

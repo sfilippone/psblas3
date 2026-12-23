@@ -35,8 +35,15 @@ CINCLUDES=-I. -I$(INCDIR)
 
 objs: mods $(OBJS)
 
-mods: $(MODOBJS)
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_util_mods
+
+mods: $(MODSTAMP)
+
+$(MODSTAMP): $(MODOBJS)
 	$(INSTALL) -p $(CPUPDFLAG) *$(.mod) $(MODDIR)
+	touch $@
 
 lib:  $(HERE)/$(LIBNAME) 
 	/bin/cp -p $(CPUPDFLAG) $(HERE)/$(LIBNAME) $(LIBDIR)
@@ -58,6 +65,6 @@ veryclean: clean
 	/bin/rm -f $(HERE)/$(LIBNAME) 
 
 clean:
-	/bin/rm -f $(OBJS) $(LOCAL_MODS) *$(.mod)
+	/bin/rm -f $(OBJS) $(LOCAL_MODS) *$(.mod) $(MODSTAMP)
 
 veryclean: clean

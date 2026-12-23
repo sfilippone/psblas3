@@ -43,8 +43,15 @@ lib: objs ilib
 
 objs: mods $(OBJS) iobjs
 
-mods: $(FOBJS)
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_openacc_mods
+
+mods: $(MODSTAMP)
+
+$(MODSTAMP): $(FOBJS)
 	$(INSTALL) -p *$(.mod) $(MODDIR)
+	touch $@
 
 iobjs: $(OBJS)
 	$(MAKE) -C impl objs 
@@ -77,7 +84,7 @@ psb_z_oacc_csr_mat_mod.o psb_z_oacc_ell_mat_mod.o psb_z_oacc_hll_mat_mod.o: psb_
 
 
 clean: cclean iclean
-	/bin/rm -f  $(FOBJS) *$(.mod) *.a *.smod
+	/bin/rm -f  $(FOBJS) *$(.mod) *.a *.smod $(MODSTAMP)
 veryclean: clean
 cclean: 
 	/bin/rm -f  $(COBJS) 
