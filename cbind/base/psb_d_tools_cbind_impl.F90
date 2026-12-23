@@ -706,7 +706,7 @@ contains
 !!$    return
 !!$  end function psb_c_dspprint
 
-  function psb_c_dgetelem(xh,index,cdh) bind(c) result(res)
+  module function psb_c_dgetelem(xh,index,cdh) bind(c) result(res)
     implicit none
 
     type(psb_c_dvector)      :: xh

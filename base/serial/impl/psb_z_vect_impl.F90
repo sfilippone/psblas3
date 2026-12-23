@@ -1542,7 +1542,7 @@ contains
     if(allocated(x%v)) call x%v%set_upd()
   end subroutine z_mvect_set_upd
 
-  function z_mvect_is_upd(x) result(res)
+  module function z_mvect_is_upd(x) result(res)
     class(psb_z_multivect_type), intent(inout)  :: x
     logical :: res
 
@@ -1556,7 +1556,7 @@ contains
     if(allocated(x%v)) call x%v%set_asb()
   end subroutine z_mvect_set_asb
 
-  function z_mvect_is_asb(x) result(res)
+  module function z_mvect_is_asb(x) result(res)
     class(psb_z_multivect_type), intent(inout)  :: x
     logical :: res
 

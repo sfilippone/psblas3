@@ -111,7 +111,7 @@ module psb_c_diagprec
   interface
     subroutine psb_c_diag_precbld(a, desc_a, prec, info, amold, vmold, imold)
       import :: psb_ipk_, psb_desc_type, psb_c_diag_prec_type, psb_spk_, psb_i_base_vect_type, &
-              & psb_cspmat_type, psb_c_base_sparse_mat, psb_c_base_vect_type,
+              & psb_cspmat_type, psb_c_base_sparse_mat, psb_c_base_vect_type
       type(psb_cspmat_type), intent(in), target :: a
       type(psb_desc_type), intent(inout), target   :: desc_a
       class(psb_c_diag_prec_type), intent(inout) :: prec
