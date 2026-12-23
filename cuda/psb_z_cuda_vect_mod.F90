@@ -490,7 +490,7 @@ contains
     integer(psb_ipk_), intent(out)        :: buffer_is_new
 
     ! Same size requested later by the exchange itself (new_buffer)
-    call psb_cuda_comm_buf_reserve(int(max(n,1), c_size_t) * int(2*psb_sizeof_dp, c_size_t), buffer_is_new)
+    call psb_cuda_comm_buf_reserve(int(max(n,1), c_size_t) * int((2*psb_sizeof_dp), c_size_t), buffer_is_new)
   end subroutine z_cuda_dev_comm_reserve
 
   function z_cuda_dev_comm(x) result(res)
