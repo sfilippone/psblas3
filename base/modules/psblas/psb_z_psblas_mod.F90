@@ -38,13 +38,15 @@ module psb_z_psblas_mod
   interface psb_geqr
     ! Thin Householder QR. On success x stores Q and the leading square block
     ! of r stores the replicated R. The caller provides storage for r.
-    ! A numerically rank-deficient multivector returns psb_err_invalid_mvect_state_.
-    subroutine psb_zgeqr(x, r, desc, info)
+    ! By default a numerically rank-deficient input returns psb_err_invalid_mvect_state_.
+    ! With complete=.true. Q retains all n orthonormal columns even if R is singular.
+    subroutine psb_zgeqr(x, r, desc, info, complete)
       import :: psb_z_multivect_type, psb_desc_type, psb_dpk_, psb_ipk_
       type(psb_z_multivect_type), intent(inout) :: x
       complex(psb_dpk_), intent(inout) :: r(:,:)
       type(psb_desc_type), intent(in) :: desc
       integer(psb_ipk_), intent(out) :: info
+      logical, optional, intent(in) :: complete
     end subroutine
   end interface
 

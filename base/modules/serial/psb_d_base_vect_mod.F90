@@ -1966,13 +1966,15 @@ module psb_d_base_multivect_mod
     module logical function d_base_mlv_has_device_qr()
     end function
 
-    module subroutine d_base_mlv_device_qr(x, rows, r, desc, info)
+    module subroutine d_base_mlv_device_qr(x, rows, r, desc, info, complete, left_rows)
       class(psb_d_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in) :: rows(:)
       real(psb_dpk_), intent(inout) :: r(:,:)
       ! The serial layer is built before the communication descriptor.
       class(*), intent(in) :: desc
       integer(psb_ipk_), intent(out) :: info
+      logical, intent(in) :: complete
+      integer(psb_ipk_), intent(in) :: left_rows(:)
     end subroutine
 
     module subroutine psb_d_qr_factor(factor, tau, r, info)
@@ -1988,9 +1990,10 @@ module psb_d_base_multivect_mod
       integer(psb_ipk_), intent(out) :: info
     end subroutine
 
-    module subroutine psb_d_qr_check_rank(r, info)
+    module subroutine psb_d_qr_check_rank(r, info, complete)
       real(psb_dpk_), contiguous, intent(in) :: r(:,:)
       integer(psb_ipk_), intent(out) :: info
+      logical, optional, intent(in) :: complete
     end subroutine
   end interface
 

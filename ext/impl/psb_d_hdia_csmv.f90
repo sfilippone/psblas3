@@ -71,9 +71,6 @@ subroutine psb_d_hdia_csmv(alpha,a,x,beta,y,info,trans)
   if (tra.or.ctra) then 
     m = a%get_ncols()
     n = a%get_nrows()
-    info = psb_err_transpose_not_n_unsupported_
-    call psb_errpush(info,name)
-    goto 9999
   else
     n = a%get_ncols()
     m = a%get_nrows()
@@ -91,20 +88,26 @@ subroutine psb_d_hdia_csmv(alpha,a,x,beta,y,info,trans)
     goto 9999
   end if
 
+  if (beta == dzero) then
+    y(1:m) = dzero
+  else
+    y(1:m) = beta*y(1:m)
+  end if
+
   nhacks   = a%nhacks
   hacksize = a%hacksize
   
   do k=1, nhacks
     i = (k-1)*hacksize + 1
-    ib = min(hacksize,m-i+1) 
+    ib = min(hacksize,a%get_nrows()-i+1)
     hackfirst = a%hackoffsets(k)
     hacknext  = a%hackoffsets(k+1)
     ncd = hacknext-hackfirst
     
-    call psi_d_inner_dia_csmv(m,n,&
+    call psi_d_inner_dia_csmv(ib,a%get_ncols(),&
          & alpha,hacksize,ncd,&
          & a%val((hacksize*hackfirst)+1:hacksize*hacknext),&
-         & a%diaOffsets(hackfirst+1:hacknext),x,beta,y,info,rdisp=(i-1))
+         & a%diaOffsets(hackfirst+1:hacknext),x,y,rdisp=(i-1))
 
   end do
     
@@ -119,43 +122,28 @@ subroutine psb_d_hdia_csmv(alpha,a,x,beta,y,info,trans)
 contains
 
   subroutine psi_d_inner_dia_csmv(nr,nc,alpha,nrd,ncd,data,offsets,&
-       & x,beta,y,info,rdisp) 
-    implicit none 
-    integer(psb_ipk_), intent(in)  :: nr,nc,nrd,ncd,offsets(*)
-    integer(psb_ipk_)              :: rdisp, info
-    real(psb_dpk_), intent(in)     :: alpha, beta, x(*),data(nrd,ncd)
-    real(psb_dpk_), intent(inout)  :: y(*)
-        
+       & x,y,rdisp)
+    implicit none
+    integer(psb_ipk_), intent(in) :: nr,nc,nrd,ncd,offsets(*),rdisp
+    real(psb_dpk_), intent(in)    :: alpha, x(*),data(nrd,ncd)
+    real(psb_dpk_), intent(inout) :: y(*)
+    integer(psb_ipk_) :: i,j,ir,jc,ir1,ir2
 
-    integer(psb_ipk_) :: i,j,k, ir, jc, m4, ir1, ir2, nrcmdisp, rdisp1
-    
-    info = 0
-    nrcmdisp = min(nr-rdisp,nc-rdisp) 
-    rdisp1   = 1-rdisp
-    if (beta == dzero) then
-      do i = 1, min(nrd,nr-rdisp)
-        y(rdisp+i) = dzero
-      enddo
-    else
-      do  i = 1, min(nrd,nr-rdisp)
-        y(rdisp+i) = beta*y(rdisp+i)
+    do j=1,ncd
+      ! The row is local to this hack, the column uses the full local matrix.
+      ir1 = max(1,1-rdisp-offsets(j))
+      ir2 = min(nr,nc-rdisp-offsets(j))
+      do i=ir1,ir2
+        ir = rdisp+i
+        jc = ir+offsets(j)
+        if (ctra) then
+          y(jc) = y(jc) + alpha*(data(i,j))*x(ir)
+        else if (tra) then
+          y(jc) = y(jc) + alpha*data(i,j)*x(ir)
+        else
+          y(ir) = y(ir) + alpha*data(i,j)*x(jc)
+        end if
       end do
-    endif
-    do j=1, ncd
-      if (offsets(j)>=0) then 
-        ir1 = 1
-        !  min(nrd,nr - offsets(j) - rdisp_,nc-offsets(j)-rdisp_)
-        ir2 = min(nrd, nrcmdisp - offsets(j))
-      else
-        !  max(1,1-offsets(j)-rdisp_) 
-        ir1 = max(1, rdisp1 - offsets(j))
-        ir2 = min(nrd, nrcmdisp) 
-      end if
-      jc = ir1 + rdisp + offsets(j)
-      do i=ir1,ir2 
-        y(rdisp+i) = y(rdisp+i) + alpha*data(i,j)*x(jc)
-        jc = jc + 1 
-      enddo
     end do
   end subroutine psi_d_inner_dia_csmv
 

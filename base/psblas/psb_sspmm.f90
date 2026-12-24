@@ -1629,6 +1629,7 @@ subroutine psb_sspmv_mm_full(alpha, a, x, beta, y, desc_a, info, trans, work, do
     goto 9999
   end if
 
+  liwork = 2*ncol
   if(present(work)) then
     aliw = (size(work) < liwork)
   else

@@ -30,6 +30,9 @@ autom4te.cache
 # the executable from tests
 runs
 data
+!/test/pdegen/runs/
+/test/pdegen/runs/*
+!/test/pdegen/runs/*.inp
 !/test/krylov/runs/
 /test/krylov/runs/*
 !/test/krylov/runs/*.inp

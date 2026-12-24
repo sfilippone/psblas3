@@ -88,33 +88,36 @@ subroutine psb_c_cuda_hybg_csmm(alpha,a,x,beta,y,info,trans)
     goto 9999
   end if
 
+  nxy = min(size(x,2),size(y,2))
   if (tra) then 
     call a%psb_c_csr_sparse_mat%spmm(alpha,x,beta,y,info,trans) 
-  else
+  else if ((m > 0).and.(nxy > 0)) then
     !
     ! Just to test, move X/Y to/from the GPU.
     ! 
-    nxy = min(size(x,2),size(y,2))
+    if (a%is_host()) call a%sync()
+    gpX = c_null_ptr
+    gpY = c_null_ptr
     if (info == 0) &
-         & info = FallocMultiVecDevice(gpX,nxy,size(x,1),spgpu_type_complex_float)
+         & info = FallocMultiVecDevice(gpX,nxy,n,spgpu_type_complex_float)
     if (alpha /= czero) then 
       if (info == 0) &
-           & info = writeMultiVecDevice(gpX,x,nxy)
+           & info = writeMultiVecDevice(gpX,x,size(x,1))
     end if
     if (info == 0) &
-         & info = FallocMultiVecDevice(gpY,nxy,size(y,1),spgpu_type_complex_float)
+         & info = FallocMultiVecDevice(gpY,nxy,m,spgpu_type_complex_float)
     if (beta /= czero) then 
       if (info == 0) &
-         & info = writeMultiVecDevice(gpY,y,nxy)
+         & info = writeMultiVecDevice(gpY,y,size(y,1))
     end if
     if (info == 0)  &
          & info = spmvHYBGDevice(a%deviceMat,alpha,gpX,beta,gpY)
     if (info == 0) &
-         & info = readMultiVecDevice(gpY,y,nxy)
-    if (info /= 0) goto 9999
+         & info = readMultiVecDevice(gpY,y,size(y,1))
     call freeMultiVecDevice(gpX)
     call freeMultiVecDevice(gpY)
   endif
+  if (info /= 0) goto 9999
 
   call psb_erractionrestore(err_act)
   return

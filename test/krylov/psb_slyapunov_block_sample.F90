@@ -11,6 +11,10 @@ program psb_slyapunov_block_sample
   use, intrinsic :: iso_fortran_env, only : iostat_end
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
+  use psb_ext_mod
+#if defined(PSB_HAVE_CUDA)
+  use psb_cuda_mod
+#endif
   use psb_krylov_mod, only : psb_s_polynomial_blockkrylov_type
   use psb_mex_mod, only : psb_gelyapunov
 !$ use omp_lib, only : omp_get_num_threads
@@ -22,6 +26,29 @@ program psb_slyapunov_block_sample
   type(psb_s_multivect_type), target :: c
   type(psb_s_polynomial_blockkrylov_type) :: space
   real(psb_spk_), allocatable :: y(:,:)
+
+  ! Support for multiple matrix formats
+  type(psb_s_csr_sparse_mat), target  :: acsr
+  type(psb_s_csc_sparse_mat), target  :: acsc
+  type(psb_s_coo_sparse_mat), target  :: acoo
+  type(psb_s_hll_sparse_mat), target  :: ahll
+  type(psb_s_ell_sparse_mat), target  :: aell
+  type(psb_s_dia_sparse_mat), target  :: adia
+  type(psb_s_hdia_sparse_mat), target :: ahdia
+  type(psb_s_dns_sparse_mat), target  :: adns
+  type(psb_i_base_vect_type), target        :: ivect
+  type(psb_s_base_multivect_type), target :: dmvect
+  class(psb_s_base_sparse_mat), pointer     :: amold
+  class(psb_i_base_vect_type), pointer        :: imold => ivect
+  class(psb_s_base_multivect_type), pointer :: mvmold => dmvect
+#if defined(PSB_HAVE_CUDA)
+  type(psb_s_cuda_hlg_sparse_mat), target   :: ahlg
+  type(psb_s_cuda_csrg_sparse_mat), target  :: acsrg
+  type(psb_s_cuda_elg_sparse_mat), target   :: aelg
+  type(psb_s_cuda_hdiag_sparse_mat), target :: ahdiag
+  type(psb_i_vect_cuda), target               :: ivgpu
+  type(psb_s_multivect_cuda), target        :: dmvgpu
+#endif
 
   integer(psb_ipk_) :: d = 0, m = 0, maxit = 500, trace = 0
   integer(psb_ipk_) :: rhs_rank = 0
@@ -50,6 +77,79 @@ program psb_slyapunov_block_sample
 !$omp end master
 !$omp end parallel
   call get_parms()
+
+  !
+  !  Select matrix and matching vector formats
+  !
+   select case (psb_toupper(afmt))
+#ifdef PSB_HAVE_CUDA
+    case("HLG")
+      amold => ahlg
+      mvmold => dmvgpu
+      imold => ivgpu
+    case("CSRG")
+      amold => acsrg
+      mvmold => dmvgpu
+      imold => ivgpu
+    case("HDIAG")
+      amold => ahdiag
+      mvmold => dmvgpu
+      imold => ivgpu
+    case("ELG")
+      amold => aelg
+      mvmold => dmvgpu
+      imold => ivgpu
+#endif
+    case("CSR")
+      amold => acsr
+      mvmold => dmvect
+      imold => ivect
+    case("HLL")
+      amold => ahll
+      mvmold => dmvect
+      imold => ivect
+    case("ELL")
+      amold => aell
+      mvmold => dmvect
+      imold => ivect
+    case("CSC")
+      amold => acsc
+      mvmold => dmvect
+      imold => ivect
+    case("COO")
+      amold => acoo
+      mvmold => dmvect
+      imold => ivect
+    case("DIA")
+      amold => adia
+      mvmold => dmvect
+      imold => ivect
+    case("HDIA")
+      amold => ahdia
+      mvmold => dmvect
+      imold => ivect
+    case("ADNS","DNS")
+      amold => adns
+      mvmold => dmvect
+      imold => ivect
+    case default
+#ifdef PSB_HAVE_CUDA
+      amold => ahlg
+      mvmold => dmvgpu
+      imold => ivgpu
+#else
+      amold => acsr
+      mvmold => dmvect
+      imold => ivect
+#endif
+   end select
+#if defined(PSB_HAVE_CUDA)
+   !
+   ! BEWARE: if you have NGPUS  per node, the default is to
+   ! attach to mod(IAM,NGPUS)
+   !
+  call psb_cuda_init(ctxt)
+#endif
 
   n = 1
   do axis = 1, d
@@ -118,6 +218,9 @@ program psb_slyapunov_block_sample
   call check(info, 'free sparse matrix')
   call psb_cdfree(desc, info)
   call check(info, 'free descriptor')
+#if defined(PSB_HAVE_CUDA)
+  call psb_cuda_exit()
+#endif
   call psb_exit(ctxt)
   if (solve_info /= psb_success_) stop 1
 
@@ -303,9 +406,9 @@ contains
       call psb_spins(entry,row,col,value,a,desc,status)
       call check(status, 'insert stencil row')
     end do
-    call psb_cdasb(desc,status)
+    call psb_cdasb(desc,status,mold=imold)
     call check(status, 'assemble descriptor')
-    call psb_spasb(a,desc,status,afmt=afmt)
+    call psb_spasb(a,desc,status,mold=amold)
     call check(status, 'assemble sparse matrix')
 
     allocate(sensor(desc%get_local_cols(),rhs_rank), weight_root(rhs_rank), stat=status)
@@ -329,11 +432,11 @@ contains
       end do
       sensor(r,:) = sensor(r,:)*weight_root
     end do
-    call psb_halo(sensor,desc,status)
-    call check(status, 'fill RHS halo entries')
-    call c%bld(sensor)
+    call c%bld(sensor,mold=mvmold)
     call c%set_asb()
     call check(merge(psb_success_,psb_err_invalid_mvect_state_,c%is_asb()), 'assemble RHS multivector')
+    call psb_halo(c,desc,status)
+    call check(status, 'fill RHS halo entries')
   end subroutine assemble
 
   function grid_coordinates(p) result(grid)

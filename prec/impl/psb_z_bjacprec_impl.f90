@@ -162,25 +162,19 @@ subroutine psb_z_bjac_apply_mvect_col(alpha, prec, x, idx_x, beta, y, idx_y, des
 
   select case(prec%iprcparm(psb_f_type_))
     case(psb_f_ilu_n_, psb_f_ilu_k_, psb_f_ilu_t_)
+      ! The local diagonal covers owned rows only. WV also has halo rows.
       select case(trans_)
         case('N')
           call psb_spsm(zone, prec%av(psb_l_pr_), x, idx_x, zzero, wv, ione, desc_data, info, &
-                        & trans = trans_, scale = 'L', diag = prec%dv, choice = psb_none_, work = aux)
-          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_u_pr_), wv, ione, beta, y, idx_y, desc_data, info, &
+                        & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_u_pr_), wv1, ione, beta, y, idx_y, desc_data, info, &
                                                 & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
 
-        case('T')
-          call psb_spsm(zone, prec%av(psb_u_pr_), x, idx_x, zzero, wv, ione, desc_data, info, &
-                        & trans = trans_, scale = 'L', diag = prec%dv, choice = psb_none_, work = aux)
-          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_l_pr_), wv, ione, beta, y, idx_y, desc_data, info, &
-                                                & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
-
-        case('C')
+        case('T', 'C')
           call psb_spsm(zone, prec%av(psb_u_pr_), x, idx_x, zzero, wv, ione, desc_data, info, &
                         & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
-
-          call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info, conjgx = trans_)
-
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info, conjgx = trans_)
           if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_l_pr_), wv1, ione, beta, y, idx_y, desc_data, info, &
                                                 & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
       end select
@@ -197,14 +191,14 @@ subroutine psb_z_bjac_apply_mvect_col(alpha, prec, x, idx_x, beta, y, idx_y, des
           call psb_spmm(zone, prec%av(psb_l_pr_), x, idx_x, zzero, wv, ione, desc_data, info, &
                         & trans = trans_, work = aux, doswap = .false.)
 
-          if(info == psb_success_) call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
           if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_u_pr_), wv1, ione, beta, y, idx_y, desc_data, info, &
                                                 & trans = trans_, work = aux, doswap = .false.)
 
         case('T', 'C')
           call psb_spmm(zone, prec%av(psb_l_pr_), x, idx_x, zzero, wv, ione, desc_data, info, &
                 & trans = trans_, work = aux, doswap = .false.)
-          if(info == psb_success_) call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
           if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_u_pr_), wv1, ione, beta, y, idx_y, desc_data, info, &
                                                 & trans = trans_, work = aux, doswap = .false.)
       end select
@@ -333,25 +327,19 @@ subroutine psb_z_bjac_apply_mvect(alpha, prec, x, beta, y, desc_data, info, tran
 
   select case(prec%iprcparm(psb_f_type_))
     case(psb_f_ilu_n_, psb_f_ilu_k_, psb_f_ilu_t_)
+      ! The local diagonal covers owned rows only. WV also has halo rows.
       select case(trans_)
         case('N')
           call psb_spsm(zone, prec%av(psb_l_pr_), x, zzero, wv, desc_data, info, &
-                        & trans = trans_, scale = 'L', diag = prec%dv, choice = psb_none_, work = aux)
-          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_u_pr_), wv, beta, y, desc_data, info, &
+                        & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_u_pr_), wv1, beta, y, desc_data, info, &
                                                 & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
 
-        case('T')
-          call psb_spsm(zone, prec%av(psb_u_pr_), x, zzero, wv, desc_data, info, &
-                        & trans = trans_, scale = 'L', diag = prec%dv, choice = psb_none_, work = aux)
-          if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_l_pr_), wv, beta, y, desc_data, info, &
-                                                & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
-
-        case('C')
+        case('T', 'C')
           call psb_spsm(zone, prec%av(psb_u_pr_), x, zzero, wv, desc_data, info, &
                         & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
-
-          call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info, conjgx = trans_)
-
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info, conjgx = trans_)
           if(info == psb_success_) call psb_spsm(alpha, prec%av(psb_l_pr_), wv1, beta, y, desc_data, info, &
                                                 & trans = trans_, scale = 'U', choice = psb_none_, work = aux)
       end select
@@ -368,14 +356,14 @@ subroutine psb_z_bjac_apply_mvect(alpha, prec, x, beta, y, desc_data, info, tran
           call psb_spmm(zone, prec%av(psb_l_pr_), x, zzero, wv, desc_data, info, &
                         & trans = trans_, work = aux, doswap = .false.)
 
-          if(info == psb_success_) call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
           if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_u_pr_), wv1, beta, y, desc_data, info, &
                                                 & trans = trans_, work = aux, doswap = .false.)
 
         case('T', 'C')
           call psb_spmm(zone, prec%av(psb_l_pr_), x, zzero, wv, desc_data, info, &
                 & trans = trans_, work = aux, doswap = .false.)
-          if(info == psb_success_) call wv1%mlt(wv1%get_nrows(), zone, prec%dv, wv, zzero, info)
+          if(info == psb_success_) call wv1%mlt(n_row, zone, prec%dv, wv, zzero, info)
           if(info == psb_success_) call psb_spmm(alpha, prec%av(psb_u_pr_), wv1, beta, y, desc_data, info, &
                                                 & trans = trans_, work = aux, doswap = .false.)
       end select

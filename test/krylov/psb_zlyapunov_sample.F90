@@ -9,6 +9,10 @@
 program psb_zlyapunov_sample
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
+  use psb_ext_mod
+#if defined(PSB_HAVE_CUDA)
+  use psb_cuda_mod
+#endif
   use psb_krylov_mod, only : psb_z_polynomial_krylov_type, psb_z_extended_krylov_type
   use psb_mex_mod, only : psb_gelyapunov
   use psb_prec_mod, only : psb_zprec_type
@@ -23,6 +27,28 @@ program psb_zlyapunov_sample
   type(psb_z_polynomial_krylov_type) :: space
   type(psb_z_extended_krylov_type) :: extended_space
   complex(psb_dpk_), allocatable :: y(:,:)
+
+  ! Support for multiple matrix formats
+  type(psb_z_csr_sparse_mat), target  :: acsr
+  type(psb_z_csc_sparse_mat), target  :: acsc
+  type(psb_z_coo_sparse_mat), target  :: acoo
+  type(psb_z_hll_sparse_mat), target  :: ahll
+  type(psb_z_ell_sparse_mat), target  :: aell
+  type(psb_z_dia_sparse_mat), target  :: adia
+  type(psb_z_hdia_sparse_mat), target :: ahdia
+  type(psb_z_dns_sparse_mat), target  :: adns
+  type(psb_i_base_vect_type), target        :: ivect
+  type(psb_z_base_vect_type), target      :: dvect
+  class(psb_z_base_sparse_mat), pointer     :: amold, build_mold, pmold
+  class(psb_i_base_vect_type), pointer        :: imold => ivect
+  class(psb_z_base_vect_type), pointer      :: vmold => dvect
+#if defined(PSB_HAVE_CUDA)
+  type(psb_z_cuda_hlg_sparse_mat), target   :: ahlg
+  type(psb_z_cuda_csrg_sparse_mat), target  :: acsrg
+  type(psb_z_cuda_elg_sparse_mat), target   :: aelg
+  type(psb_i_vect_cuda), target               :: ivgpu
+  type(psb_z_vect_cuda), target             :: dvgpu
+#endif
 
   integer(psb_ipk_) :: d = 0, m = 0, maxit = 500, trace = 0
   integer(psb_ipk_) :: node(3) = 1
@@ -58,6 +84,77 @@ program psb_zlyapunov_sample
 !$omp end master
 !$omp end parallel
   call get_parms()
+
+  !
+  !  Select matrix and matching vector formats
+  !
+   select case (psb_toupper(afmt))
+#ifdef PSB_HAVE_CUDA
+    case("HLG")
+      amold => ahlg
+      vmold => dvgpu
+      imold => ivgpu
+    case("CSRG")
+      amold => acsrg
+      vmold => dvgpu
+      imold => ivgpu
+    case("HDIAG")
+      call check(psb_err_invalid_input_, 'HDIAG is available only for real matrices')
+    case("ELG")
+      amold => aelg
+      vmold => dvgpu
+      imold => ivgpu
+#endif
+    case("CSR")
+      amold => acsr
+      vmold => dvect
+      imold => ivect
+    case("HLL")
+      amold => ahll
+      vmold => dvect
+      imold => ivect
+    case("ELL")
+      amold => aell
+      vmold => dvect
+      imold => ivect
+    case("CSC")
+      amold => acsc
+      vmold => dvect
+      imold => ivect
+    case("COO")
+      amold => acoo
+      vmold => dvect
+      imold => ivect
+    case("DIA")
+      amold => adia
+      vmold => dvect
+      imold => ivect
+    case("HDIA")
+      amold => ahdia
+      vmold => dvect
+      imold => ivect
+    case("ADNS","DNS")
+      amold => adns
+      vmold => dvect
+      imold => ivect
+    case default
+#ifdef PSB_HAVE_CUDA
+      amold => ahlg
+      vmold => dvgpu
+      imold => ivgpu
+#else
+      amold => acsr
+      vmold => dvect
+      imold => ivect
+#endif
+   end select
+#if defined(PSB_HAVE_CUDA)
+   !
+   ! BEWARE: if you have NGPUS  per node, the default is to
+   ! attach to mod(IAM,NGPUS)
+   !
+  call psb_cuda_init(ctxt)
+#endif
 
   n = 1
   do axis = 1, d
@@ -109,6 +206,14 @@ program psb_zlyapunov_sample
     end select
   end if
 
+  ! HDIA and HDIAG lack the row and diagonal extraction needed for setup.
+  build_mold => amold
+  select type (amold)
+  class is (psb_z_hdia_sparse_mat)
+    if (extended .and. (ptype == 'BJAC' .or. ptype == 'DIAG')) build_mold => acsr
+  end select
+  pmold => build_mold
+
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   call assemble()
@@ -143,9 +248,12 @@ program psb_zlyapunov_sample
       call check(info, 'set BJAC subsolver')
       select case (psb_toupper(parms%alg))
       case ('ILU')
+        ! Keep triangular factors in CSR for the local solves.
+        pmold => acsr
         call prec%set('sub_fillin', parms%fill, info)
         if (info == psb_success_) call prec%set('ilu_alg', parms%ilu_alg, info)
       case ('ILUT')
+        pmold => acsr
         call prec%set('sub_fillin', parms%fill, info)
         if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
         if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
@@ -170,8 +278,12 @@ program psb_zlyapunov_sample
 
     call psb_barrier(ctxt)
     t1 = psb_wtime()
-    call prec%build(a,desc,info)
+    call prec%build(a,desc,info,amold=pmold,vmold=vmold,imold=imold)
     call check(info, 'build preconditioner')
+    if (.not.associated(build_mold,amold)) then
+      call a%cscnv(info,mold=amold)
+      call check(info, 'convert matrix to requested format')
+    end if
     tprec = psb_wtime() - t1
     call psb_amx(ctxt,tprec)
     call prec%descr(info)
@@ -256,6 +368,9 @@ program psb_zlyapunov_sample
   call check(info, 'free sparse matrix')
   call psb_cdfree(desc, info)
   call check(info, 'free descriptor')
+#if defined(PSB_HAVE_CUDA)
+  call psb_cuda_exit()
+#endif
   call psb_exit(ctxt)
   if (solve_info /= psb_success_) stop 1
 
@@ -450,11 +565,11 @@ contains
       call check(status, 'insert sensor entry')
     end do
 
-    call psb_cdasb(desc,status)
+    call psb_cdasb(desc,status,mold=imold)
     call check(status, 'assemble descriptor')
-    call psb_spasb(a,desc,status,afmt=afmt)
+    call psb_spasb(a,desc,status,mold=build_mold)
     call check(status, 'assemble sparse matrix')
-    call psb_geasb(c,desc,status)
+    call psb_geasb(c,desc,status,mold=vmold)
     call check(status, 'assemble sensor vector')
   end subroutine assemble
 

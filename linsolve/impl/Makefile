@@ -7,6 +7,8 @@ HERE=..
 OBJS=psb_d_pMPK.o psb_s_pMPK.o psb_c_pMPK.o psb_z_pMPK.o\
 		psb_d_powermethod.o psb_s_powermethod.o psb_c_powermethod.o psb_z_powermethod.o \
 	psb_dkrylov.o psb_skrylov.o psb_ckrylov.o psb_zkrylov.o \
+	psb_dbcg.o psb_sbcg.o psb_cbcg.o psb_zbcg.o \
+	psb_dbrgmres.o psb_sbrgmres.o psb_cbrgmres.o psb_zbrgmres.o \
 		psb_drichardson.o psb_srichardson.o psb_crichardson.o psb_zrichardson.o \
     psb_dcgstab.o psb_dcg.o psb_dfcg.o psb_dgcr.o psb_dcgs.o \
 		psb_dbicg.o psb_dcgstabl.o psb_drgmres.o psb_dscg.o \

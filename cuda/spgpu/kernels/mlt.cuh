@@ -21,19 +21,36 @@ extern "C"
 #define BLOCK_SIZE 512
 #define USE_CUBLAS 1
 
+template<typename T>
+static __device__ __forceinline__ T mlt_input(T v, bool) { return v; }
+static __device__ __forceinline__ cuFloatComplex mlt_input(cuFloatComplex v, bool conjugate)
+{
+	return conjugate ? cuConjf(v) : v;
+}
+static __device__ __forceinline__ cuDoubleComplex mlt_input(cuDoubleComplex v, bool conjugate)
+{
+	return conjugate ? cuConj(v) : v;
+}
+
+// A preconditioner may overwrite uninitialized scratch space when beta is zero.
+static __device__ __forceinline__ void mlt_store(VALUE_TYPE &z, VALUE_TYPE product, VALUE_TYPE beta)
+{
+	z = CONCAT(VALUE_TYPE, _isZero)(beta) ? product :
+	    CONCAT(VALUE_TYPE, _add)(product, CONCAT(VALUE_TYPE, _mul)(beta, z));
+}
+
 __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL, pwise)(int n, VALUE_TYPE* z, VALUE_TYPE alpha, VALUE_TYPE* x, VALUE_TYPE* y, VALUE_TYPE beta, int count, int pitchX, int pitchY, int pitchZ, bool conjgX, bool conjgY)
 {
 	const size_t gridSize = blockDim.x * gridDim.x;
 	size_t id = threadIdx.x + BLOCK_SIZE * blockIdx.x;
 
-	//TODO: check beta = 0
 	for(; id < n; id += gridSize)
 	{
 		size_t baseX = 0, baseY = 0, baseZ = 0;
 		for(int idx = 0; idx < count; ++idx)
 		{
-			//z[baseZ + id] = alpha * x[baseX + id] * y[baseY + id] + beta * z[baseZ + id]
-			z[baseZ + id] = CONCAT(VALUE_TYPE, _add)(CONCAT(VALUE_TYPE, _mul)(alpha, CONCAT(VALUE_TYPE, _mul)(x[baseX + id], y[baseY + id])), CONCAT(VALUE_TYPE, _mul)(beta, z[baseZ + id]));
+			VALUE_TYPE xy = CONCAT(VALUE_TYPE, _mul)(mlt_input(x[baseX + id], conjgX), mlt_input(y[baseY + id], conjgY));
+			mlt_store(z[baseZ + id], CONCAT(VALUE_TYPE, _mul)(alpha, xy), beta);
 			baseX += pitchX;
 			baseY += pitchY;
 			baseZ += pitchZ;
@@ -46,15 +63,14 @@ __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL, dscal)(int n, VALUE_TYPE* z, VA
 	const size_t gridSize = blockDim.x * gridDim.x;
 	size_t id = threadIdx.x + BLOCK_SIZE * blockIdx.x;
 
-	//TODO: check beta = 0
 	for(; id < n; id += gridSize)
 	{
-		VALUE_TYPE ax = CONCAT(VALUE_TYPE, _mul)(alpha, x[id]);
+		VALUE_TYPE ax = CONCAT(VALUE_TYPE, _mul)(alpha, mlt_input(x[id], conjgX));
 		size_t baseY = 0, baseZ = 0;
 		for(int idx = 0; idx < count; ++idx)
 		{
-			//z[baseZ + id] = alpha * x[baseX + id] * y[baseY + id] + beta * z[baseZ + id]
-			z[baseZ + id] = CONCAT(VALUE_TYPE, _add)(CONCAT(VALUE_TYPE, _mul)(ax, y[baseY + id]), CONCAT(VALUE_TYPE, _mul)(beta, z[baseZ + id]));
+			VALUE_TYPE axy = CONCAT(VALUE_TYPE, _mul)(ax, mlt_input(y[baseY + id], conjgY));
+			mlt_store(z[baseZ + id], axy, beta);
 			baseY += pitchY;
 			baseZ += pitchZ;
 		}
@@ -66,15 +82,14 @@ __global__ void GEN_SPGPU_KERN_NAME(TYPE_SYMBOL, bcast)(int n, VALUE_TYPE* z, VA
 	const size_t gridSize = blockDim.x * gridDim.x;
 	size_t id = threadIdx.x + BLOCK_SIZE * blockIdx.x;
 
-	//TODO: check beta = 0
 	for(; id < n; id += gridSize)
 	{
-		VALUE_TYPE axy = CONCAT(VALUE_TYPE, _mul)(alpha, CONCAT(VALUE_TYPE, _mul)(x[id], y[id]));
+		VALUE_TYPE xy = CONCAT(VALUE_TYPE, _mul)(mlt_input(x[id], conjgX), mlt_input(y[id], conjgY));
+		VALUE_TYPE axy = CONCAT(VALUE_TYPE, _mul)(alpha, xy);
 		size_t baseZ = 0;
 		for(int idx = 0; idx < count; ++idx)
 		{
-			//z[baseZ + id] = alpha * x[baseX + id] * y[baseY + id] + beta * z[baseZ + id]
-			z[baseZ + id] = CONCAT(VALUE_TYPE, _add)(axy, CONCAT(VALUE_TYPE, _mul)(beta, z[baseZ + id]));
+			mlt_store(z[baseZ + id], axy, beta);
 			baseZ += pitchZ;
 		}
 	}

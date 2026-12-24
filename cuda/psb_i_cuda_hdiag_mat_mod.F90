@@ -46,7 +46,6 @@ module psb_i_cuda_hdiag_mat_mod
     procedure, pass(a) :: mvt_vm        => psb_i_cuda_hdiag_mvect_vm
     procedure, pass(a) :: mvt_mm_i      => psb_i_cuda_hdiag_mvect_mm_idxs
     procedure, pass(a) :: mvt_mm_f      => psb_i_cuda_hdiag_mvect_mm_full
-    ! procedure, pass(a) :: csmm          => psb_i_cuda_hdiag_csmm
     procedure, pass(a) :: csmv          => psb_i_cuda_hdiag_csmv
     ! procedure, pass(a) :: in_vect_sv    => psb_i_cuda_hdiag_inner_vect_sv
     ! procedure, pass(a) :: scals         => psb_i_cuda_hdiag_scals
@@ -222,17 +221,6 @@ module psb_i_cuda_hdiag_mat_mod
     end subroutine psb_i_cuda_hdiag_csmv
   end interface
   
-  !!$ interface 
-  !!$   subroutine psb_i_cuda_hdiag_csmm(alpha, a, x, beta, y, info, trans) 
-  !!$     import :: psb_i_cuda_hdiag_sparse_mat, psb_ipk_, psb_ipk_
-  !!$     class(psb_i_cuda_hdiag_sparse_mat), intent(in) :: a
-  !!$     integer(psb_ipk_), intent(in)              :: alpha, beta, x(:, :)
-  !!$     integer(psb_ipk_), intent(inout)           :: y(:, :)
-  !!$     integer(psb_ipk_), intent(out)          :: info
-  !!$     character, optional, intent(in)         :: trans
-  !!$   end subroutine psb_i_cuda_hdiag_csmm
-  !!$ end interface
-  !!$ 
   !!$ interface 
   !!$   subroutine psb_i_cuda_hdiag_scal(d, a, info, side) 
   !!$     import :: psb_i_cuda_hdiag_sparse_mat, psb_ipk_, psb_ipk_

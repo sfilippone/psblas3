@@ -117,16 +117,24 @@ contains
     endif
 
     do j=1,nc
-      if (off(j) > 0) then 
-        ir1 = 1
-        ir2 = nr - off(j)
+      ! Local columns include halo entries. Bound each diagonal by both dimensions.
+      ir1 = max(1,1-off(j))
+      if (tra .or. ctra) then
+        ir2 = min(n,m-off(j))
+        do i=ir1,ir2
+          jc = i+off(j)
+          if (ctra) then
+            y(jc,1:nxy) = y(jc,1:nxy) + alpha*(data(i,j))*x(i,1:nxy)
+          else
+            y(jc,1:nxy) = y(jc,1:nxy) + alpha*data(i,j)*x(i,1:nxy)
+          end if
+        end do
       else
-        ir1 = 1 - off(j)
-        ir2 = nr
+        ir2 = min(m,n-off(j))
+        do i=ir1,ir2
+          y(i,1:nxy) = y(i,1:nxy) + alpha*data(i,j)*x(i+off(j),1:nxy)
+        end do
       end if
-      do i=ir1, ir2
-        y(i,1:nxy) = y(i,1:nxy) + alpha*data(i,j)*x(i+off(j),1:nxy)
-      enddo
     enddo
 
   end subroutine psb_d_dia_csmm_inner

@@ -52,7 +52,7 @@ module psb_s_hdia_mat_mod
     procedure, pass(a) :: set_nzeros   => s_hdia_set_nzeros
     procedure, nopass  :: get_fmt      => s_hdia_get_fmt
     procedure, pass(a) :: sizeof       => s_hdia_sizeof
-    ! procedure, pass(a) :: csmm         => psb_s_hdia_csmm
+    procedure, pass(a) :: csmm         => psb_s_hdia_csmm
     procedure, pass(a) :: csmv         => psb_s_hdia_csmv
     ! procedure, pass(a) :: inner_cssm   => psb_s_hdia_cssm
     ! procedure, pass(a) :: inner_cssv   => psb_s_hdia_cssv
@@ -304,14 +304,6 @@ module psb_s_hdia_mat_mod
       integer(psb_ipk_), intent(out)       :: info
       character, optional, intent(in)      :: trans
     end subroutine psb_s_hdia_csmv
-!!$    subroutine psb_s_hdia_csmm(alpha,a,x,beta,y,info,trans) 
-!!$      import :: psb_s_hdia_sparse_mat, psb_spk_, psb_ipk_
-!!$      class(psb_s_hdia_sparse_mat), intent(in) :: a
-!!$      real(psb_spk_), intent(in)          :: alpha, beta, x(:,:)
-!!$      real(psb_spk_), intent(inout)       :: y(:,:)
-!!$      integer(psb_ipk_), intent(out)       :: info
-!!$      character, optional, intent(in)      :: trans
-!!$    end subroutine psb_s_hdia_csmm
   end interface
   
   
@@ -402,6 +394,22 @@ module psb_s_hdia_mat_mod
 
 
 contains 
+
+  subroutine psb_s_hdia_csmm(alpha,a,x,beta,y,info,trans)
+    implicit none
+    class(psb_s_hdia_sparse_mat), intent(in) :: a
+    real(psb_spk_), intent(in)    :: alpha, beta, x(:,:)
+    real(psb_spk_), intent(inout) :: y(:,:)
+    integer(psb_ipk_), intent(out) :: info
+    character, optional, intent(in) :: trans
+    integer(psb_ipk_) :: j
+
+    info = psb_success_
+    do j = 1, min(size(x,2),size(y,2))
+      call a%csmv(alpha,x(:,j),beta,y(:,j),info,trans)
+      if (info /= psb_success_) return
+    end do
+  end subroutine psb_s_hdia_csmm
 
   ! == ===================================
   !

@@ -69,6 +69,27 @@ module psb_z_linsolve_mod
       ! TODO: extend WRK to all the Krylov methods, not only FCG.
       type(psb_z_vect_type), intent(inout), optional, target  :: wrk(:)
     end subroutine psb_zkrylov_vect
+
+    ! CG with multivectors selects preconditioned Dubrulle-P block CG.
+    ! GMRES and RGMRES select right-preconditioned block GMRES.
+    ! IRST is the number of block Arnoldi steps per cycle (default 10).
+    ! ITER counts block steps and ERR is the largest error over the columns.
+    subroutine psb_zkrylov_mvect(method, a, prec, b, x, eps, desc_a, info, &
+                                 & itmax, iter, err, itrace, istop, trans, irst)
+      use psb_base_mod, only : psb_ipk_, psb_desc_type, psb_zspmat_type, psb_dpk_, psb_z_multivect_type
+      use psb_prec_mod, only : psb_zprec_type
+      character(len=*)                           :: method
+      type(psb_zspmat_type), intent(in)         :: a
+      class(psb_zprec_type), intent(inout)      :: prec
+      type(psb_z_multivect_type), intent(inout) :: b, x
+      real(psb_dpk_), intent(in)                  :: eps
+      type(psb_desc_type), intent(in)            :: desc_a
+      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), optional, intent(in)    :: itmax, itrace, istop, irst
+      integer(psb_ipk_), optional, intent(out)   :: iter
+      real(psb_dpk_), optional, intent(out)       :: err
+      character(len=1), optional, intent(in)     :: trans
+    end subroutine psb_zkrylov_mvect
   end interface
 
   interface psb_richardson

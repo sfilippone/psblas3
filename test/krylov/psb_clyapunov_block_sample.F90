@@ -7,29 +7,55 @@
 ! Read one record per column: d coordinates and sigma for GAUSSIAN, or
 ! d interior node/mode indices for NODE/SINE. Each record can end with a weight.
 ! Optional final records are maxit (in blocks), tolerance, trace, and PRIMAL/DUAL.
-program psb_zlyapunov_block_sample
+program psb_clyapunov_block_sample
   use, intrinsic :: iso_fortran_env, only : iostat_end
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
-  use psb_krylov_mod, only : psb_z_polynomial_blockkrylov_type
+  use psb_ext_mod
+#if defined(PSB_HAVE_CUDA)
+  use psb_cuda_mod
+#endif
+  use psb_krylov_mod, only : psb_c_polynomial_blockkrylov_type
   use psb_mex_mod, only : psb_gelyapunov
 !$ use omp_lib, only : omp_get_num_threads
   implicit none
 
   type(psb_ctxt_type) :: ctxt
   type(psb_desc_type), target :: desc
-  type(psb_zspmat_type), target :: a
-  type(psb_z_multivect_type), target :: c
-  type(psb_z_polynomial_blockkrylov_type) :: space
-  complex(psb_dpk_), allocatable :: y(:,:)
+  type(psb_cspmat_type), target :: a
+  type(psb_c_multivect_type), target :: c
+  type(psb_c_polynomial_blockkrylov_type) :: space
+  complex(psb_spk_), allocatable :: y(:,:)
+
+  ! Support for multiple matrix formats
+  type(psb_c_csr_sparse_mat), target  :: acsr
+  type(psb_c_csc_sparse_mat), target  :: acsc
+  type(psb_c_coo_sparse_mat), target  :: acoo
+  type(psb_c_hll_sparse_mat), target  :: ahll
+  type(psb_c_ell_sparse_mat), target  :: aell
+  type(psb_c_dia_sparse_mat), target  :: adia
+  type(psb_c_hdia_sparse_mat), target :: ahdia
+  type(psb_c_dns_sparse_mat), target  :: adns
+  type(psb_i_base_vect_type), target        :: ivect
+  type(psb_c_base_multivect_type), target :: dmvect
+  class(psb_c_base_sparse_mat), pointer     :: amold
+  class(psb_i_base_vect_type), pointer        :: imold => ivect
+  class(psb_c_base_multivect_type), pointer :: mvmold => dmvect
+#if defined(PSB_HAVE_CUDA)
+  type(psb_c_cuda_hlg_sparse_mat), target   :: ahlg
+  type(psb_c_cuda_csrg_sparse_mat), target  :: acsrg
+  type(psb_c_cuda_elg_sparse_mat), target   :: aelg
+  type(psb_i_vect_cuda), target               :: ivgpu
+  type(psb_c_multivect_cuda), target        :: dmvgpu
+#endif
 
   integer(psb_ipk_) :: d = 0, m = 0, maxit = 500, trace = 0
   integer(psb_ipk_) :: rhs_rank = 0
   integer(psb_ipk_), allocatable :: node(:,:)
-  real(psb_dpk_) :: length = 0, nu = 0, alpha = 0, velocity(3) = 0
-  real(psb_dpk_), allocatable :: center(:,:), sigma(:), weight(:)
-  real(psb_dpk_) :: tol = 1.0e-4_psb_dpk_
-  real(psb_dpk_), parameter :: pi = acos(-1.0_psb_dpk_)
+  real(psb_spk_) :: length = 0, nu = 0, alpha = 0, velocity(3) = 0
+  real(psb_spk_), allocatable :: center(:,:), sigma(:), weight(:)
+  real(psb_spk_) :: tol = 1.0e-4_psb_spk_
+  real(psb_spk_), parameter :: pi = acos(-1.0_psb_spk_)
   character(16) :: rhs = 'gaussian'
   character(16) :: afmt = '', equation = 'PRIMAL'
 
@@ -37,7 +63,7 @@ program psb_zlyapunov_block_sample
   integer(psb_ipk_) :: info, solve_info, iter, axis, nth
   integer(psb_lpk_) :: n, stride(3)
   real(psb_dpk_) :: t1, tcreate, tsolve
-  real(psb_dpk_) :: h, diffusion, advection, sub(3), diag(3), sup(3), residual
+  real(psb_spk_) :: h, diffusion, advection, sub(3), diag(3), sup(3), residual
   logical :: upwind(3), symmetric
 
   call psb_init(ctxt)
@@ -51,6 +77,77 @@ program psb_zlyapunov_block_sample
 !$omp end parallel
   call get_parms()
 
+  !
+  !  Select matrix and matching vector formats
+  !
+   select case (psb_toupper(afmt))
+#ifdef PSB_HAVE_CUDA
+    case("HLG")
+      amold => ahlg
+      mvmold => dmvgpu
+      imold => ivgpu
+    case("CSRG")
+      amold => acsrg
+      mvmold => dmvgpu
+      imold => ivgpu
+    case("HDIAG")
+      call check(psb_err_invalid_input_, 'HDIAG is available only for real matrices')
+    case("ELG")
+      amold => aelg
+      mvmold => dmvgpu
+      imold => ivgpu
+#endif
+    case("CSR")
+      amold => acsr
+      mvmold => dmvect
+      imold => ivect
+    case("HLL")
+      amold => ahll
+      mvmold => dmvect
+      imold => ivect
+    case("ELL")
+      amold => aell
+      mvmold => dmvect
+      imold => ivect
+    case("CSC")
+      amold => acsc
+      mvmold => dmvect
+      imold => ivect
+    case("COO")
+      amold => acoo
+      mvmold => dmvect
+      imold => ivect
+    case("DIA")
+      amold => adia
+      mvmold => dmvect
+      imold => ivect
+    case("HDIA")
+      amold => ahdia
+      mvmold => dmvect
+      imold => ivect
+    case("ADNS","DNS")
+      amold => adns
+      mvmold => dmvect
+      imold => ivect
+    case default
+#ifdef PSB_HAVE_CUDA
+      amold => ahlg
+      mvmold => dmvgpu
+      imold => ivgpu
+#else
+      amold => acsr
+      mvmold => dmvect
+      imold => ivect
+#endif
+   end select
+#if defined(PSB_HAVE_CUDA)
+   !
+   ! BEWARE: if you have NGPUS  per node, the default is to
+   ! attach to mod(IAM,NGPUS)
+   !
+  call psb_cuda_init(ctxt)
+#endif
+
   n = 1
   do axis = 1, d
     if (n > huge(n)/m) call check(psb_err_invalid_input_, 'grid size exceeds the global index range')
@@ -60,7 +157,7 @@ program psb_zlyapunov_block_sample
 
   if (rhs_rank > n) call check(psb_err_invalid_input_, 'RHS columns exceed the grid size')
 
-  h = length / (real(m,kind=psb_dpk_) + 1)
+  h = length / (real(m,kind=psb_spk_) + 1)
   call check(merge(psb_success_,psb_err_invalid_input_,h > 0), 'grid spacing')
   diffusion = (nu/h)/h
   do axis = 1, d
@@ -72,9 +169,9 @@ program psb_zlyapunov_block_sample
     diag(axis) = 2*diffusion
     sup(axis) = -diffusion + advection/2
     if (upwind(axis)) then
-      sub(axis) = -diffusion - max(advection,0.0_psb_dpk_)
+      sub(axis) = -diffusion - max(advection,0.0_psb_spk_)
       diag(axis) = 2*diffusion + abs(advection)
-      sup(axis) = -diffusion + min(advection,0.0_psb_dpk_)
+      sup(axis) = -diffusion + min(advection,0.0_psb_spk_)
     end if
   end do
   call check(merge(psb_success_,psb_err_invalid_input_, &
@@ -118,6 +215,9 @@ program psb_zlyapunov_block_sample
   call check(info, 'free sparse matrix')
   call psb_cdfree(desc, info)
   call check(info, 'free descriptor')
+#if defined(PSB_HAVE_CUDA)
+  call psb_cuda_exit()
+#endif
   call psb_exit(ctxt)
   if (solve_info /= psb_success_) stop 1
 
@@ -263,10 +363,10 @@ contains
     integer(psb_lpk_), allocatable :: rows(:)
     integer(psb_lpk_) :: row(7), col(7), p, block, remainder
     integer(psb_ipk_) :: nlocal, entry, axis, grid(3), r, j, status
-    complex(psb_dpk_) :: value(7)
-    complex(psb_dpk_), allocatable :: sensor(:,:)
-    real(psb_dpk_) :: offset(3)
-    real(psb_dpk_), allocatable :: weight_root(:)
+    complex(psb_spk_) :: value(7)
+    complex(psb_spk_), allocatable :: sensor(:,:)
+    real(psb_spk_) :: offset(3)
+    real(psb_spk_), allocatable :: weight_root(:)
 
     ! Consecutive global rows are split into blocks differing by at most one row.
     block = n/np
@@ -303,37 +403,37 @@ contains
       call psb_spins(entry,row,col,value,a,desc,status)
       call check(status, 'insert stencil row')
     end do
-    call psb_cdasb(desc,status)
+    call psb_cdasb(desc,status,mold=imold)
     call check(status, 'assemble descriptor')
-    call psb_spasb(a,desc,status,afmt=afmt)
+    call psb_spasb(a,desc,status,mold=amold)
     call check(status, 'assemble sparse matrix')
 
     allocate(sensor(desc%get_local_cols(),rhs_rank), weight_root(rhs_rank), stat=status)
     if (status /= 0) call check(psb_err_alloc_dealloc_, 'allocate local RHS entries')
-    sensor = zzero
+    sensor = czero
     ! Fold the weights into the RHS factor as C*sqrt(W).
     weight_root = sqrt(weight)
     do r = 1, size(rows,kind=psb_ipk_)
       grid = grid_coordinates(rows(r))
-      if (rhs == 'SINE') offset(1:d) = pi*real(grid(1:d),kind=psb_dpk_)/(real(m,kind=psb_dpk_) + 1)
+      if (rhs == 'SINE') offset(1:d) = pi*real(grid(1:d),kind=psb_spk_)/(real(m,kind=psb_spk_) + 1)
       do j = 1, rhs_rank
         select case (rhs)
         case ('GAUSSIAN')
-          offset(1:d) = (real(grid(1:d),kind=psb_dpk_)*h-center(1:d,j))/sigma(j)
+          offset(1:d) = (real(grid(1:d),kind=psb_spk_)*h-center(1:d,j))/sigma(j)
           sensor(r,j) = exp(-sum(offset(1:d)**2))
         case ('NODE')
-          if (all(grid(1:d) == node(1:d,j))) sensor(r,j) = zone
+          if (all(grid(1:d) == node(1:d,j))) sensor(r,j) = cone
         case ('SINE')
-          sensor(r,j) = product(sin(offset(1:d)*real(node(1:d,j),kind=psb_dpk_)))
+          sensor(r,j) = product(sin(offset(1:d)*real(node(1:d,j),kind=psb_spk_)))
         end select
       end do
       sensor(r,:) = sensor(r,:)*weight_root
     end do
-    call psb_halo(sensor,desc,status)
-    call check(status, 'fill RHS halo entries')
-    call c%bld(sensor)
+    call c%bld(sensor,mold=mvmold)
     call c%set_asb()
     call check(merge(psb_success_,psb_err_invalid_mvect_state_,c%is_asb()), 'assemble RHS multivector')
+    call psb_halo(c,desc,status)
+    call check(status, 'fill RHS halo entries')
   end subroutine assemble
 
   function grid_coordinates(p) result(grid)
@@ -395,4 +495,4 @@ contains
     call psb_abort(ctxt)
     stop 1
   end subroutine check
-end program psb_zlyapunov_block_sample
+end program psb_clyapunov_block_sample

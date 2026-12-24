@@ -51,6 +51,11 @@ int registerMappedMemory(void *buffer, void **dp, size_t size);
 int unregisterMappedMemory(void *buffer);
 int writeRemoteBuffer(void* hostSrc, void* buffer, size_t count);
 int readRemoteBuffer(void* hostDest, void* buffer, size_t count);
+/* Pitches and width are in bytes. Each Fortran column is one row of the copy. */
+int writeRemoteBuffer2D(void* hostSrc, size_t hostPitch, void* buffer, size_t devicePitch,
+                        size_t width, size_t height);
+int readRemoteBuffer2D(void* hostDest, size_t hostPitch, void* buffer, size_t devicePitch,
+                       size_t width, size_t height);
 int freeRemoteBuffer(void* buffer);
 int gpuInit(int dev);
 int getDeviceCount();

@@ -137,7 +137,8 @@ static int stage_status(MPI_Comm comm, int local)
 /* All matrix payloads are passed to MPI as device pointers. The only dense
  * host output is the final R required by the public Fortran interface. */
 int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, int nc,
-                     int element_type, int replicated, int fcomm, int root, void *host_r)
+                     int element_type, int replicated, int fcomm, int root, void *host_r,
+                     const int *left_rows)
 {
   const struct qr_ops *const ops[] = {NULL, &S_ops, &D_ops, &C_ops, &Z_ops};
   const struct MultiVectDevice *x = input;
@@ -227,9 +228,12 @@ int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, 
     if (MPI_Recv(recv,n*n,datatype,from,0,comm,MPI_STATUS_IGNORE) != MPI_SUCCESS) status = SPGPU_UNSPECIFIED;
     void *stack = (char *)merge_q + 2*block*saved++;
     int info;
+    /* For short left subtrees put the right factor ahead of any padding. */
+    const int h = left_rows[level];
     if (status == SPGPU_SUCCESS &&
-        (!copy_columns(&w,stack,2*n,r,n,n,n,cudaMemcpyDeviceToDevice) ||
-         !copy_columns(&w,(char *)stack+n*s,2*n,recv,n,n,n,cudaMemcpyDeviceToDevice) ||
+        (!copy_columns(&w,stack,2*n,r,n,h,n,cudaMemcpyDeviceToDevice) ||
+         !copy_columns(&w,(char *)stack+h*s,2*n,recv,n,n,n,cudaMemcpyDeviceToDevice) ||
+         (h < n && cudaMemset2DAsync((char *)stack+(h+n)*s,2*n*s,0,(n-h)*s,n,w.stream) != cudaSuccess) ||
          cudaMemcpyAsync(matrix_ptr,&stack,sizeof(stack),cudaMemcpyHostToDevice,w.stream) != cudaSuccess ||
          w.ops->merge(w.blas,n,matrix_ptr,tau_ptr,&info) != CUBLAS_STATUS_SUCCESS || info != 0 ||
          !extract_r(&w,r,stack,2*n,n) || !form_q(&w,2*n,n,stack,tau))) status = SPGPU_UNSPECIFIED;
@@ -270,10 +274,12 @@ int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, 
         status = SPGPU_UNSPECIFIED;
     } else {
       const void *stack = (const char *)merge_q + 2*block*--saved;
+      const int h = left_rows[level];
       if (status == SPGPU_SUCCESS &&
           (w.ops->multiply(w.blas,2*n,n,stack,coeff,product) != CUBLAS_STATUS_SUCCESS ||
-           !copy_columns(&w,coeff,n,product,2*n,n,n,cudaMemcpyDeviceToDevice) ||
-           !copy_columns(&w,recv,n,(char *)product+n*s,2*n,n,n,cudaMemcpyDeviceToDevice)))
+           !copy_columns(&w,coeff,n,product,2*n,h,n,cudaMemcpyDeviceToDevice) ||
+           (h < n && cudaMemset2DAsync((char *)coeff+h*s,n*s,0,(n-h)*s,n,w.stream) != cudaSuccess) ||
+           !copy_columns(&w,recv,n,(char *)product+h*s,2*n,n,n,cudaMemcpyDeviceToDevice)))
         status = SPGPU_UNSPECIFIED;
       if (cudaStreamSynchronize(w.stream) != cudaSuccess) status = SPGPU_UNSPECIFIED;
       if (MPI_Send(recv,n*n,datatype,partner,1,comm) != MPI_SUCCESS) status = SPGPU_UNSPECIFIED;

@@ -3243,7 +3243,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call cgemm('T', 'N', ncx, ncy, m, cone, x%v, size(x%v, 1), y%v, size(y%v, 1), czero, res, ncx)
+    call cgemm('C', 'N', ncx, ncy, m, cone, x%v, size(x%v, 1), y%v, size(y%v, 1), czero, res, ncx)
     info = psb_success_
   end subroutine c_base_mvect_dot_mm
 
@@ -3278,7 +3278,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call cgemv('T', m, ncx, cone, x%v, size(x%v, 1), y%v, 1, czero, res, 1)
+    call cgemv('C', m, ncx, cone, x%v, size(x%v, 1), y%v, 1, czero, res, 1)
     info = psb_success_
   end subroutine c_base_mvect_dot_mv
 
@@ -3427,6 +3427,8 @@ contains
     class(psb_c_base_multivect_type), intent(inout) :: y, z
     integer(psb_ipk_), intent(out)                  :: info
     character(len=1), intent(in), optional  :: conjgx, conjgy   !TO DO: remove from real cases?
+    logical :: conjgx_, conjgy_
+    integer(psb_ipk_) :: j
 
     info = psb_success_
     if(.not. allocated(x%v)) then
@@ -3441,6 +3443,25 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
+    conjgx_ = .false.
+    if(present(conjgx)) conjgx_ = (psb_toupper(conjgx) == 'C')
+    conjgy_ = .false.
+    if(present(conjgy)) conjgy_ = (psb_toupper(conjgy) == 'C')
+    if(conjgy_) then
+      ! Conjugate one column at a time to avoid copying the multivector.
+      do j = 1, z%get_ncols()
+        if(conjgx_) then
+          call psb_gemlt(m, alpha, conjg(x%v), conjg(y%v(:,j)), beta, z%v(:,j), info)
+        else
+          call psb_gemlt(m, alpha, x%v, conjg(y%v(:,j)), beta, z%v(:,j), info)
+        end if
+        if(info /= psb_success_) return
+      end do
+      return
+    else if(conjgx_) then
+      call psb_gemlt(m, z%get_ncols(), alpha, conjg(x%v), y%v, beta, z%v, info)
+      return
+    end if
     call psb_gemlt(m, z%get_ncols(), alpha, x%v, y%v, beta, z%v, info)    
   end subroutine c_base_mvect_mlt_vm_full_out
 
@@ -4014,6 +4035,72 @@ contains
   module subroutine c_base_mlv_device_wait()
     implicit none
   end subroutine c_base_mlv_device_wait
+
+  !
+  !> Function  base_mlv_dev_comm
+  !! \memberof  psb_c_base_multivect_type
+  !! \brief  Does the halo exchange of this multivector pass device buffers
+  !!         to MPI? Base version: no, MPI works on the host buffer COMBUF.
+  !!
+  module function c_base_mlv_dev_comm(x) result(res)
+    implicit none
+    class(psb_c_base_multivect_type), intent(in) :: x
+    logical :: res
+
+    res = .false.
+  end function c_base_mlv_dev_comm
+
+  !
+  !> Function  base_mlv_comm_buf_ptr
+  !! \memberof  psb_c_base_multivect_type
+  !! \brief  Address of the communication buffer used by the current
+  !!         exchange (layout of COMBUF), handed to MPI by psi_swapdata.
+  !!         Base version: the host COMBUF.
+  !!
+  module function c_base_mlv_comm_buf_ptr(x) result(res)
+    use iso_c_binding, only : c_ptr, c_null_ptr, c_loc
+    implicit none
+    class(psb_c_base_multivect_type), intent(in), target :: x
+    type(c_ptr) :: res
+
+    res = c_null_ptr
+    if(allocated(x%combuf)) then
+      if(size(x%combuf) > 0) res = c_loc(x%combuf)
+    end if
+  end function c_base_mlv_comm_buf_ptr
+
+  !
+  !> subroutine  base_mlv_comm_buf_copy
+  !! \memberof  psb_c_base_multivect_type
+  !! \brief  Copy N entries of the communication buffer from position SRC
+  !!         to position DST (exchange of a process with itself).
+  !!
+  module subroutine c_base_mlv_comm_buf_copy(x, dst, src, n)
+    implicit none
+    class(psb_c_base_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in)                    :: dst, src, n
+
+    if(n > 0) x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
+  end subroutine c_base_mlv_comm_buf_copy
+
+  !
+  !> subroutine  base_mlv_dev_comm_begin / base_mlv_dev_comm_end
+  !! \memberof  psb_c_base_multivect_type
+  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
+  !!         after new_buffer and after the final scatter). A device class
+  !!         may take a device communication buffer here, after which
+  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !!
+  module subroutine c_base_mlv_dev_comm_begin(x, n)
+    implicit none
+    class(psb_c_base_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in)                    :: n
+  end subroutine c_base_mlv_dev_comm_begin
+
+  module subroutine c_base_mlv_dev_comm_end(x)
+    implicit none
+    class(psb_c_base_multivect_type), intent(inout) :: x
+  end subroutine c_base_mlv_dev_comm_end
   module procedure c_base_mlv_qr_factor_local
     ! Pad a short or empty local block with zero rows to give each rank a square R.
     factor = czero
@@ -4098,6 +4185,12 @@ contains
 
     info = psb_err_invalid_mvect_state_
     if (any(.not. ieee_is_finite(abs(r)))) return
+    if (present(complete)) then
+      if (complete) then
+        info = psb_success_
+        return
+      end if
+    end if
     n = size(r,1,kind=psb_mpk_)
     allocate(work(3*n),aux(n),stat=info)
     if (info /= psb_success_) then

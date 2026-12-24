@@ -2706,27 +2706,31 @@ contains
     res = .true.
   end function
 
-  subroutine d_cuda_device_qr(x, rows, r, desc, info)
+  subroutine d_cuda_device_qr(x, rows, r, desc, info, complete, left_rows)
     class(psb_d_multivect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(in) :: rows(:)
     real(psb_dpk_), intent(inout) :: r(:,:)
     class(*), intent(in) :: desc
     integer(psb_ipk_), intent(out) :: info
+    logical, intent(in) :: complete
+    integer(psb_ipk_), intent(in) :: left_rows(:)
 
     select type (desc)
     type is (psb_desc_type)
-      call d_cuda_distributed_qr(x, rows, r, desc, info)
+      call d_cuda_distributed_qr(x, rows, r, desc, info, complete, left_rows)
     class default
       info = psb_err_invalid_cd_state_
     end select
   end subroutine
 
-  subroutine d_cuda_distributed_qr(x, rows, r, desc, info)
+  subroutine d_cuda_distributed_qr(x, rows, r, desc, info, complete, left_rows)
     class(psb_d_multivect_cuda), intent(inout) :: x
     integer(psb_ipk_), intent(in) :: rows(:)
     real(psb_dpk_), intent(inout) :: r(:,:)
     type(psb_desc_type), intent(in) :: desc
     integer(psb_ipk_), intent(out) :: info
+    logical, intent(in) :: complete
+    integer(psb_ipk_), intent(in) :: left_rows(:)
     type(psb_ctxt_type) :: ctxt
     type(psb_d_multivect_type) :: q
     type(c_ptr) :: old_device
@@ -2780,9 +2784,9 @@ contains
 #endif
       status = qrMultiVecDevice(x%deviceVect, device_q%deviceVect, int(rows,c_int), &
         size(rows,kind=c_int), int(n,c_int), int(nc,c_int), spgpu_type_double, &
-        merge(1_c_int,0_c_int,desc%is_repl()), fcomm, root, c_loc(root_r))
+        merge(1_c_int,0_c_int,desc%is_repl()), fcomm, root, c_loc(root_r), int(left_rows,c_int))
       info = d_cuda_qr_info(status)
-      if (info == psb_success_ .and. me == psb_root_) call psb_d_qr_check_rank(root_r, info)
+      if (info == psb_success_ .and. me == psb_root_) call psb_d_qr_check_rank(root_r, info, complete)
       call psb_max(ctxt, info)
       if (info /= psb_success_) return
 

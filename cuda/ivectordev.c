@@ -63,8 +63,16 @@ int writeMultiVecDeviceInt(void* deviceVec, int* hostVec)
 }
 
 int writeMultiVecDeviceIntR2(void* deviceVec, int* hostVec, int ld)
-{ int i;
-  i = writeMultiVecDeviceInt(deviceVec, (void *) hostVec);
+{
+  struct MultiVectDevice* devVec = (struct MultiVectDevice*) deviceVec;
+  int i;
+
+  if (ld < devVec->size_)
+    return SPGPU_UNSUPPORTED;
+
+  i = writeRemoteBuffer2D(hostVec, (size_t) ld * sizeof(int),
+                          devVec->v_, (size_t) devVec->pitch_ * sizeof(int),
+                          (size_t) devVec->size_ * sizeof(int), devVec->count_);
   if (i != 0) {
     fprintf(stderr,"From routine : %s : %d \n","writeMultiVecDeviceIntR2",i);
   }
@@ -83,8 +91,16 @@ int readMultiVecDeviceInt(void* deviceVec, int* hostVec)
 }
 
 int readMultiVecDeviceIntR2(void* deviceVec, int* hostVec, int ld)
-{ int i;
-  i = readMultiVecDeviceInt(deviceVec, hostVec);
+{
+  struct MultiVectDevice* devVec = (struct MultiVectDevice*) deviceVec;
+  int i;
+
+  if (ld < devVec->size_)
+    return SPGPU_UNSUPPORTED;
+
+  i = readRemoteBuffer2D(hostVec, (size_t) ld * sizeof(int),
+                         devVec->v_, (size_t) devVec->pitch_ * sizeof(int),
+                         (size_t) devVec->size_ * sizeof(int), devVec->count_);
   if (i != 0) {
     fprintf(stderr,"From routine : %s : %d \n","readMultiVecDeviceIntR2",i);
   }

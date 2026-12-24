@@ -120,6 +120,7 @@ set(PSB_cuda_source_files
   impl/psb_s_cuda_hlg_csmv.F90
   impl/psb_d_cuda_elg_csput.F90
   impl/psb_d_cuda_hdiag_csmv.F90
+  impl/psb_d_cuda_hdiag_csmm.F90
   impl/psb_z_cuda_hybg_inner_vect_sv.F90
   impl/psb_s_cuda_csrg_scal.F90
   impl/psb_c_cuda_elg_scals.F90
@@ -214,6 +215,7 @@ set(PSB_cuda_source_files
   impl/psb_z_cuda_csrg_csmv.F90
   impl/psb_s_cuda_mv_hlg_from_coo.F90
   impl/psb_s_cuda_hdiag_csmv.F90
+  impl/psb_s_cuda_hdiag_csmm.F90
   impl/psb_c_cuda_hlg_mold.F90
   impl/psb_z_cuda_hlg_from_gpu.F90
   impl/psb_s_cuda_cp_diag_from_coo.F90

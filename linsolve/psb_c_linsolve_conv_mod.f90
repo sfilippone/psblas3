@@ -37,11 +37,11 @@ module psb_c_linsolve_conv_mod
   use psb_base_linsolve_conv_mod
 
   interface psb_init_conv
-    module procedure psb_c_init_conv, psb_c_init_conv_vect
+    module procedure psb_c_init_conv, psb_c_init_conv_vect, psb_c_init_conv_mvect
   end interface
 
   interface psb_check_conv
-    module procedure psb_c_check_conv, psb_c_check_conv_vect
+    module procedure psb_c_check_conv, psb_c_check_conv_vect, psb_c_check_conv_mvect
   end interface
 contains
   subroutine psb_c_init_conv(methdname, stopc, trace, itmax, a, x, b, eps, &
@@ -368,4 +368,152 @@ contains
   9999 call psb_error_handler(ctxt, err_act)
     return
   end function psb_c_check_conv_vect
+
+  subroutine psb_c_init_conv_mvect(methdname, stopc, trace, itmax, &
+                                    & a, x, b, eps, desc_a, stopdat, info, bnorm, trans)
+    use psb_base_mod
+    implicit none
+    character(len = *), intent(in)             :: methdname
+    integer(psb_ipk_), intent(in)              :: stopc, trace, itmax
+    type(psb_cspmat_type), intent(in)         :: a
+    type(psb_c_multivect_type), intent(inout) :: x, b
+    real(psb_spk_), intent(in)                  :: eps
+    type(psb_desc_type), intent(in)            :: desc_a
+    type(psb_itconv_type)                      :: stopdat
+    integer(psb_ipk_), intent(out)             :: info
+    real(psb_spk_), intent(out)                 :: bnorm(:)
+    character(len = 1), optional, intent(in)   :: trans
+
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_)   :: me, np, err_act
+    character(len = 20) :: name
+    character(len = 1)  :: trans_
+
+    info = psb_success_
+    name = 'psb_init_conv'
+    call psb_erractionsave(err_act)
+    ctxt = desc_a%get_context()
+    call psb_info(ctxt, me, np)
+
+    if((size(bnorm) /= b%get_ncols()).or.(size(bnorm) /= x%get_ncols())) then
+      info = psb_err_invalid_mvect_size_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
+
+    stopdat%controls(:) = 0
+    stopdat%values(:)   = dzero
+    stopdat%controls(psb_ik_stopc_) = stopc
+    stopdat%controls(psb_ik_trace_) = trace
+    stopdat%controls(psb_ik_itmax_) = itmax
+    stopdat%values(psb_ik_eps_)     = eps
+    stopdat%values(psb_ik_errden_)  = done
+
+    select case(stopc)
+      case(psb_istop_ani_)
+        trans_ = 'N'
+        if(present(trans)) trans_ = psb_toupper(trans)
+        if(trans_ == 'N') then
+          stopdat%values(psb_ik_ani_) = psb_spnrmi(a, desc_a, info)
+        else
+          stopdat%values(psb_ik_ani_) = psb_spnrm1(a, desc_a, info)
+        end if
+        if(info == psb_success_) then
+          call b%sync()
+          call psb_geamaxs(bnorm, b%v%v, desc_a, info)
+        end if
+      case(psb_istop_bn2_)
+        bnorm = psb_genrm2(b, desc_a, info)
+      case(psb_istop_rn2_abs_)
+        bnorm = sone
+      case default
+        info = psb_err_invalid_istop_
+        call psb_errpush(info, name, i_err = (/stopc/))
+        goto 9999
+    end select
+    if(info /= psb_success_) then
+      call psb_errpush(psb_err_from_subroutine_non_, name)
+      goto 9999
+    end if
+
+    if((trace > 0) .and. (me == 0)) call log_header(methdname)
+
+    call psb_erractionrestore(err_act)
+    return
+
+  9999 call psb_error_handler(ctxt, err_act)
+    return
+  end subroutine psb_c_init_conv_mvect
+
+  function psb_c_check_conv_mvect(methdname, it, x, r, desc_a, stopdat, info, bnorm) result(res)
+    use psb_base_mod
+    use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
+    implicit none
+    character(len = *), intent(in)             :: methdname
+    integer(psb_ipk_), intent(in)              :: it
+    type(psb_c_multivect_type), intent(inout) :: x, r
+    type(psb_desc_type), intent(in)            :: desc_a
+    type(psb_itconv_type)                      :: stopdat
+    integer(psb_ipk_), intent(out)             :: info
+    real(psb_spk_), intent(in)                  :: bnorm(:)
+    logical :: res
+
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_)   :: me, np, err_act, trace
+    character(len = 20) :: name
+    real(psb_spk_)       :: rnorm(size(bnorm)), xnorm(size(bnorm))
+    real(psb_dpk_)      :: denom(size(bnorm))
+
+    info = psb_success_
+    res = .false.
+    if(psb_errstatus_fatal()) return
+    name = 'psb_check_conv'
+    call psb_erractionsave(err_act)
+    ctxt = desc_a%get_context()
+    call psb_info(ctxt, me, np)
+
+    select case(stopdat%controls(psb_ik_stopc_))
+      case(psb_istop_ani_)
+        call r%sync()
+        call x%sync()
+        call psb_geamaxs(rnorm, r%v%v, desc_a, info)
+        if(info == psb_success_) call psb_geamaxs(xnorm, x%v%v, desc_a, info)
+        if(info == psb_success_) denom = stopdat%values(psb_ik_ani_) * xnorm + bnorm
+      case(psb_istop_bn2_, psb_istop_rn2_abs_)
+        rnorm = psb_genrm2(r, desc_a, info)
+        denom = bnorm
+      case default
+        info = psb_err_invalid_istop_
+        call psb_errpush(info, name, i_err = (/stopdat%controls(psb_ik_stopc_)/))
+        goto 9999
+    end select
+    if(info /= psb_success_) then
+      call psb_errpush(psb_err_from_subroutine_non_, name)
+      goto 9999
+    end if
+    if(any(.not. ieee_is_finite(rnorm)).or.any(.not. ieee_is_finite(denom))) then
+      info = psb_err_invalid_mvect_state_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
+
+    ! Report the worst column, using the absolute residual for a zero denominator.
+    where(denom == dzero) denom = done
+    stopdat%values(psb_ik_errnum_) = maxval(rnorm / denom)
+    res = (stopdat%values(psb_ik_errnum_) <= stopdat%values(psb_ik_eps_)) .or. &
+        & (it >= stopdat%controls(psb_ik_itmax_))
+
+    trace = stopdat%controls(psb_ik_trace_)
+    if(trace > 0) then
+      if((mod(it, trace) == 0) .or. res) &
+          & call log_conv(methdname, me, it, ione, stopdat%values(psb_ik_errnum_), &
+          &               stopdat%values(psb_ik_errden_), stopdat%values(psb_ik_eps_))
+    end if
+
+    call psb_erractionrestore(err_act)
+    return
+
+  9999 call psb_error_handler(ctxt, err_act)
+    return
+  end function psb_c_check_conv_mvect
 end module psb_c_linsolve_conv_mod

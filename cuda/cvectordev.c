@@ -59,7 +59,15 @@ int writeMultiVecDeviceFloatComplex(void* deviceVec, cuFloatComplex* hostVec)
 
 int writeMultiVecDeviceFloatComplexR2(void* deviceVec, cuFloatComplex* hostVec, int ld)
 {
-  int i = writeMultiVecDeviceFloatComplex(deviceVec, (void *) hostVec);
+  struct MultiVectDevice* devVec = (struct MultiVectDevice*) deviceVec;
+  int i;
+
+  if (ld < devVec->size_)
+    return SPGPU_UNSUPPORTED;
+
+  i = writeRemoteBuffer2D(hostVec, (size_t) ld * sizeof(cuFloatComplex),
+                          devVec->v_, (size_t) devVec->pitch_ * sizeof(cuFloatComplex),
+                          (size_t) devVec->size_ * sizeof(cuFloatComplex), devVec->count_);
   if(i != 0)
     fprintf(stderr, "From routine : %s : %d \n", "writeMultiVecDeviceFloatComplexR2", i);
 
@@ -78,7 +86,15 @@ int readMultiVecDeviceFloatComplex(void* deviceVec, cuFloatComplex* hostVec)
 
 int readMultiVecDeviceFloatComplexR2(void* deviceVec, cuFloatComplex* hostVec, int ld)
 {
-  int i = readMultiVecDeviceFloatComplex(deviceVec, hostVec);
+  struct MultiVectDevice* devVec = (struct MultiVectDevice*) deviceVec;
+  int i;
+
+  if (ld < devVec->size_)
+    return SPGPU_UNSUPPORTED;
+
+  i = readRemoteBuffer2D(hostVec, (size_t) ld * sizeof(cuFloatComplex),
+                         devVec->v_, (size_t) devVec->pitch_ * sizeof(cuFloatComplex),
+                         (size_t) devVec->size_ * sizeof(cuFloatComplex), devVec->count_);
   if(i != 0)
     fprintf(stderr, "From routine : %s : %d \n", "readMultiVecDeviceFloatComplexR2", i);
 
@@ -584,7 +600,7 @@ int mltMultiVecDeviceFloatComplex4(int n, cuFloatComplex alpha, void* devMultiVe
   cuFloatComplex* yColAdd = (cuFloatComplex *) devVecY->v_;
   cuFloatComplex* zColAdd = (cuFloatComplex *) devVecZ->v_;
 
-  spgpuCmlt(handle, zColAdd, devVecZ->count_, devVecZ->pitch_, n, alpha, yColAdd, devVecX->count_, devVecX->pitch_, xColAdd, devVecY->count_, devVecY->pitch_, beta, conjgX, conjgY);
+  spgpuCmlt(handle, zColAdd, devVecZ->count_, devVecZ->pitch_, n, alpha, xColAdd, devVecX->count_, devVecX->pitch_, yColAdd, devVecY->count_, devVecY->pitch_, beta, conjgX, conjgY);
 
   return SPGPU_SUCCESS;
 } 

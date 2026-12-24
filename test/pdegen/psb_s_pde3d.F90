@@ -337,7 +337,8 @@ contains
 #if defined(PSB_SERIAL_MPI)
       npdims = 1
 #else
-      call mpi_dims_create(np,3,npdims,info)
+      npp = np
+      call mpi_dims_create(npp,3,npdims,minfo)
 #endif
       npx = npdims(1)
       npy = npdims(2)
@@ -435,11 +436,11 @@ contains
 
 
     if (info == psb_success_) call psb_spall(a,desc_a,info,nnz=nnz, &
-         & bldmode=psb_matbld_remote_)
+         & bldmode=psb_matbld_remote_,dupl=psb_dupl_add_)
     ! define  rhs from boundary conditions; also build initial guess
     if (info == psb_success_) call psb_geall(xv,desc_a,info)
     if (info == psb_success_) call psb_geall(bv,desc_a,info,&
-         & bldmode=psb_matbld_remote_)
+         & bldmode=psb_matbld_remote_,dupl=psb_dupl_add_)
 
     call psb_barrier(ctxt)
     talc = psb_wtime()-t0
@@ -606,9 +607,9 @@ contains
     t1 = psb_wtime()
     if (info == psb_success_) then
       if (present(amold)) then
-        call psb_spasb(a,desc_a,info,mold=amold,dupl=psb_dupl_add_)
+        call psb_spasb(a,desc_a,info,mold=amold)
       else
-        call psb_spasb(a,desc_a,info,afmt=afmt,dupl=psb_dupl_add_)
+        call psb_spasb(a,desc_a,info,afmt=afmt)
       end if
     end if
     call psb_barrier(ctxt)
@@ -618,8 +619,8 @@ contains
       call psb_errpush(info,name,a_err=ch_err)
       goto 9999
     end if
-    if (info == psb_success_) call psb_geasb(xv,desc_a,info,mold=vmold,dupl=psb_dupl_add_)
-    if (info == psb_success_) call psb_geasb(bv,desc_a,info,mold=vmold,dupl=psb_dupl_add_)
+    if (info == psb_success_) call psb_geasb(xv,desc_a,info,mold=vmold)
+    if (info == psb_success_) call psb_geasb(bv,desc_a,info,mold=vmold)
     if(info /= psb_success_) then
       info=psb_err_from_subroutine_
       ch_err='asb rout.'
@@ -669,9 +670,13 @@ program psb_s_pde3d
   use psb_prec_mod
   use psb_linsolve_mod
   use psb_util_mod
+  use psb_ext_mod
   use psb_s_pde3d_mod
 #if defined(PSB_OPENMP)
   use omp_lib
+#endif
+#if defined(PSB_HAVE_CUDA)
+  use psb_cuda_mod
 #endif
   implicit none
 
@@ -692,6 +697,33 @@ program psb_s_pde3d
   type(psb_desc_type)   :: desc_a
   ! dense vectors
   type(psb_s_vect_type) :: xxv,bv
+  ! Support for multiple matrix formats
+  type(psb_s_coo_sparse_mat), target   :: acoo
+  type(psb_s_csr_sparse_mat), target   :: acsr
+  type(psb_s_csr_sparse_mat), target   :: acsc
+  type(psb_s_ell_sparse_mat), target   :: aell
+  type(psb_s_hll_sparse_mat), target   :: ahll
+  type(psb_s_dia_sparse_mat), target   :: adia
+  type(psb_s_dns_sparse_mat), target   :: adns
+  type(psb_s_hdia_sparse_mat), target  :: ahdia
+  type(psb_s_base_vect_type), target   :: dvect
+  type(psb_i_base_vect_type), target     :: ivect
+#if defined(PSB_HAVE_CUDA)
+   type(psb_s_cuda_hlg_sparse_mat), target    :: ahlg
+   type(psb_s_cuda_csrg_sparse_mat), target   :: acsrg
+   type(psb_s_cuda_elg_sparse_mat), target    :: aelg
+   type(psb_s_cuda_hdiag_sparse_mat), target  :: ahdiag
+   type(psb_s_vect_cuda), target              :: dvgpu
+   type(psb_i_vect_cuda), target                :: ivgpu
+   class(psb_s_base_sparse_mat), pointer      :: amold => ahlg
+   class(psb_s_base_vect_type), pointer       :: vmold => dvgpu
+   class(psb_i_base_vect_type), pointer         :: imold => ivgpu
+#else
+   class(psb_s_base_sparse_mat), pointer      :: amold => acsr
+   class(psb_s_base_vect_type), pointer       :: vmold => dvect
+   class(psb_i_base_vect_type), pointer         :: imold => ivect
+#endif
+
   ! parallel environment
   type(psb_ctxt_type) :: ctxt
   integer(psb_ipk_)   :: iam, np, nth
@@ -719,6 +751,13 @@ program psb_s_pde3d
 
   call psb_init(ctxt)
   call psb_info(ctxt,iam,np)
+#if defined(PSB_HAVE_CUDA)
+   !
+   ! BEWARE: if you have NGPUS  per node, the default is to
+   ! attach to mod(IAM,NGPUS)
+   !
+   call psb_cuda_init(ctxt)
+#endif
 #if defined(PSB_OPENMP)
   !$OMP parallel shared(nth)
   !$OMP master
@@ -748,12 +787,76 @@ program psb_s_pde3d
   !  get parameters
   !
   call get_parms(ctxt,kmethd,ptype,afmt,idim,istopc,itmax,itrace,irst,ipart,parms)
+
+  !
+  !  Select matrix
+  !
+   select case (psb_toupper(afmt))
+#ifdef PSB_HAVE_CUDA
+    case("HLG")
+      amold => ahlg
+      vmold => dvgpu
+      imold => ivgpu
+    case("CSRG")
+      amold => acsrg
+      vmold => dvgpu
+      imold => ivgpu
+    case("HDIAG")
+      amold => ahdiag
+      vmold => dvgpu
+      imold => ivgpu
+    case("ELG")
+      amold => aelg
+      vmold => dvgpu
+      imold => ivgpu
+#endif
+    case("CSR")
+      amold => acsr
+      vmold => dvect
+      imold => ivect
+    case("HLL")
+      amold => ahll
+      vmold => dvect
+      imold => ivect
+    case("ELL")
+      amold => aell
+      vmold => dvect
+      imold => ivect
+    case("CSC")
+      amold => acsc
+      vmold => dvect
+      imold => ivect
+    case("COO")
+      amold => acoo
+      vmold => dvect
+      imold => ivect
+    case("HDIA")
+      amold => ahdia
+      vmold => dvect
+      imold => ivect
+    case("ADNS")
+      amold => adns
+      vmold => dvect
+      imold => ivect
+    case default
+#ifdef PSB_HAVE_CUDA
+      amold => ahlg
+      vmold => dvgpu
+      imold => ivgpu
+#else
+      amold => acsr
+      vmold => dvect
+      imold => ivect
+#endif
+   end select
+
   !
   !  allocate and fill in the coefficient matrix, rhs and initial guess
   !
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_gen_pde3d(ctxt,idim,a,bv,xxv,desc_a,afmt,info,partition=ipart)
+  call psb_gen_pde3d(ctxt,idim,a,bv,xxv,desc_a,afmt,info,&
+       & partition=ipart,amold=amold,vmold=vmold,imold=imold)
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
   if(info /= psb_success_) then
@@ -806,7 +909,7 @@ program psb_s_pde3d
 
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call prec%build(a,desc_a,info)
+  call prec%build(a,desc_a,info,amold=amold,vmold=vmold,imold=imold)
   if(info /= psb_success_) then
     info=psb_err_from_subroutine_
     ch_err='psb_precbld'
@@ -834,7 +937,7 @@ program psb_s_pde3d
          & desc_a,info,itmax=itmax,iter=iter,&
          & err=err,itrace=itrace,&
          & istop=istopc)
-  case('BICGSTAB','BICGSTABL','BICG','CG','CGS','FCG','GCR','RGMRES','MINRES')
+  case('BICGSTAB','BICGSTABL','BICG','CG','CGS','FCG','GCR','RGMRES')
     call psb_krylov(kmethd,a,prec,bv,xxv,eps,&
          & desc_a,info,itmax=itmax,iter=iter,err=err,itrace=itrace,&
          & istop=istopc,irst=irst)
@@ -897,6 +1000,9 @@ program psb_s_pde3d
     goto 9999
   end if
 
+#if defined(PSB_HAVE_CUDA)
+   call psb_cuda_exit()
+#endif
   call psb_exit(ctxt)
   stop
 

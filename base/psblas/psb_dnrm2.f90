@@ -463,17 +463,17 @@ function psb_dnrm2_mvect_full(x, desc_a, info, global) result(res)
     ! adjust because overlapped elements are computed more than once
     ovrlap_size = size(desc_a%ovrlap_elem, 1)
     if(ovrlap_size > 0) then
-      ! if(x%is_dev()) call x%sync()
+      if(x%v%is_dev()) call x%sync()
 
       do i = 1, ovrlap_size
         idx = desc_a%ovrlap_elem(i, 1)
         ndm = desc_a%ovrlap_elem(i, 2)
         dd = dble(ndm-1)/dble(ndm)
-        res = res * sqrt(done - dd * (abs(x%v%v(idx, :))/res)**2)   ! Is the best way to do it?
+        where(res /= dzero) res = res * sqrt(done - dd * (abs(x%v%v(idx, :))/res)**2)
       end do
     end if
   else
-    res = dzero
+    allocate(res(x%get_ncols()), source=dzero)
   end if
 
   if(global_) call psb_nrm2(ctxt, res)
@@ -557,14 +557,14 @@ function psb_dnrm2_mvect_idxs(x, idx_x, desc_a, info, global) result(res)
 
     ! adjust because overlapped elements are computed more than once
     ovrlap_size = size(desc_a%ovrlap_elem, 1)
-    if(ovrlap_size > 0) then
-      ! if(x%is_dev()) call x%sync()
+    if((ovrlap_size > 0) .and. (res /= dzero)) then
+      if(x%v%is_dev()) call x%sync()
 
       do i = 1, ovrlap_size
         idx = desc_a%ovrlap_elem(i, 1)
         ndm = desc_a%ovrlap_elem(i, 2)
         dd = dble(ndm-1)/dble(ndm)
-        res = res * sqrt(done - dd * (abs(x%v%v(idx, idx_x))/res)**2)   ! Is the best way to do it?
+        res = res * sqrt(done - dd * (abs(x%v%v(idx, idx_x))/res)**2)
       end do
     end if
   else

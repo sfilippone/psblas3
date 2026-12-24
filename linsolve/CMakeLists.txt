@@ -1,4 +1,12 @@
 set(PSB_linsolve_source_files
+  impl/psb_sbcg.F90
+  impl/psb_dbcg.F90
+  impl/psb_cbcg.F90
+  impl/psb_zbcg.F90
+  impl/psb_sbrgmres.f90
+  impl/psb_dbrgmres.f90
+  impl/psb_cbrgmres.f90
+  impl/psb_zbrgmres.f90
   impl/psb_sminres.f90
   impl/psb_dminres.f90
   impl/psb_cminres.f90

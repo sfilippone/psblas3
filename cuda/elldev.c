@@ -128,7 +128,8 @@ int FallocEllDevice(void** deviceMat, unsigned int rows, unsigned int maxRowSize
 }
 
 
-void sspmdmm_gpu(float *z, int s, int vPitch, float *y, float alpha, float* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, float *x, float beta, int firstIndex)
+/* Rectangular matrices may have different input and output column strides. */
+void sspmdmm_gpu(float *z, int s, int vPitch, int xPitch, float *y, float alpha, float* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, float *x, float beta, int firstIndex)
 {
   spgpuHandle_t handle = psb_cudaGetHandle();
   int* m_rS = (PASS_RS) ? rS : NULL;
@@ -139,7 +140,7 @@ void sspmdmm_gpu(float *z, int s, int vPitch, float *y, float alpha, float* cM, 
     
     z += vPitch;
     y += vPitch;
-    x += vPitch;		
+    x += xPitch;
   }
 }
 
@@ -154,7 +155,7 @@ int spmvEllDeviceFloatF(void *deviceMat, float alpha, void* deviceX, float beta,
   /* 	  devMat->avgRowSize, devMat->maxRowSize, devMat->rows, */
   /* 	  devMat->pitch, y->count_, y->pitch_); */
 
-  sspmdmm_gpu((float*) y->v_, y->count_, y->pitch_, (float*) y->v_, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (float*) x->v_, beta, devMat->baseIndex);
+  sspmdmm_gpu((float*) y->v_, y->count_, y->pitch_, x->pitch_, (float*) y->v_, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (float*) x->v_, beta, devMat->baseIndex);
   
   return SPGPU_SUCCESS;
 }
@@ -168,7 +169,7 @@ int spmvEllDeviceFloatMV(void *deviceMat, float alpha, void* deviceX, float beta
   float* xColAdd = (float*) x->v_;
   float* yColAdd = ((float*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  sspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  sspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -182,7 +183,7 @@ int spmvEllDeviceFloatVM(void *deviceMat, float alpha, void* deviceX, int idxX, 
   float* xColAdd = ((float*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   float* yColAdd = (float*) y->v_;
 
-  sspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  sspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -196,13 +197,13 @@ int spmvEllDeviceFloatMMi(void *deviceMat, float alpha, void* deviceX, int idxX,
   float* xColAdd = ((float*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   float* yColAdd = ((float*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  sspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  sspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (float*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
 
 
-void dspmdmm_gpu(double *z, int s, int vPitch, double *y, double alpha, double* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, double *x, double beta, int firstIndex)
+void dspmdmm_gpu(double *z, int s, int vPitch, int xPitch, double *y, double alpha, double* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, double *x, double beta, int firstIndex)
 {
   spgpuHandle_t handle = psb_cudaGetHandle();
   int* m_rS = (PASS_RS) ? rS : NULL;
@@ -213,7 +214,7 @@ void dspmdmm_gpu(double *z, int s, int vPitch, double *y, double alpha, double* 
 
     z += vPitch;
     y += vPitch;
-    x += vPitch;		
+    x += xPitch;
   }
 }
 
@@ -228,7 +229,7 @@ int spmvEllDeviceDoubleF(void *deviceMat, double alpha, void* deviceX, double be
   /* 	  devMat->avgRowSize, devMat->maxRowSize, devMat->rows, */
   /* 	  devMat->pitch, y->count_, y->pitch_); */
 
-  dspmdmm_gpu((double*) y->v_, y->count_, y->pitch_, (double*) y->v_, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (double*) x->v_, beta, devMat->baseIndex);
+  dspmdmm_gpu((double*) y->v_, y->count_, y->pitch_, x->pitch_, (double*) y->v_, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (double*) x->v_, beta, devMat->baseIndex);
   
   return SPGPU_SUCCESS;
 }
@@ -242,7 +243,7 @@ int spmvEllDeviceDoubleMV(void *deviceMat, double alpha, void* deviceX, double b
   double* xColAdd = (double*) x->v_;
   double* yColAdd = ((double*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  dspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  dspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -256,7 +257,7 @@ int spmvEllDeviceDoubleVM(void *deviceMat, double alpha, void* deviceX, int idxX
   double* xColAdd = ((double*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   double* yColAdd = (double*) y->v_;
 
-  dspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  dspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -270,13 +271,13 @@ int spmvEllDeviceDoubleMMi(void *deviceMat, double alpha, void* deviceX, int idx
   double* xColAdd = ((double*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   double* yColAdd = ((double*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  dspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
+  dspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, alpha, (double*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, beta, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
 
 
-void cspmdmm_gpu(cuFloatComplex* z, int s, int vPitch, cuFloatComplex* y, cuFloatComplex alpha, cuFloatComplex* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, cuFloatComplex* x, cuFloatComplex beta, int firstIndex)
+void cspmdmm_gpu(cuFloatComplex* z, int s, int vPitch, int xPitch, cuFloatComplex* y, cuFloatComplex alpha, cuFloatComplex* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, cuFloatComplex* x, cuFloatComplex beta, int firstIndex)
 {
   spgpuHandle_t handle = psb_cudaGetHandle();
   int* m_rS = (PASS_RS) ? rS : NULL;
@@ -287,7 +288,7 @@ void cspmdmm_gpu(cuFloatComplex* z, int s, int vPitch, cuFloatComplex* y, cuFloa
 
     z += vPitch;
     y += vPitch;
-    x += vPitch;		
+    x += xPitch;
   }
 }
 
@@ -305,7 +306,7 @@ int spmvEllDeviceFloatComplexF(void *deviceMat, float complex alpha, void* devic
   /* 	  devMat->avgRowSize, devMat->maxRowSize, devMat->rows, */
   /* 	  devMat->pitch, y->count_, y->pitch_); */
 
-  cspmdmm_gpu((cuFloatComplex*) y->v_, y->count_, y->pitch_, (cuFloatComplex*) y->v_, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (cuFloatComplex*) x->v_, b, devMat->baseIndex);
+  cspmdmm_gpu((cuFloatComplex*) y->v_, y->count_, y->pitch_, x->pitch_, (cuFloatComplex*) y->v_, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (cuFloatComplex*) x->v_, b, devMat->baseIndex);
   
   return SPGPU_SUCCESS;
 }
@@ -322,7 +323,7 @@ int spmvEllDeviceFloatComplexMV(void *deviceMat, float complex alpha, void* devi
   cuFloatComplex* xColAdd = (cuFloatComplex*) x->v_;
   cuFloatComplex* yColAdd = ((cuFloatComplex*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  cspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  cspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -339,7 +340,7 @@ int spmvEllDeviceFloatComplexVM(void *deviceMat, float complex alpha, void* devi
   cuFloatComplex* xColAdd = ((cuFloatComplex*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   cuFloatComplex* yColAdd = (cuFloatComplex*) y->v_;
 
-  cspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  cspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -356,13 +357,13 @@ int spmvEllDeviceFloatComplexMMi(void *deviceMat, float complex alpha, void* dev
   cuFloatComplex* xColAdd = ((cuFloatComplex*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   cuFloatComplex* yColAdd = ((cuFloatComplex*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  cspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  cspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuFloatComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
 
 
-void zspmdmm_gpu(cuDoubleComplex* z, int s, int vPitch, cuDoubleComplex* y, cuDoubleComplex alpha, cuDoubleComplex* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, cuDoubleComplex* x, cuDoubleComplex beta, int firstIndex)
+void zspmdmm_gpu(cuDoubleComplex* z, int s, int vPitch, int xPitch, cuDoubleComplex* y, cuDoubleComplex alpha, cuDoubleComplex* cM, int* rP, int* rS, int avgRowSize, int maxRowSize, int rows, int pitch, cuDoubleComplex* x, cuDoubleComplex beta, int firstIndex)
 {
   spgpuHandle_t handle = psb_cudaGetHandle();
   int* m_rS = (PASS_RS) ? rS : NULL;
@@ -373,7 +374,7 @@ void zspmdmm_gpu(cuDoubleComplex* z, int s, int vPitch, cuDoubleComplex* y, cuDo
 
     z += vPitch;
     y += vPitch;
-    x += vPitch;		
+    x += xPitch;
   }
 }
 
@@ -391,7 +392,7 @@ int spmvEllDeviceDoubleComplexF(void *deviceMat, double complex alpha, void* dev
   /* 	  devMat->avgRowSize, devMat->maxRowSize, devMat->rows, */
   /* 	  devMat->pitch, y->count_, y->pitch_); */
 
-  zspmdmm_gpu((cuDoubleComplex*) y->v_, y->count_, y->pitch_, (cuDoubleComplex*) y->v_, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (cuDoubleComplex*) x->v_, b, devMat->baseIndex);
+  zspmdmm_gpu((cuDoubleComplex*) y->v_, y->count_, y->pitch_, x->pitch_, (cuDoubleComplex*) y->v_, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, (cuDoubleComplex*) x->v_, b, devMat->baseIndex);
   
   return SPGPU_SUCCESS;
 }
@@ -408,7 +409,7 @@ int spmvEllDeviceDoubleComplexMV(void *deviceMat, double complex alpha, void* de
   cuDoubleComplex* xColAdd = (cuDoubleComplex*) x->v_;
   cuDoubleComplex* yColAdd = ((cuDoubleComplex*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  zspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  zspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -425,7 +426,7 @@ int spmvEllDeviceDoubleComplexVM(void *deviceMat, double complex alpha, void* de
   cuDoubleComplex* xColAdd = ((cuDoubleComplex*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   cuDoubleComplex* yColAdd = (cuDoubleComplex*) y->v_;
 
-  zspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  zspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }
@@ -442,7 +443,7 @@ int spmvEllDeviceDoubleComplexMMi(void *deviceMat, double complex alpha, void* d
   cuDoubleComplex* xColAdd = ((cuDoubleComplex*) x->v_) + (IDX_F2C(idxX) * x->pitch_);
   cuDoubleComplex* yColAdd = ((cuDoubleComplex*) y->v_) + (IDX_F2C(idxY) * y->pitch_);
 
-  zspmdmm_gpu(yColAdd, 1, y->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
+  zspmdmm_gpu(yColAdd, 1, y->pitch_, x->pitch_, yColAdd, a, (cuDoubleComplex*) devMat->cM, devMat->rP, devMat->rS, devMat->avgRowSize, devMat->maxRowSize, devMat->rows, devMat->pitch, xColAdd, b, devMat->baseIndex);
 
   return SPGPU_SUCCESS;
 }

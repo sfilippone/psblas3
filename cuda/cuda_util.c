@@ -211,6 +211,34 @@ int readRemoteBuffer(void* hostDest, void* buffer, size_t count)
   }
 }
 
+int writeRemoteBuffer2D(void* hostSrc, size_t hostPitch, void* buffer, size_t devicePitch,
+                        size_t width, size_t height)
+{
+  cudaError_t err = cudaMemcpy2D(buffer, devicePitch, hostSrc, hostPitch,
+                                 width, height, cudaMemcpyHostToDevice);
+
+  if (err == cudaSuccess)
+    return SPGPU_SUCCESS;
+  else {
+    fprintf(stderr,"CUDA Error writeRemoteBuffer2D: %s\n", cudaGetErrorString(err));
+    return SPGPU_UNSPECIFIED;
+  }
+}
+
+int readRemoteBuffer2D(void* hostDest, size_t hostPitch, void* buffer, size_t devicePitch,
+                       size_t width, size_t height)
+{
+  cudaError_t err = cudaMemcpy2D(hostDest, hostPitch, buffer, devicePitch,
+                                 width, height, cudaMemcpyDeviceToHost);
+
+  if (err == cudaSuccess)
+    return SPGPU_SUCCESS;
+  else {
+    fprintf(stderr,"CUDA Error readRemoteBuffer2D: %s\n", cudaGetErrorString(err));
+    return SPGPU_UNSPECIFIED;
+  }
+}
+
 int freeRemoteBuffer(void* buffer)
 {
   cudaError_t err = cudaFree(buffer);

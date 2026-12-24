@@ -2588,6 +2588,7 @@ subroutine psb_z_base_cssv_mm_f(alpha, a, x, beta, y, info, trans, scale, d)
 
   if(.not. present(d)) then
     call a%inner_spsm(alpha, x%v, beta, y%v, info, trans)
+    if(info == psb_success_) call y%set_host()
   else
     call d%sync()
     if(present(scale)) then

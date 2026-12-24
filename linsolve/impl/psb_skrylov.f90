@@ -317,3 +317,131 @@ subroutine psb_skrylov_vect(method, a, prec, b, x, eps, desc_a, info, &
 9999 call psb_error_handler(ctxt, err_act)
   return
 end subroutine psb_skrylov_vect
+
+! Subroutine: psb_skrylov
+!
+!    Front-end for block Krylov subspace iterations, real version
+!
+! Arguments:
+!
+!    method -  character                   CG, DP-BCG, GMRES or RGMRES
+!
+!    a      -  type(psb_sspmat_type)      Input: sparse matrix containing A.
+!    prec   -  class(psb_sprec_type)       Input: preconditioner
+!    b      -  type(psb_s_multivect_type)  Input: multivector containing the
+!                                           right hand side B
+!    x      -  type(psb_s_multivect_type)  Input/Output: multivector containing the
+!                                           initial guess and final solution X.
+!    eps    -  real                         Input: Stopping tolerance; the iteration is
+!                                           stopped when the error
+!                                           estimate |err| <= eps
+!
+!    desc_a -  type(psb_desc_type).       Input: The communication descriptor.
+!    info   -  integer.                     Output: Return code
+!
+!    itmax  -  integer(optional)            Input: maximum number of block steps
+!    iter   -  integer(optional)            Output: total block steps performed
+!    err    -  real   (optional)            Output: largest column error on exit
+!    itrace -  integer(optional)            Input: print an informational message
+!                                           with the error estimate every itrace
+!                                           iterations
+!    istop  -  integer(optional)            Input: stopping criterion per column
+!                                           1: infinity-norm backward error
+!                                           2: relative residual 2-norm
+!                                           3: absolute residual 2-norm
+!    trans  -  character(optional)          Input: N, T or C for A and the GMRES preconditioner
+!    irst   -  integer(optional)            Input: block steps per GMRES restart (default 10)
+!
+subroutine psb_skrylov_mvect(method, a, prec, b, x, eps, desc_a, info, &
+                             & itmax, iter, err, itrace, istop, trans, irst)
+  use psb_base_mod
+  use psb_prec_mod, only : psb_sprec_type
+  use psb_linsolve_mod, psb_protect_name => psb_skrylov_mvect
+  implicit none
+  character(len=*)                           :: method
+  type(psb_sspmat_type), intent(in)         :: a
+  class(psb_sprec_type), intent(inout)      :: prec
+  type(psb_s_multivect_type), intent(inout) :: b, x
+  real(psb_spk_), intent(in)                  :: eps
+  type(psb_desc_type), intent(in)            :: desc_a
+  integer(psb_ipk_), intent(out)             :: info
+  integer(psb_ipk_), optional, intent(in)    :: itmax, itrace, istop, irst
+  integer(psb_ipk_), optional, intent(out)   :: iter
+  real(psb_spk_), optional, intent(out)       :: err
+  character(len=1), optional, intent(in)     :: trans
+
+  interface
+    subroutine psb_sbcg_mvect(a, prec, b, x, eps, desc_a, info, &
+                              & itmax, iter, err, itrace, istop)
+      import :: psb_ipk_, psb_spk_, psb_desc_type, psb_sspmat_type, &
+              & psb_sprec_type, psb_s_multivect_type
+      type(psb_sspmat_type), intent(in)         :: a
+      class(psb_sprec_type), intent(inout)      :: prec
+      type(psb_s_multivect_type), intent(inout) :: b, x
+      real(psb_spk_), intent(in)                  :: eps
+      type(psb_desc_type), intent(in)            :: desc_a
+      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), optional, intent(in)    :: itmax, itrace, istop
+      integer(psb_ipk_), optional, intent(out)   :: iter
+      real(psb_spk_), optional, intent(out)       :: err
+    end subroutine psb_sbcg_mvect
+
+    subroutine psb_sbrgmres_mvect(a, prec, b, x, eps, desc_a, info, &
+                                  & itmax, iter, err, itrace, irst, istop, trans)
+      import :: psb_ipk_, psb_spk_, psb_desc_type, psb_sspmat_type, &
+              & psb_sprec_type, psb_s_multivect_type
+      type(psb_sspmat_type), intent(in)         :: a
+      class(psb_sprec_type), intent(inout)      :: prec
+      type(psb_s_multivect_type), intent(inout) :: b, x
+      real(psb_spk_), intent(in)                  :: eps
+      type(psb_desc_type), intent(in)            :: desc_a
+      integer(psb_ipk_), intent(out)             :: info
+      integer(psb_ipk_), optional, intent(in)    :: itmax, itrace, irst, istop
+      integer(psb_ipk_), optional, intent(out)   :: iter
+      real(psb_spk_), optional, intent(out)       :: err
+      character(len=1), optional, intent(in)     :: trans
+    end subroutine psb_sbrgmres_mvect
+  end interface
+
+  type(psb_ctxt_type) :: ctxt
+  integer(psb_ipk_)   :: err_act, itrace_
+  character(len=20)   :: name
+  character(len=1)    :: trans_
+
+  name = 'psb_krylov'
+  call psb_erractionsave(err_act)
+  ctxt = desc_a%get_context()
+  itrace_ = -1
+  if(present(itrace)) itrace_ = itrace
+
+  select case(psb_toupper(method))
+    case('CG', 'DP-BCG')
+      ! Symmetric/Hermitian solvers ignore TRANS.
+      call psb_sbcg_mvect(a, prec, b, x, eps, desc_a, info, &
+                          & itmax, iter, err, itrace_, istop)
+    case('RGMRES', 'GMRES')
+      trans_ = 'N'
+      if(present(trans)) trans_ = psb_toupper(trans)
+      if(trans_ /= 'N' .and. trans_ /= 'T' .and. trans_ /= 'C') then
+        info = psb_err_invalid_input_
+        call psb_errpush(info, name, a_err = trans_)
+        goto 9999
+      end if
+      call psb_sbrgmres_mvect(a, prec, b, x, eps, desc_a, info, &
+                              & itmax, iter, err, itrace_, irst, istop, trans_)
+    case default
+      info = psb_err_invalid_input_
+      call psb_errpush(info, name, a_err = trim(method))
+      goto 9999
+  end select
+  if(info /= psb_success_) then
+    call psb_errpush(psb_err_from_subroutine_, name, a_err = trim(method))
+    goto 9999
+  end if
+
+  call psb_erractionrestore(err_act)
+  return
+
+9999 call psb_error_handler(ctxt, err_act)
+  return
+end subroutine psb_skrylov_mvect

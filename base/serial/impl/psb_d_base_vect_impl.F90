@@ -3407,7 +3407,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call dgemm('T', 'N', ncx, ncy, m, done, x%v, size(x%v, 1), y%v, size(y%v, 1), dzero, res, ncx)
+    call dgemm('C', 'N', ncx, ncy, m, done, x%v, size(x%v, 1), y%v, size(y%v, 1), dzero, res, ncx)
     info = psb_success_
   end subroutine d_base_mvect_dot_mm
 
@@ -3442,7 +3442,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call dgemv('T', m, ncx, done, x%v, size(x%v, 1), y%v, 1, dzero, res, 1)
+    call dgemv('C', m, ncx, done, x%v, size(x%v, 1), y%v, 1, dzero, res, 1)
     info = psb_success_
   end subroutine d_base_mvect_dot_mv
 
@@ -4328,6 +4328,12 @@ contains
 
     info = psb_err_invalid_mvect_state_
     if (any(.not. ieee_is_finite(abs(r)))) return
+    if (present(complete)) then
+      if (complete) then
+        info = psb_success_
+        return
+      end if
+    end if
     n = size(r,1,kind=psb_mpk_)
     allocate(work(3*n),aux(n),stat=info)
     if (info /= psb_success_) then
