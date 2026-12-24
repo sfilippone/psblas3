@@ -222,10 +222,6 @@ contains
       call y%new_buffer(ione*size(idx%v), info)
       call y%new_comid(totxch, info)
       y%comid = mpi_request_null
-      ! The vector chooses its communication buffer for this exchange: the
-      ! shared device buffer (CUDA-aware MPI) or the host COMBUF. Same layout,
-      ! MPI gets its address in both cases (psi_c_buf_isend/irecv).
-      call y%dev_comm_begin(ione * size(idx%v))
       cbuf = y%comm_buf_ptr()
       call psb_ensure_size(totxch, prcid, info)
       ! First I post all the non blocking receives
@@ -343,7 +339,7 @@ contains
             write(psb_err_unit, *) 'Fatal error in swapdata: mismatch on self send', nerv, nesd
           end if
           ! Exchange with itself: on the host or on the device buffer
-          call y%comm_buf_copy(rcv_pt, snd_pt, nerv)
+          call y%comm_buf_copy(rcv_pt, snd_pt, int(nerv, psb_ipk_))
         end if
         pnti = pnti + nerv + nesd + 3
       end do
@@ -374,7 +370,6 @@ contains
       !
       if(debug) write(*, *) me, ' wait'
       call y%device_wait()
-      call y%dev_comm_end()
       if(debug) write(*, *) me, ' free buffer'
       call y%maybe_free_buffer(info)
       if(info == 0) call y%free_comid(info)
@@ -545,10 +540,6 @@ contains
       call y%new_buffer(ione*size(idx%v), info)
       call y%new_comid(totxch, info)
       y%comid = mpi_request_null
-      ! The multivector chooses its communication buffer for this exchange:
-      ! the shared device buffer (CUDA-aware MPI) or the host COMBUF. Same
-      ! layout, MPI gets its address in both cases (psi_c_buf_isend/irecv).
-      call y%dev_comm_begin(n*size(idx%v))
       cbuf = y%comm_buf_ptr()
       call psb_ensure_size(totxch, prcid, info)
       ! First I post all the non blocking receives
@@ -673,7 +664,7 @@ contains
             write(psb_err_unit, *) 'Fatal error in swapdata: mismatch on self send', nerv, nesd
           end if
           ! Exchange with itself: on the host or on the device buffer
-          call y%comm_buf_copy(rcv_pt, snd_pt, n*nerv)
+          call y%comm_buf_copy(rcv_pt, snd_pt, int(n*nerv, psb_ipk_))
         end if
         rcv_pt = rcv_pt + n*nerv
         snd_pt = snd_pt + n*nesd
@@ -710,7 +701,6 @@ contains
       !
       if(debug) write(*, *) me, ' wait'
       call y%device_wait()
-      call y%dev_comm_end()
       if(debug) write(*, *) me, ' free buffer'
       call y%maybe_free_buffer(info)
       if(info == 0) call y%free_comid(info)

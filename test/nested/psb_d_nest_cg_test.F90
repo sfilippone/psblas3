@@ -111,8 +111,8 @@ program psb_d_nest_cg_test
   if (info /= psb_success_) then
     if (my_rank==0) write(*,*) 'FAIL: nested_matrix%init info=', info; goto 9999
   end if
-  field1_rows = nested_matrix%get_owned_rows(1)
-  field2_rows = nested_matrix%get_owned_rows(2)
+  field1_rows = nested_matrix%get_owned_rows(1_psb_ipk_)
+  field2_rows = nested_matrix%get_owned_rows(2_psb_ipk_)
   field1_local_rows = size(field1_rows)
   field2_local_rows = size(field2_rows)
 
@@ -127,7 +127,7 @@ program psb_d_nest_cg_test
     entry_cols(i_local_row) = field1_global_row
     entry_vals(i_local_row) = diag_value
   end do
-  call nested_matrix%ins(1, 1, field1_local_rows, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 1_psb_ipk_, field1_local_rows, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! block (2,2) = diag*I
@@ -138,7 +138,7 @@ program psb_d_nest_cg_test
     entry_cols(i_local_row) = field2_global_row
     entry_vals(i_local_row) = diag_value
   end do
-  call nested_matrix%ins(2, 2, field2_local_rows, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(2_psb_ipk_, 2_psb_ipk_, field2_local_rows, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! block (1,2) = C : rows field1, cols field2 ; C(r,r)=-1, C(r,r-1)=-1
@@ -157,7 +157,7 @@ program psb_d_nest_cg_test
       entry_vals(entry_idx) = -1.0_psb_dpk_
     end if
   end do
-  call nested_matrix%ins(1, 2, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(1_psb_ipk_, 2_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   ! block (2,1) = C^T : rows field2, cols field1 ; C^T(s,s)=-1, C^T(s,s+1)=-1
@@ -176,7 +176,7 @@ program psb_d_nest_cg_test
       entry_vals(entry_idx) = -1.0_psb_dpk_
     end if
   end do
-  call nested_matrix%ins(2, 1, entry_idx, entry_rows, entry_cols, entry_vals, info)
+  call nested_matrix%ins(2_psb_ipk_, 1_psb_ipk_, entry_idx, entry_rows, entry_cols, entry_vals, info)
   deallocate(entry_rows, entry_cols, entry_vals)
 
   !---------------------------------------------------------------

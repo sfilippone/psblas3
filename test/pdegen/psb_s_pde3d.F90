@@ -700,7 +700,7 @@ program psb_s_pde3d
   ! Support for multiple matrix formats
   type(psb_s_coo_sparse_mat), target   :: acoo
   type(psb_s_csr_sparse_mat), target   :: acsr
-  type(psb_s_csr_sparse_mat), target   :: acsc
+  type(psb_s_csc_sparse_mat), target   :: acsc
   type(psb_s_ell_sparse_mat), target   :: aell
   type(psb_s_hll_sparse_mat), target   :: ahll
   type(psb_s_dia_sparse_mat), target   :: adia
@@ -828,6 +828,10 @@ program psb_s_pde3d
       imold => ivect
     case("COO")
       amold => acoo
+      vmold => dvect
+      imold => ivect
+    case("DIA")
+      amold => adia
       vmold => dvect
       imold => ivect
     case("HDIA")

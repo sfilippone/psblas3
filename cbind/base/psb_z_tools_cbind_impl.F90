@@ -696,7 +696,7 @@ contains
 !!$    return
 !!$  end function psb_c_zspprint
 
-  function psb_c_zgetelem(xh,index,cdh) bind(c) result(res)
+  module function psb_c_zgetelem(xh,index,cdh) bind(c) result(res)
     implicit none
 
     type(psb_c_zvector)      :: xh

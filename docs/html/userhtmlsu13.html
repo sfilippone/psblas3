@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_normi &#8212; Infinity-Norm of Vector</title> 
+<head><title>psb_ormi &#8212; Infinity-Norm of Vector</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,57 +16,29 @@ href="userhtmlsu12.html" >prev</a>] [<a
 href="userhtmlsu12.html#tailuserhtmlsu12.html" >prev-tail</a>] [<a 
 href="userhtmlsu10.html#tailuserhtmlsu13.html">tail</a>] [<a 
 href="userhtmlsu12.html#userhtmlsu16.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">4.4   </span> <a 
- id="x22-590004.4"></a>psb_normi &#8212; Infinity-Norm of Vector</h4>
+   <h4 class="subsectionHead"><span class="titlemark">4.4    </span> <a 
+ id="x23-600004.4"></a>psb_normi &#8212; Infinity-Norm of Vector</h4>
 <!--l. 309--><p class="noindent" >This function computes the infinity-norm of a vector <span 
-class="cmmi-10">x</span>.<br 
+class="zplmr7m-">x</span>.<br 
 class="newline" />If <span 
-class="cmmi-10">x </span>is a real vector it computes infinity norm as:
-   <center class="math-display" >
+class="zplmr7m-">x </span>is a real vector it computes infinity norm as:
+   <div class="math-display" >
 <img 
-src="userhtml5x.png" alt="amax  &#x2190; maxi |xi|
-" class="math-display" ></center>
+src="userhtml5x.png" alt="amax &#x2190;  m aix|xi|" class="math-display" ></div>
 <!--l. 313--><p class="nopar" > else if <span 
-class="cmmi-10">x </span>is a complex vector then it computes the infinity-norm as:
-   <center class="math-display" >
+class="zplmr7m-">x </span>is a complex vector then it computes the infinity-norm as:
+   <div class="math-display" >
 <img 
-src="userhtml6x.png" alt="amax &#x2190; maxi (|re(xi)|+ |im(xi)|)
-" class="math-display" ></center>
+src="userhtml6x.png" alt="amax &#x2190; m aix(|re(xi)|+ |im (xi)|)" class="math-display" ></div>
 <!--l. 315--><p class="nopar" >
-<!--l. 321--><p class="indent" >   <span class="lstinline"></span><span 
-class="cmtt-10">psb_geamax</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">[,</span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">])</span><br 
-class="newline" /><span class="lstinline"></span><span 
-class="cmtt-10">psb_normi</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">[,</span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">])</span>
+<!--l. 321--><p class="indent" >   <code class="lstinline"><span style="color:#000000">psb_geamax</span><span style="color:#000000">(</span><span style="color:#000000">x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000"> </span><span style="color:#000000">[,</span><span style="color:#000000">global</span><span style="color:#000000">])</span></code><br 
+class="newline" /><code class="lstinline"><span style="color:#000000">psb_normi</span><span style="color:#000000">(</span><span style="color:#000000">x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000"> </span><span style="color:#000000">[,</span><span style="color:#000000">global</span><span style="color:#000000">])</span></code>
    <div class="table">
                                                                   
 
                                                                   
 <!--l. 325--><p class="indent" >   <a 
- id="x22-59001r4"></a><hr class="float"><div class="float" 
+ id="x23-60001r4"></a><hr class="float"><div class="float" 
 >
                                                                   
 
@@ -74,71 +46,78 @@ class="cmtt-10">])</span>
 <div class="center" 
 >
 <!--l. 326--><p class="noindent" >
-<div class="tabular"> <table id="TBL-4" class="tabular" 
-cellspacing="0" cellpadding="0"  
+<div class="tabular"><table id="TBL-4" class="tabular" 
+ 
 ><colgroup id="TBL-4-1g"><col 
 id="TBL-4-1"><col 
 id="TBL-4-2"><col 
 id="TBL-4-3"></colgroup><tr 
 class="hline"><td><hr></td><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-4-1-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-1-1"  
-class="td11"><span 
-class="cmmi-10">amax                </span></td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-1-2"  
-class="td11"><span 
-class="cmmi-10">x                          </span></td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-1-3"  
-class="td11"><span 
-class="cmbx-10">Function  </span></td></tr><tr 
+ style="vertical-align:baseline;" id="TBL-4-1-"><td  style="white-space:normal; text-align:left;" id="TBL-4-1-1"  
+class="td11"> <span 
+class="zplmr7m-">amax             </span></td><td  style="white-space:normal; text-align:left;" id="TBL-4-1-2"  
+class="td11"> <span 
+class="zplmr7m-">x                     </span></td><td  style="white-space:normal; text-align:left;" id="TBL-4-1-3"  
+class="td11"> <span 
+class="pplb7t-">Function        </span></td></tr><tr 
 class="hline"><td><hr></td><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-4-2-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-2-1"  
-class="td11">Short Precision Real</td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-2-2"  
-class="td11">Short Precision Real </td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-2-3"  
-class="td11">psb_geamax</td>
+ style="vertical-align:baseline;" id="TBL-4-2-"><td  style="white-space:normal; text-align:left;" id="TBL-4-2-1"  
+class="td
+11"> Short Precision Real  </td><td  style="white-space:normal; text-align:left;" id="TBL-4-2-2"  
+class="td11"> Short Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-4-2-3"  
+class="td11"> psb_geamax  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-4-3-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-3-1"  
-class="td11">Long Precision Real </td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-3-2"  
-class="td11">Long Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-3-3"  
-class="td11">psb_geamax</td>
+ style="vertical-align:baseline;" id="TBL-4-3-"><td  style="white-space:normal; text-align:left;" id="TBL-4-3-1"  
+class="td11"> Long Precision Real   </td><td  style="white-space:normal; text-align:left;" id="TBL-4-3-2"  
+class="td11"> Long Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-4-3-3"  
+class="td11"> psb_geamax  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-4-4-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-4-1"  
-class="td11">Short Precision Real</td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-4-2"  
-class="td11">Short Precision Complex</td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-4-3"  
-class="td11">psb_geamax</td>
+ style="vertical-align:baseline;" id="TBL-4-4-"><td  style="white-space:normal; text-align:left;" id="TBL-4-4-1"  
+class="td11"> Short Precision Real  </td><td  style="white-space:normal; text-align:left;" id="TBL-4-4-2"  
+class="td11"> Short Precision Complex  </td><td  style="white-space:normal; text-align:left;" id="TBL-4-4-3"  
+class="td11"> psb_geamax  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-4-5-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-5-1"  
-class="td11">Long Precision Real </td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-5-2"  
-class="td11">Long Precision Complex </td><td  style="white-space:nowrap; text-align:left;" id="TBL-4-5-3"  
-class="td11">psb_geamax</td>
+ style="vertical-align:baseline;" id="TBL-4-5-"><td  style="white-space:normal; text-align:left;" id="TBL-4-5-1"  
+class="td11"> Long Precision Real   </td><td  style="white-space:normal; text-align:left;" id="TBL-4-5-2"  
+class="td11"> Long Precision Complex   </td><td  style="white-space:normal; text-align:left;" id="TBL-4-5-3"  
+class="td11"> psb_geamax  </td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-4-6-"><td  style="white-space:nowrap; text-align:left;" id="TBL-4-6-1"  
-class="td11">                 </td></tr></table></div></div>
-<br /> <div class="caption" 
+ style="vertical-align:baseline;" id="TBL-4-6-"><td  style="white-space:normal; text-align:left;" id="TBL-4-6-1"  
+class="td11">                   </td></tr></table>                                             </div></div>
+<br /><div class="caption" 
 ><span class="id">Table&#x00A0;4: </span><span  
-class="content">Data types</span></div><!--tex4ht:label?: x22-59001r4 -->
+class="content">Data types</span></div><!--tex4ht:label?: x23-60001r4 -->
                                                                   
 
                                                                   
    </div><hr class="endfloat" />
    </div>
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x23-60002x4.4"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 343--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x23-60003x4.4"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the local portion of global dense matrix <span 
-class="cmmi-10">x</span>. <br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 344--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x23-60004x4.4"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 345--><p class="noindent" >the local portion of global dense matrix <span 
+class="zplmr7m-">x</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified   as:   a   rank   one   or   two   array   or   an   object   of   type
      <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -146,160 +125,155 @@ class="cmtt-10">psb</span><span
 class="cmtt-10">_T</span><span 
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of type specified in Table&#x00A0;<a 
-href="#x22-59001r4">4<!--tex4ht:ref: tab:f90amax --></a>.
-     </dd><dt class="description">
+href="#x23-60001r4">4<!--tex4ht:ref: tab:f90amax --></a>.
+     </dd><dt class="description"><a 
+ id="x23-60005x4.4"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">contains data structures for communications.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 355--><p class="noindent" >contains data structures for communications.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x23-60006x4.4"></a>
 <span 
-class="cmbx-10">global</span> </dt><dd 
-class="description">Specifies whether the computation should include the global reduction
+class="pplb7t-">global</span> </dt><dd 
+class="description">
+     <!--l. 360--><p class="noindent" >Specifies whether the computation should include the global reduction
      across all processes.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global </span><br 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a logical scalar. Default: <span class="lstinline"></span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">true</span><span 
-class="cmtt-10">.</span><br 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a logical scalar. Default: <code class="lstinline"><span style="color:#000000">global</span><span style="color:#000000">=.</span><span style="color:#000000">true</span><span style="color:#000000">.</span></code><br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x23-60007x4.4"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 373--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x23-60008x4.4"></a>
 <span 
-class="cmbx-10">Function value</span> </dt><dd 
-class="description">is the infinity norm of vector <span 
-class="cmmi-10">x</span>.<br 
+class="pplb7t-">Function value</span> </dt><dd 
+class="description">
+     <!--l. 374--><p class="noindent" >is the infinity norm of vector <span 
+class="zplmr7m-">x</span>.<br 
 class="newline" />Scope:  <span 
-class="cmbx-10">global </span>unless  the  optional  variable  <span class="lstinline"></span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">false</span><span 
-class="cmtt-10">.</span> has  been
+class="pplb7t-">global  </span>unless  the  optional  variable  <code class="lstinline"><span style="color:#000000">global</span><span style="color:#000000">=.</span><span style="color:#000000">false</span><span style="color:#000000">.</span></code> has  been
      specified<br 
 class="newline" />Specified as: a long precision real number.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
-class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
-class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
-class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
-<!--l. 385--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
                                                                   
 
                                                                   
+     </dd><dt class="description"><a 
+ id="x23-60009x4.4"></a>
+<span 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 378--><p class="noindent" >Error code.<br 
+class="newline" />Scope: <span 
+class="pplb7t-">local </span><br 
+class="newline" />Type: <span 
+class="pplb7t-">required </span><br 
+class="newline" />Intent: <span 
+class="pplb7t-">out</span>.<br 
+class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
+<!--l. 385--><p class="noindent" ><span 
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x22-59003x1">The computation of a global result requires a global communication, which
-     entails a significant overhead. It may be necessary and/or advisable to compute
-     multiple norms at the same time; in this case, it is possible to improve the
-     runtime efficiency by using the following scheme: <!--l. 400-->
-     <div class="lstlisting" id="listing-2"><span class="label"><a 
- id="x22-59004r1"></a></span><span 
+<li 
+  class="enumerate" id="x23-60011x1">
+     <!--l. 387--><p class="noindent" >The computation of a global result requires a global communication, which
+     entails a significant overhead. It may be necessary and/or advisable to
+     compute multiple norms at the same time; in this case, it is possible to improve
+     the runtime efficiency by using the following scheme: <!--l. 400-->
+     <pre class="lstlisting" id="listing-110"><span class="label"><a 
+ id="x23-60012r1"></a></span><span 
 class="cmtt-10">&#x00A0;</span><span 
 class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">vres</span><span 
-class="cmtt-10">(1)</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">=</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_geamax</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x1</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">false</span><span 
-class="cmtt-10">.)</span><span 
-class="cmtt-10">&#x00A0;</span><br /><span class="label"><a 
- id="x22-59005r2"></a></span><span 
+class="cmtt-10">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-10">vres</span></span><span style="color:#000000"><span 
+class="cmtt-10">(1)</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">=</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">psb_geamax</span></span><span style="color:#000000"><span 
+class="cmtt-10">(</span></span><span style="color:#000000"><span 
+class="cmtt-10">x1</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">desc_a</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">info</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">global</span></span><span style="color:#000000"><span 
+class="cmtt-10">=.</span></span><span style="color:#000000"><span 
+class="cmtt-10">false</span></span><span style="color:#000000"><span 
+class="cmtt-10">.)</span></span> 
+<span class="label"><a 
+ id="x23-60013r2"></a></span><span 
 class="cmtt-10">&#x00A0;</span><span 
 class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">vres</span><span 
-class="cmtt-10">(2)</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">=</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_geamax</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x2</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">false</span><span 
-class="cmtt-10">.)</span><span 
-class="cmtt-10">&#x00A0;</span><br /><span class="label"><a 
- id="x22-59006r3"></a></span><span 
+class="cmtt-10">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-10">vres</span></span><span style="color:#000000"><span 
+class="cmtt-10">(2)</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">=</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">psb_geamax</span></span><span style="color:#000000"><span 
+class="cmtt-10">(</span></span><span style="color:#000000"><span 
+class="cmtt-10">x2</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">desc_a</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">info</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">global</span></span><span style="color:#000000"><span 
+class="cmtt-10">=.</span></span><span style="color:#000000"><span 
+class="cmtt-10">false</span></span><span style="color:#000000"><span 
+class="cmtt-10">.)</span></span> 
+<span class="label"><a 
+ id="x23-60014r3"></a></span><span 
 class="cmtt-10">&#x00A0;</span><span 
 class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">vres</span><span 
-class="cmtt-10">(3)</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">=</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_geamax</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x3</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">global</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">false</span><span 
-class="cmtt-10">.)</span><span 
-class="cmtt-10">&#x00A0;</span><br /><span class="label"><a 
- id="x22-59007r4"></a></span><span 
+class="cmtt-10">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-10">vres</span></span><span style="color:#000000"><span 
+class="cmtt-10">(3)</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">=</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">psb_geamax</span></span><span style="color:#000000"><span 
+class="cmtt-10">(</span></span><span style="color:#000000"><span 
+class="cmtt-10">x3</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">desc_a</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">info</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">global</span></span><span style="color:#000000"><span 
+class="cmtt-10">=.</span></span><span style="color:#000000"><span 
+class="cmtt-10">false</span></span><span style="color:#000000"><span 
+class="cmtt-10">.)</span></span> 
+<span class="label"><a 
+ id="x23-60015r4"></a></span><span 
 class="cmtt-10">&#x00A0;</span><span 
 class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_amx</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">ctxt</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">vres</span><span 
-class="cmtt-10">(1:3))</span>
+class="cmtt-10">&#x00A0;</span><span style="color:#000000"><span 
+class="cmtt-10">call</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">psb_amx</span></span><span style="color:#000000"><span 
+class="cmtt-10">(</span></span><span style="color:#000000"><span 
+class="cmtt-10">ctxt</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"><span 
+class="cmtt-10">vres</span></span><span style="color:#000000"><span 
+class="cmtt-10">(1:3))</span></span></pre>
      
-     </div>
      <!--l. 407--><p class="noindent" >In this way the global communication, which for small sizes is a latency-bound
      operation, is invoked only once.</li></ol>
                                                                   

@@ -184,6 +184,7 @@ end subroutine psb_dmlt_vect2
 ! 
 subroutine psb_dmlt_mvect_v_full(alpha, x, y, beta, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_v_full
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x
   class(psb_d_multivect_type), intent(inout)  :: y
@@ -260,6 +261,7 @@ end subroutine psb_dmlt_mvect_v_full
 
 subroutine psb_dmlt_mvect_v_idxs(alpha, x, y, idx_y, beta, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_v_idxs
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x
   class(psb_d_multivect_type), intent(inout)  :: y
@@ -270,7 +272,7 @@ subroutine psb_dmlt_mvect_v_idxs(alpha, x, y, idx_y, beta, desc_a, info, conjgx,
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, m_loc
   integer(psb_lpk_)   :: ix, iy, m
   character(len=20)   :: name, ch_err
 
@@ -337,6 +339,7 @@ end subroutine psb_dmlt_mvect_v_idxs
 
 subroutine psb_dmlt_mvect_m_full(alpha, x, y, beta, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_m_full
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_multivect_type), intent(inout)  :: x, y
   integer(psb_ipk_), intent(out)              :: info
@@ -345,7 +348,7 @@ subroutine psb_dmlt_mvect_m_full(alpha, x, y, beta, desc_a, info, conjgx, conjgy
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, m_loc
   integer(psb_lpk_)   :: ix, iy, m
   character(len=20)   :: name, ch_err
 
@@ -406,6 +409,7 @@ end subroutine psb_dmlt_mvect_m_full
 
 subroutine psb_dmlt_mvect_m_idxs(alpha, x, idx_x, y, idx_y, beta, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_m_idxs
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_multivect_type), intent(inout)  :: x, y
   integer(psb_ipk_), intent(in)               :: idx_x, idx_y
@@ -415,7 +419,7 @@ subroutine psb_dmlt_mvect_m_idxs(alpha, x, idx_x, y, idx_y, beta, desc_a, info, 
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, m_loc
   integer(psb_lpk_)   :: ix, iy, m
   character(len=20)   :: name, ch_err
 
@@ -476,6 +480,7 @@ end subroutine psb_dmlt_mvect_m_idxs
 
 subroutine psb_dmlt_mvect_vv_full_out(alpha, x, y, beta, z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_vv_full_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x, y
   class(psb_d_multivect_type), intent(inout)  :: z
@@ -485,7 +490,7 @@ subroutine psb_dmlt_mvect_vv_full_out(alpha, x, y, beta, z, desc_a, info, conjgx
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -561,6 +566,7 @@ end subroutine psb_dmlt_mvect_vv_full_out
 
 subroutine psb_dmlt_mvect_vv_idxs_out(alpha, x, y, beta, z, idx_z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_vv_idxs_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x, y
   class(psb_d_multivect_type), intent(inout)  :: z
@@ -571,7 +577,7 @@ subroutine psb_dmlt_mvect_vv_idxs_out(alpha, x, y, beta, z, idx_z, desc_a, info,
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -647,6 +653,7 @@ end subroutine psb_dmlt_mvect_vv_idxs_out
 
 subroutine psb_dmlt_mvect_vm_full_out(alpha, x, y, beta, z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_vm_full_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x
   class(psb_d_multivect_type), intent(inout)  :: y, z
@@ -656,7 +663,7 @@ subroutine psb_dmlt_mvect_vm_full_out(alpha, x, y, beta, z, desc_a, info, conjgx
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -732,6 +739,7 @@ end subroutine psb_dmlt_mvect_vm_full_out
 
 subroutine psb_dmlt_mvect_vm_idxs_out(alpha, x, y, idx_y, beta, z, idx_z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_vm_idxs_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x
   class(psb_d_multivect_type), intent(inout)  :: y, z
@@ -742,7 +750,7 @@ subroutine psb_dmlt_mvect_vm_idxs_out(alpha, x, y, idx_y, beta, z, idx_z, desc_a
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -818,6 +826,7 @@ end subroutine psb_dmlt_mvect_vm_idxs_out
 
 subroutine psb_dmlt_mvect_mm_full_out(alpha, x, y, beta, z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_mm_full_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_multivect_type), intent(inout)  :: x, y, z
   type(psb_desc_type), intent(in)             :: desc_a
@@ -826,7 +835,7 @@ subroutine psb_dmlt_mvect_mm_full_out(alpha, x, y, beta, z, desc_a, info, conjgx
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -896,6 +905,7 @@ end subroutine psb_dmlt_mvect_mm_full_out
 
 subroutine psb_dmlt_mvect_mm_idxs_out(alpha, x, idx_x, y, idx_y, beta, z, idx_z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_mm_idxs_out
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_multivect_type), intent(inout)  :: x, y, z
   integer(psb_ipk_), intent(in)               :: idx_x, idx_y, idx_z
@@ -905,7 +915,7 @@ subroutine psb_dmlt_mvect_mm_idxs_out(alpha, x, idx_x, y, idx_y, beta, z, idx_z,
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -975,6 +985,7 @@ end subroutine psb_dmlt_mvect_mm_idxs_out
 
 subroutine psb_dmlt_mvect_vm_ext(alpha, x, y, idx_y, beta, z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_vm_ext
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_vect_type), intent(inout)       :: x, z
   class(psb_d_multivect_type), intent(inout)  :: y
@@ -985,7 +996,7 @@ subroutine psb_dmlt_mvect_vm_ext(alpha, x, y, idx_y, beta, z, desc_a, info, conj
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
@@ -1061,6 +1072,7 @@ end subroutine psb_dmlt_mvect_vm_ext
 
 subroutine psb_dmlt_mvect_mm_ext(alpha, x, idx_x, y, idx_y, beta, z, desc_a, info, conjgx, conjgy)
   use psb_base_mod, psb_protect_name => psb_dmlt_mvect_mm_ext
+  implicit none
   real(psb_dpk_), intent(in)                  :: alpha, beta
   class(psb_d_multivect_type), intent(inout)  :: x, y
   integer(psb_ipk_), intent(in)               :: idx_x, idx_y
@@ -1071,11 +1083,11 @@ subroutine psb_dmlt_mvect_mm_ext(alpha, x, idx_x, y, idx_y, beta, z, desc_a, inf
 
   ! locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy
+  integer(psb_ipk_)   :: np, me, err_act, iix, jjx, iiy, jjy, iiz, jjz, m_loc
   integer(psb_lpk_)   :: ix, iy, iz, m
   character(len=20)   :: name, ch_err
 
-  name = 'psb_dmlt_mvect_vm_ext'
+  name = 'psb_dmlt_mvect_mm_ext'
   if (psb_errstatus_fatal()) return
 
   info = psb_success_
@@ -1135,7 +1147,7 @@ subroutine psb_dmlt_mvect_mm_ext(alpha, x, idx_x, y, idx_y, beta, z, desc_a, inf
 
   m_loc = desc_a%get_local_rows()
   if(m_loc > 0) then
-    call y%mlt(m_loc, alpha, x, idx_z, idx_y, beta, z, info, conjgx, conjgy)
+    call y%mlt(m_loc, alpha, x, idx_x, idx_y, beta, z, info, conjgx, conjgy)
   end if
 
   call psb_erractionrestore(err_act)

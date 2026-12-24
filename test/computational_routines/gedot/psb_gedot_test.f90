@@ -159,7 +159,7 @@ module psb_gedot_test
 
 
         ! Populate x class using data from x_global vector
-        call psb_scatter(x_global,x,desc_a,info,root=psb_root_)
+        call psb_scatter(x_global,x,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,'(A)') "Error in psb_scatter to populate x data structure"
             goto 9999
@@ -173,7 +173,7 @@ module psb_gedot_test
         end if
 
         ! Populate y class using data from y_global vector
-        call psb_scatter(y_global,y,desc_a,info,root=psb_root_)
+        call psb_scatter(y_global,y,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,'(A)') "Error in psb_scatter to populate y data structure"
             goto 9999
@@ -320,7 +320,7 @@ module psb_gedot_test
 
 
         ! Populate x class using data from x_global vector
-        call psb_scatter(x_global,x,desc_a,info,root=psb_root_)
+        call psb_scatter(x_global,x,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,'(A)') "Error in psb_scatter to populate x data structure"
             goto 9999
@@ -334,7 +334,7 @@ module psb_gedot_test
         end if
 
         ! Populate y class using data from y_global vector
-        call psb_scatter(y_global,y,desc_a,info,root=psb_root_)
+        call psb_scatter(y_global,y,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,'(A)') "Error in psb_scatter to populate y data structure"
             goto 9999

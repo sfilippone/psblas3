@@ -1,0 +1,112 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
+  "http://www.w3.org/TR/html4/loose.dtd">  
+<html > 
+<head><title>Using the extensions</title> 
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
+<meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
+<!-- html,3 --> 
+<meta name="src" content="userhtml.tex"> 
+<link rel="stylesheet" type="text/css" href="userhtml.css"> 
+</head><body 
+>
+   <!--l. 19--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlli4.html" >next</a>] [<a 
+href="userhtmlse11.html#tailuserhtmlsu95.html">tail</a>] [<a 
+href="userhtmlse13.html#userhtmlli3.html" >up</a>] </p></div>
+   <h4 class="subsectionHead"><span class="titlemark">12.1    </span> <a 
+ id="x115-15000012.1"></a>Using the extensions</h4>
+<!--l. 21--><p class="noindent" >A sample application using the PSBLAS extensions will contain the following
+steps:
+     <ul class="itemize1">
+     <li class="itemize">
+     <!--l. 24--><p class="noindent" ><span class="obeylines-h"><code class="verb">USE</code></span> the appropriat modules (<span class="obeylines-h"><code class="verb">psb_ext_mod</code></span>, <span class="obeylines-h"><code class="verb">psb_cuda_mod</code></span>);
+                                                                  
+
+                                                                  
+     </li>
+     <li class="itemize">
+     <!--l. 26--><p class="noindent" >Declare      a      <span 
+class="pplri7t-">mold      </span>variable      of      the      necessary      type      (e.g.
+     <span class="obeylines-h"><code class="verb">psb_d_ell_sparse_mat</code></span>, <span class="obeylines-h"><code class="verb">psb_d_hlg_sparse_mat</code></span>, <span class="obeylines-h"><code class="verb">psb_d_vect_cuda</code></span>);
+     </li>
+     <li class="itemize">
+     <!--l. 29--><p class="noindent" >Pass  the  mold  variable  to  the  base  library  interface  where  needed  to
+     ensure the appropriate dynamic type.</li></ul>
+<!--l. 32--><p class="noindent" >Suppose you want to use the CUDA-enabled ELLPACK data structure; you would use a
+piece of code like this (and don&#8217;t forget, you need CUDA-side vectors along with the
+matrices):
+<div class="center" 
+>
+<!--l. 85--><p class="noindent" >
+                                                                  
+
+                                                                  
+<div class="minipage"><pre class="verbatim" id="verbatim-105">
+program&#x00A0;my_cuda_test
+&#x00A0;&#x00A0;use&#x00A0;psb_base_mod
+&#x00A0;&#x00A0;use&#x00A0;psb_util_mod
+&#x00A0;&#x00A0;use&#x00A0;psb_ext_mod
+&#x00A0;&#x00A0;use&#x00A0;psb_cuda_mod
+&#x00A0;&#x00A0;type(psb_dspmat_type)&#x00A0;::&#x00A0;a,&#x00A0;agpu
+&#x00A0;&#x00A0;type(psb_d_vect_type)&#x00A0;::&#x00A0;x,&#x00A0;xg,&#x00A0;bg
+
+&#x00A0;&#x00A0;real(psb_dpk_),&#x00A0;allocatable&#x00A0;::&#x00A0;xtmp(:)
+&#x00A0;&#x00A0;type(psb_d_vect_cuda)&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;::&#x00A0;vmold
+&#x00A0;&#x00A0;type(psb_d_elg_sparse_mat)&#x00A0;::&#x00A0;aelg
+&#x00A0;&#x00A0;type(psb_ctxt_type)&#x00A0;::&#x00A0;ctxt
+&#x00A0;&#x00A0;integer&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;::&#x00A0;iam,&#x00A0;np
+
+
+&#x00A0;&#x00A0;call&#x00A0;psb_init(ctxt)
+&#x00A0;&#x00A0;call&#x00A0;psb_info(ctxt,iam,np)
+&#x00A0;&#x00A0;call&#x00A0;psb_cuda_init(ctxt,&#x00A0;iam)
+
+
+&#x00A0;&#x00A0;!&#x00A0;My&#x00A0;own&#x00A0;home-grown&#x00A0;matrix&#x00A0;generator
+&#x00A0;&#x00A0;call&#x00A0;gen_matrix(ctxt,idim,desc_a,a,x,info)
+&#x00A0;&#x00A0;if&#x00A0;(info&#x00A0;/=&#x00A0;0)&#x00A0;goto&#x00A0;9999
+
+&#x00A0;&#x00A0;call&#x00A0;a%cscnv(agpu,info,mold=aelg)
+&#x00A0;&#x00A0;if&#x00A0;(info&#x00A0;/=&#x00A0;0)&#x00A0;goto&#x00A0;9999
+&#x00A0;&#x00A0;xtmp&#x00A0;=&#x00A0;x%get_vect()
+&#x00A0;&#x00A0;call&#x00A0;xg%bld(xtmp,mold=vmold)
+&#x00A0;&#x00A0;call&#x00A0;bg%bld(size(xtmp),mold=vmold)
+
+&#x00A0;&#x00A0;!&#x00A0;Do&#x00A0;sparse&#x00A0;MV
+&#x00A0;&#x00A0;call&#x00A0;psb_spmm(done,agpu,xg,dzero,bg,desc_a,info)
+
+
+9999&#x00A0;continue
+&#x00A0;&#x00A0;if&#x00A0;(info&#x00A0;==&#x00A0;0)&#x00A0;then
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;write(*,*)&#x00A0;&#8217;42&#8217;
+&#x00A0;&#x00A0;else
+&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;write(*,*)&#x00A0;&#8217;Something&#x00A0;went&#x00A0;wrong&#x00A0;&#8217;,info
+&#x00A0;&#x00A0;end&#x00A0;if
+
+
+&#x00A0;&#x00A0;call&#x00A0;psb_cuda_exit()
+&#x00A0;&#x00A0;call&#x00A0;psb_exit(ctxt)
+&#x00A0;&#x00A0;stop
+end&#x00A0;program&#x00A0;my_cuda_test
+</pre>
+<!--l. 134--><p class="nopar" >                                                           </div></div>
+                                                                  
+
+                                                                  
+<!--l. 139--><p class="indent" >   A full example of this strategy can be seen in the <span 
+class="cmtt-10">test/ext/kernel </span>and
+<span 
+class="cmtt-10">test/cuda/kernel </span>subdirectories, where we provide sample programs to test the
+speed of the sparse matrix-vector product with the various data structures included
+in the library.
+                                                                  
+
+                                                                  
+   <!--l. 146--><div class="crosslinks"><p class="noindent">[<a 
+href="userhtmlli4.html" >next</a>] [<a 
+href="userhtmlsu95.html" >front</a>] [<a 
+href="userhtmlse13.html#userhtmlli3.html" >up</a>] </p></div>
+<!--l. 146--><p class="indent" >   <a 
+ id="tailuserhtmlsu95.html"></a>  
+</body></html> 

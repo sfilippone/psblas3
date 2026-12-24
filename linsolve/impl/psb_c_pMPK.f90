@@ -63,7 +63,7 @@ subroutine psb_c_pMPK_packd(spmat, prec, vec_in, mvec_out, s, desc, info, &
   pZ => mvec_out
   pQ => mvec_out
 
-  call psb_c_pMPK_core(spmat, prec, vec_in, pZ, 0, pQ, s, s, save_r, desc, info, &
+  call psb_c_pMPK_core(spmat, prec, vec_in, pZ, izero, pQ, s, s, save_r, desc, info, &
                        & base_type = base_type, alpha = alpha, beta = beta, gamma = gamma, &
                        & mvec_temp = mvec_temp, farr_temp = farr_temp)
   if(info /= psb_success_) then
@@ -143,7 +143,7 @@ subroutine psb_c_pMPK_split(spmat, prec, vec_in, Z, Q, s, desc, info,  &
   pZ => Z
   pQ => Q
 
-  call psb_c_pMPK_core(spmat, prec, vec_in, pZ, 0, pQ, 0, s, save_r, desc, info, &
+  call psb_c_pMPK_core(spmat, prec, vec_in, pZ, izero, pQ, izero, s, save_r, desc, info, &
                        & base_type = base_type, alpha = alpha, beta = beta, gamma = gamma, &
                        & mvec_temp = mvec_temp, farr_temp = farr_temp)
   if(info /= psb_success_) then
@@ -293,7 +293,7 @@ contains
       ! TO DO: check dimensions
       mvec_tmp => mvec_temp
     else
-      call psb_geall(mvec_tmp, desc, info, n = 3)    ! I need only tre stored temp vectors
+      call psb_geall(mvec_tmp, desc, info, n = 3_psb_ipk_)    ! I need only tre stored temp vectors
       call psb_geasb(mvec_tmp, desc, info)
     endif
     

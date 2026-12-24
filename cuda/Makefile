@@ -46,7 +46,7 @@ FOBJS=cusparse_mod.o base_cusparse_mod.o \
 	dnsdev_mod.o
 
 COBJS= elldev.o hlldev.o diagdev.o hdiagdev.o vectordev.o  ivectordev.o dnsdev.o qrdev.o\
-	svectordev.o dvectordev.o cvectordev.o zvectordev.o cuda_util.o \
+	svectordev.o dvectordev.o cvectordev.o zvectordev.o cuda_util.o psb_cuda_mpi.o psb_cuda_halo_buffer.o \
 	fcusparse.o scusparse.o dcusparse.o ccusparse.o zcusparse.o 
 
 OBJS=$(COBJS) $(FOBJS)
@@ -56,8 +56,15 @@ lib: mods objs ilib cudalib spgpulib
 	/bin/cp -p $(LIBNAME) $(LIBDIR)
 
 
-mods: $(FOBJS) includes
+# The modules are installed only when an object is newer than MODSTAMP: a
+# second make of objs does not rewrite the .mod files while others read them
+MODSTAMP=$(MODDIR)/.psb_cuda_mods
+
+mods: $(MODSTAMP) includes
+
+$(MODSTAMP): $(FOBJS)
 	$(INSTALL) -p *$(.mod) $(MODDIR)
+	touch $@
 
 includes: spgpuinc
 	$(INSTALL) -p *.h $(INCDIR)
@@ -138,7 +145,7 @@ cudalib: objs ilib
 	$(MAKE) -C CUDA lib 
 
 clean: cclean iclean cudaclean spgpuclean
-	/bin/rm -f  $(FOBJS) *$(.mod) *.a
+	/bin/rm -f  $(FOBJS) *$(.mod) *.a $(MODSTAMP)
 
 cclean: 
 	/bin/rm -f  $(COBJS) 

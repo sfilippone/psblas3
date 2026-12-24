@@ -482,7 +482,7 @@ if test "X$FCOPT" == "X" ; then
   # NOTE : PG & Sun use -fast instead -O3
  elif test "X$psblas_cv_fc" == X"nvidia" ; then
    # other compilers ..
-     FCOPT="-O3"
+     FCOPT="-O3 -fPIC"
  else 
      FCOPT="-g -O2 $FCOPT"
  fi
@@ -497,8 +497,10 @@ if test "X$psblas_cv_fc" == "Xgcc" ; then
 dnl   PAC_HAVE_GFORTRAN_10(
 dnl	[FCOPT="-fallow-argument-mismatch $FCOPT"],
 dnl        [])  
-fi   
-
+fi
+if test "X$psblas_cv_fc" == X"nvidia" ; then
+     EXTRA_NVCC="$EXTRA_NVCC -Xcompiler=-fPIC"
+fi
 
 # COPT,FCOPT are aliases for CFLAGS,FCFLAGS .
 ##############################################################################
@@ -878,6 +880,7 @@ fi
 
 
 PAC_ARG_CUDA()
+PAC_ARG_CUDA_AWARE_MPI()
 if test "x$pac_cv_cuda" == "xyes"; then
 if test "x$pac_cv_ipk_size" != "x4"; then
   AC_MSG_NOTICE([For CUDA I need psb_ipk_ to be 4 bytes but it is $pac_cv_ipk_size,  disabling CUDA/SPGPU])
@@ -924,6 +927,11 @@ else
          CHAVECUDA="#define PSB_HAVE_CUDA"
          CSHORTVCUDA="#define PSB_CUDA_SHORT_VERSION ${PSB_CUDA_SHORT_VERSION}"
          CVERSIONCUDA="#define PSB_CUDA_VERSION ${PSB_CUDA_VERSION}"
+         if test "x$pac_cv_cuda_aware_mpi" == "xforce"; then
+            CCUDAAWAREMPI="#define PSB_CUDA_AWARE_MPI_FORCE"
+         elif test "x$pac_cv_cuda_aware_mpi" == "xno"; then
+            CCUDAAWAREMPI="#define PSB_CUDA_AWARE_MPI_NO"
+         fi
 	 dnl    SPGPU_LIBS="-lspgpu";	
          CUDAD=cudad;
          CUDAMODS=cudamods;
@@ -989,7 +997,9 @@ dnl   AC_MSG_NOTICE([OpenACC 3 flags CC $CCOPENACC CXX $CXXOPENACC FC $FCOPENACC
    OACCD=oaccd;
    OACCMODS=oaccmods;
    OACCLD=oaccld;
-
+   LPSB_OACC="-lpsb_openacc -lpsb_ext";	
+   FOACCDEFINES=" -DPSB_HAVE_OPENACC"
+   
    #FCOPT="$FCOPT    $FCOPENACC";
    #CCOPT="$CCOPT    $CCOPENACC"	
    #CXXOPT="$CXXOPT  $CXXOPENACC"		
@@ -1144,6 +1154,7 @@ AC_SUBST(CHAVEAMD)
 AC_SUBST(CHAVECUDA)
 AC_SUBST(CSHORTVCUDA)
 AC_SUBST(CVERSIONCUDA)
+AC_SUBST(CCUDAAWAREMPI)
 AC_SUBST(PSBLASRULES)
 AC_SUBST(LIBDIR)
 AC_SUBST(RSB_LIBS)
@@ -1159,6 +1170,8 @@ AC_SUBST(OACCLD)
 AC_SUBST(FCOPENACC)
 AC_SUBST(CCOPENACC)
 AC_SUBST(CXXOPENACC)
+AC_SUBST(LPSB_OACC)
+AC_SUBST(FOACCDEFINES)
 
 AC_SUBST(SPGPU_FLAGS)
 dnl AC_SUBST(SPGPU_DIR)
@@ -1217,6 +1230,7 @@ AC_MSG_NOTICE([
 
 	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
+	CUDA_AWARE_MPI        : ${pac_cv_cuda_aware_mpi}
 
 	OPENACC		      : ${pac_cv_openacc}
         FCOPENACC             : ${FCOPENACC}

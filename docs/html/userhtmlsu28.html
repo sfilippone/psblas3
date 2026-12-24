@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_gather &#8212; Gather Global Dense Matrix</title> 
+<head><title>psb_ather &#8212; Gather Global Dense Matrix</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -10,161 +10,137 @@
 <link rel="stylesheet" type="text/css" href="userhtml.css"> 
 </head><body 
 >
-   <!--l. 351--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 387--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu31.html" >next</a>] [<a 
 href="userhtmlsu27.html" >prev</a>] [<a 
 href="userhtmlsu27.html#tailuserhtmlsu27.html" >prev-tail</a>] [<a 
 href="userhtmlse5.html#tailuserhtmlsu28.html">tail</a>] [<a 
 href="userhtmlsu28.html#userhtmlsu30.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">5.3   </span> <a 
- id="x38-750005.3"></a>psb_gather &#8212; Gather Global Dense Matrix</h4>
-<!--l. 353--><p class="noindent" >These subroutines collect the portions of global dense matrix distributed over all
+   <h4 class="subsectionHead"><span class="titlemark">5.3    </span> <a 
+ id="x39-760005.3"></a>psb_gather &#8212; Gather Global Dense Matrix</h4>
+<!--l. 389--><p class="noindent" >These subroutines collect the portions of global dense matrix distributed over all
 process into one single array stored on one process.
-   <center class="par-math-display" >
+   <div class="par-math-display" >
 <img 
-src="userhtml27x.png" alt="glob-x &#x2190; collect(loc-xi)
-" class="par-math-display" ></center>
-<!--l. 357--><p class="nopar" > where:
-     <dl class="description"><dt class="description">
+src="userhtml27x.png" alt="glob-x &#x2190; collect(loc xi)" class="par-math-display" ></div>
+<!--l. 393--><p class="nopar" > where:
+     <dl class="description"><dt class="description"><a 
+ id="x39-76001x5.3"></a>
 <span 
-class="cmmi-10">glob</span>_<span 
-class="cmmi-10">x</span> </dt><dd 
-class="description">is the global submatrix <span 
-class="cmmi-10">glob</span>_<span 
-class="cmmi-10">x</span><sub><span 
-class="cmr-7">1:</span><span 
-class="cmmi-7">m,</span><span 
-class="cmr-7">1:</span><span 
-class="cmmi-7">n</span></sub>
-     </dd><dt class="description">
+class="zplmr7m-">glob</span>_<span 
+class="zplmr7m-">x</span> </dt><dd 
+class="description">
+     <!--l. 396--><p class="noindent" >is the global submatrix <span 
+class="zplmr7m-">glob</span>_<span 
+class="zplmr7m-">x</span><sub><span 
+class="pplr7t-x-x-76">1</span><span 
+class="zplmr7t-x-x-76">:</span><span 
+class="zplmr7m-x-x-76">m</span><span 
+class="pplr7t-x-x-76">,1</span><span 
+class="zplmr7t-x-x-76">:</span><span 
+class="zplmr7m-x-x-76">n</span></sub>
+     </dd><dt class="description"><a 
+ id="x39-76002x5.3"></a>
 <span 
-class="cmmi-10">loc</span>_<span 
-class="cmmi-10">x</span><sub><span 
-class="cmmi-7">i</span></sub> </dt><dd 
-class="description">is the local portion of global dense matrix on process <span 
-class="cmmi-10">i</span>.
-     </dd><dt class="description">
+class="zplmr7m-">loc</span>_<span 
+class="zplmr7m-">x</span><sub><span 
+class="zplmr7m-x-x-76">i</span></sub> </dt><dd 
+class="description">
+     <!--l. 397--><p class="noindent" >is the local portion of global dense matrix on process <span 
+class="zplmr7m-">i</span>.
+     </dd><dt class="description"><a 
+ id="x39-76003x5.3"></a>
 <span 
-class="cmmi-10">collect</span> </dt><dd 
-class="description">is the collect function.</dd></dl>
+class="zplmr7m-">collect</span> </dt><dd 
+class="description">
+     <!--l. 399--><p class="noindent" >is the collect function.</dd></dl>
    <div class="table">
                                                                   
 
                                                                   
-<!--l. 366--><p class="indent" >   <a 
- id="x38-75001r19"></a><hr class="float"><div class="float" 
+<!--l. 402--><p class="indent" >   <a 
+ id="x39-76004r19"></a><hr class="float"><div class="float" 
 >
                                                                   
 
                                                                   
 <div class="center" 
 >
-<!--l. 367--><p class="noindent" >
+<!--l. 403--><p class="noindent" >
 <div class="tabular"> <table id="TBL-21" class="tabular" 
-cellspacing="0" cellpadding="0"  
+ 
 ><colgroup id="TBL-21-1g"><col 
 id="TBL-21-1"><col 
 id="TBL-21-2"></colgroup><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-21-1-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-1-1"  
-class="td11"><span 
-class="cmmi-10">x</span><sub><span 
-class="cmmi-7">i</span></sub><span 
-class="cmmi-10">,y                      </span></td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-1-2"  
-class="td11"><span 
-class="cmbx-10">Subroutine</span></td>
+ style="vertical-align:baseline;" id="TBL-21-1-"><td  style="white-space:normal; text-align:left;" id="TBL-21-1-1"  
+class="td11"> <span 
+class="zplmr7m-">x</span><sub><span 
+class="zplmr7m-x-x-76">i</span></sub>, <span 
+class="zplmr7m-">y                   </span></td><td  style="white-space:normal; text-align:left;" id="TBL-21-1-2"  
+class="td11"> <span 
+class="pplb7t-">Subroutine  </span></td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-21-2-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-2-1"  
-class="td11">Integer                       </td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-2-2"  
-class="td11">psb_gather  </td>
+ style="vertical-align:baseline;" id="TBL-21-2-"><td  style="white-space:normal; text-align:left;" id="TBL-21-2-1"  
+class="td11"> Integer                                  </td><td  style="white-space:normal; text-align:left;" id="TBL-21-2-2"  
+class="td11"> psb_gather   </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-21-3-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-3-1"  
-class="td11">Short Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-3-2"  
-class="td11">psb_gather  </td>
+ style="vertical-align:baseline;" id="TBL-21-3-"><td  style="white-space:normal; text-align:left;" id="TBL-21-3-1"  
+class="td11"> Short Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-21-3-2"  
+class="td11"> psb_gather   </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-21-4-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-4-1"  
-class="td11">Long Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-4-2"  
-class="td11">psb_gather  </td>
+ style="vertical-align:baseline;" id="TBL-21-4-"><td  style="white-space:normal; text-align:left;" id="TBL-21-4-1"  
+class="td11"> Long Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-21-4-2"  
+class="td11"> psb_gather   </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-21-5-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-5-1"  
-class="td11">Short Precision Complex</td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-5-2"  
-class="td11">psb_gather  </td>
+ style="vertical-align:baseline;" id="TBL-21-5-"><td  style="white-space:normal; text-align:left;" id="TBL-21-5-1"  
+class="td11"> Short Precision Complex  </td><td  style="white-space:normal; text-align:left;" id="TBL-21-5-2"  
+class="td11"> psb_gather   </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-21-6-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-6-1"  
-class="td11">Long Precision Complex </td><td  style="white-space:nowrap; text-align:left;" id="TBL-21-6-2"  
-class="td11">psb_gather  </td>
+ style="vertical-align:baseline;" id="TBL-21-6-"><td  style="white-space:normal; text-align:left;" id="TBL-21-6-1"  
+class="td11"> Long Precision Complex   </td><td  style="white-space:normal; text-align:left;" id="TBL-21-6-2"  
+class="td11"> psb_gather   </td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-21-7-"><td  style="white-space:nowrap; text-align:left;" id="TBL-21-7-1"  
-class="td11">                     </td></tr></table></div></div>
-<br /> <div class="caption" 
+ style="vertical-align:baseline;" id="TBL-21-7-"><td  style="white-space:normal; text-align:left;" id="TBL-21-7-1"  
+class="td11">                       </td></tr></table>                                         </div></div>
+<br /><div class="caption" 
 ><span class="id">Table&#x00A0;19: </span><span  
-class="content">Data types</span></div><!--tex4ht:label?: x38-75001r19 -->
+class="content">Data types</span></div><!--tex4ht:label?: x39-76004r19 -->
                                                                   
 
                                                                   
    </div><hr class="endfloat" />
    </div>
-<!--l. 383--><p class="noindent" ><span class="lstinline"></span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_gather</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">glob_x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">loc_x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">root</span><span 
-class="cmtt-10">)</span>
-<span class="lstinline"></span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_gather</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">glob_x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">loc_x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">root</span><span 
-class="cmtt-10">)</span>
-     <dl class="description"><dt class="description">
+<!--l. 419--><p class="noindent" ><code class="lstinline"><span style="color:#000000">call</span><span style="color:#000000"> </span><span style="color:#000000">psb_gather</span><span style="color:#000000">(</span><span style="color:#000000">glob_x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">loc_x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">root</span><span style="color:#000000">)</span></code>
+     <dl class="description"><dt class="description"><a 
+ id="x39-76005x5.3"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 423--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x39-76006x5.3"></a>
 <span 
-class="cmbx-10">loc</span><span 
-class="cmbx-10">_x</span> </dt><dd 
-class="description">the local portion of global dense matrix <span 
-class="cmmi-10">glob</span>_<span 
-class="cmmi-10">x</span>. <br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 424--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x39-76007x5.3"></a>
+<span 
+class="pplb7t-">loc</span><span 
+class="pplb7t-">_x</span> </dt><dd 
+class="description">
+     <!--l. 425--><p class="noindent" >the local portion of global dense matrix <span 
+class="zplmr7m-">glob</span>_<span 
+class="zplmr7m-">x</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified   as:   a   rank   one   or   two   array   or   an   object   of   type
      <a 
 href="userhtmlsu7.html#vdata"><span 
@@ -172,71 +148,84 @@ class="cmtt-10">psb</span><span
 class="cmtt-10">_T</span><span 
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;indicated in Table&#x00A0;<a 
-href="#x38-75001r19">19<!--tex4ht:ref: tab:gather --></a>.
-     </dd><dt class="description">
+href="#x39-76004r19">19<!--tex4ht:ref: tab:gather --></a>.
+     </dd><dt class="description"><a 
+ id="x39-76008x5.3"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">contains data structures for communications.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 432--><p class="noindent" >contains data structures for communications.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x39-76009x5.3"></a>
 <span 
-class="cmbx-10">root</span> </dt><dd 
-class="description">The process that holds the global copy. If <span 
-class="cmmi-10">root </span>= <span 
-class="cmsy-10">-</span>1 all the processes will
+class="pplb7t-">root</span> </dt><dd 
+class="description">
+     <!--l. 437--><p class="noindent" >The process that holds the global copy. If <span 
+class="zplmr7m-">root </span><span 
+class="zplmr7t-">= </span><span 
+class="zplmr7y-">-</span>1 all the processes will
      have a copy of the global vector.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global </span><br 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer variable <span 
-class="cmsy-10">-</span>1 <span 
-class="cmsy-10">&#x2264; </span><span 
-class="cmmi-10">root </span><span 
-class="cmsy-10">&#x2264; </span><span 
-class="cmmi-10">np </span><span 
-class="cmsy-10">- </span>1, default <span 
-class="cmsy-10">-</span>1.
-     </dd><dt class="description">
+class="zplmr7y-">-</span>1 <span 
+class="zplmr7y-">&#x2264; </span><span 
+class="zplmr7m-">root </span><span 
+class="zplmr7y-">&#x2264; </span><span 
+class="zplmr7m-">np</span><span 
+class="zplmr7y-">- </span>1, default <span 
+class="zplmr7y-">-</span>1.
+     </dd><dt class="description"><a 
+ id="x39-76010x5.3"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 467--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x39-76011x5.3"></a>
 <span 
-class="cmbx-10">glob</span><span 
-class="cmbx-10">_x</span> </dt><dd 
-class="description">The array where the local parts must be gathered.<br 
+class="pplb7t-">glob</span><span 
+class="pplb7t-">_x</span> </dt><dd 
+class="description">
+     <!--l. 468--><p class="noindent" >The array where the local parts must be gathered.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">global </span><br 
+class="pplb7t-">global </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
-class="newline" />Specified as: a rank one or two array with the <span class="lstinline"></span><span 
-class="cmtt-10">ALLOCATABLE</span> attribute.
-     </dd><dt class="description">
+class="pplb7t-">out</span>.<br 
+class="newline" />Specified as: a rank one or two array with the <code class="lstinline"><span style="color:#000000">ALLOCATABLE</span></code> attribute.
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x39-76012x5.3"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 473--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 
@@ -244,12 +233,12 @@ class="newline" />An integer value; 0 means no error has been detected.</dd></dl
                                                                   
 
                                                                   
-   <!--l. 451--><div class="crosslinks"><p class="noindent">[<a 
+   <!--l. 486--><div class="crosslinks"><p class="noindent">[<a 
 href="userhtmlsu31.html" >next</a>] [<a 
 href="userhtmlsu27.html" >prev</a>] [<a 
 href="userhtmlsu27.html#tailuserhtmlsu27.html" >prev-tail</a>] [<a 
 href="userhtmlsu28.html" >front</a>] [<a 
 href="userhtmlsu28.html#userhtmlsu30.html" >up</a>] </p></div>
-<!--l. 451--><p class="indent" >   <a 
+<!--l. 486--><p class="indent" >   <a 
  id="tailuserhtmlsu28.html"></a>  
 </body></html> 

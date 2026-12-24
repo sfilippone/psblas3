@@ -186,7 +186,7 @@ contains
     call psb_realloc(n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine z_base_all
 
@@ -2153,40 +2153,21 @@ contains
   end subroutine z_base_comm_buf_copy
 
   !
-  !> subroutine  base_dev_comm_begin / base_dev_comm_end
+  !> subroutine  base_dev_comm_reserve
   !! \memberof  psb_z_base_vect_type
-  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
-  !!         after new_buffer and after the final scatter). A device class
-  !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
+  !! \brief  Called at vector assembly: a device class allocates here its
+  !!         communication buffer for a halo exchange of N entries.
+  !!         BUFFER_IS_NEW: -1 no device buffer in use (same answer on all
+  !!         the processes), 0 same buffer as before, 1 new buffer.
+  !!         Base version: host buffers, -1.
   !!
-  module subroutine z_base_dev_comm_begin(x, n)
+  module subroutine z_base_dev_comm_reserve(x, n, buffer_is_new)
     implicit none
     class(psb_z_base_vect_type), intent(inout)  :: x
     integer(psb_ipk_), intent(in)               :: n
-  end subroutine z_base_dev_comm_begin
+    integer(psb_ipk_), intent(out)              :: buffer_is_new
 
-  module subroutine z_base_dev_comm_end(x)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-  end subroutine z_base_dev_comm_end
-
-  !
-  !> subroutine  base_dev_comm_reserve
-  !! \memberof  psb_z_base_vect_type
-  !! \brief  Called at vector assembly with the halo exchange list HIDX of
-  !!         the descriptor: a device class can size its communication
-  !!         buffer here. WMODE/WARM drive the halo warm-up,
-  !!         see psb_geasb. Base version: nothing.
-  !!
-  module subroutine z_base_dev_comm_reserve(x, hidx, wmode, warm)
-    implicit none
-    class(psb_z_base_vect_type), intent(inout)  :: x
-    integer(psb_ipk_), intent(in)               :: hidx(:)
-    logical, intent(out)                        :: wmode, warm
-
-    wmode = .false.
-    warm  = .false.
+    buffer_is_new = -1
   end subroutine z_base_dev_comm_reserve
 
 
@@ -2338,7 +2319,7 @@ contains
     call psb_realloc(m, n, x%v, info)
     if(psb_get_vasb_newins()) then
       call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(0)
+      call x%set_ncfs(izero)
     end if
   end subroutine z_base_mlv_all
 
@@ -3183,7 +3164,7 @@ contains
     end if
 
     if(upd_flag .and. y%is_dev()) call y%sync()
-    call zgemv('N', m, nc, zone, x%v, size(x%v, 1), coeff, 1, beta, y%v, 1)
+    call zgemv('N', m, nc, zone, x%v, size(x%v, 1, kind=psb_ipk_), coeff, ione, beta, y%v, ione)
     call y%set_host()
     info = psb_success_
   end subroutine z_base_mvect_colspan1D
@@ -3212,7 +3193,8 @@ contains
     end if
 
     if(upd_flag .and. y%is_dev()) call y%sync()
-    call zgemm('N', 'N', m, nco, nci, zone, x%v, size(x%v, 1), coeff, nci, beta, y%v, size(y%v, 1))
+    call zgemm('N', 'N', m, nco, nci, zone, x%v, size(x%v, 1, kind=psb_ipk_), &
+         & coeff, nci, beta, y%v, size(y%v, 1, kind=psb_ipk_))
     call y%set_host()
     info = psb_success_
   end subroutine z_base_mvect_colspan2D
@@ -3243,7 +3225,8 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call zgemm('C', 'N', ncx, ncy, m, zone, x%v, size(x%v, 1), y%v, size(y%v, 1), zzero, res, ncx)
+    call zgemm('C', 'N', ncx, ncy, m, zone, x%v, size(x%v, 1, kind=psb_ipk_), &
+         & y%v, size(y%v, 1, kind=psb_ipk_), zzero, res, ncx)
     info = psb_success_
   end subroutine z_base_mvect_dot_mm
 
@@ -3278,7 +3261,7 @@ contains
 
     if(x%is_dev()) call x%sync()
     if(y%is_dev()) call y%sync()
-    call zgemv('C', m, ncx, zone, x%v, size(x%v, 1), y%v, 1, zzero, res, 1)
+    call zgemv('C', m, ncx, zone, x%v, size(x%v, 1, kind=psb_ipk_), y%v, ione, zzero, res, ione)
     info = psb_success_
   end subroutine z_base_mvect_dot_mv
 
@@ -4083,24 +4066,6 @@ contains
     if(n > 0) x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
   end subroutine z_base_mlv_comm_buf_copy
 
-  !
-  !> subroutine  base_mlv_dev_comm_begin / base_mlv_dev_comm_end
-  !! \memberof  psb_z_base_multivect_type
-  !! \brief  Bracket a halo exchange of N entries (called by psi_swapdata
-  !!         after new_buffer and after the final scatter). A device class
-  !!         may take a device communication buffer here, after which
-  !!         dev_comm() is true. Base version: nothing, host buffers.
-  !!
-  module subroutine z_base_mlv_dev_comm_begin(x, n)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-    integer(psb_ipk_), intent(in)                    :: n
-  end subroutine z_base_mlv_dev_comm_begin
-
-  module subroutine z_base_mlv_dev_comm_end(x)
-    implicit none
-    class(psb_z_base_multivect_type), intent(inout) :: x
-  end subroutine z_base_mlv_dev_comm_end
   module procedure z_base_mlv_qr_factor_local
     ! Pad a short or empty local block with zero rows to give each rank a square R.
     factor = zzero

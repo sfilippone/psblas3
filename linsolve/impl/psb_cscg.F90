@@ -180,7 +180,7 @@ subroutine psb_cscg_vect(a, prec, b, x, s, eps, desc_a, info, &
   if(info == psb_success_) call psb_geasb(Q, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
   if(info == psb_success_) call psb_geasb(P, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
   if(info == psb_success_) call psb_geasb(V, desc_a, info, mold = mvect_mold, scratch = .true., n = s)
-  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold, scratch = .true., n = 3)
+  if(info == psb_success_) call psb_geasb(aux_mv, desc_a, info, mold = mvect_mold, scratch = .true., n = 3_psb_ipk_)
   if(info == psb_success_) then
     call r%zero()
     call Z%zero()
@@ -315,8 +315,8 @@ contains
       if(doTiming) call psb_tic(timer_idx_gramsolve)
       select case(Gram_solver_)
         case(forwardGS);  call inner_solver_fgs_1D(W, alpha, FGS_sweeps_)
-        case(lapackLU);   call cgetrs('N', s, 1, W, s, pW, alpha, s, info)
-        case(lapackCC);   call cpotrs('L', s, 1, W, s, alpha, s, info)
+        case(lapackLU);   call cgetrs('N', s, ione, W, s, pW, alpha, s, info)
+        case(lapackCC);   call cpotrs('L', s, ione, W, s, alpha, s, info)
         case default
           info = psb_err_invalid_input_ 
           return
@@ -409,8 +409,8 @@ contains
       if(doTiming) call psb_tic(timer_idx_gramsolve)
       select case(Gram_solver_)
         case(forwardGS);  call inner_solver_fgs_1D(W, alpha, FGS_sweeps_)
-        case(lapackLU);   call cgetrs('N', s, 1, W, s, pW, alpha, s, info)
-        case(lapackCC);   call cpotrs('L', s, 1, W, s, alpha, s, info)
+        case(lapackLU);   call cgetrs('N', s, ione, W, s, pW, alpha, s, info)
+        case(lapackCC);   call cpotrs('L', s, ione, W, s, alpha, s, info)
         case default
           info = psb_err_invalid_input_ 
           return

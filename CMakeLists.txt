@@ -756,6 +756,15 @@ endif()
 
 # Optionally check for CUDA requirement
 option(PSB_BUILD_CUDA "Build CUDA code" OFF)
+# With CUDA, default use of device buffers in the halo exchange. AUTO if MPI
+# declares CUDA support at run time, FORCE even if MPI does not confirm, NO
+# never. The environment variable PSB_CUDA_AWARE (0, 1, auto) overrides it
+set(PSB_CUDA_AWARE_MPI "AUTO" CACHE STRING "Default use of CUDA-aware MPI in the halo exchange (AUTO, FORCE, NO)")
+set_property(CACHE PSB_CUDA_AWARE_MPI PROPERTY STRINGS AUTO FORCE NO)
+string(TOUPPER "${PSB_CUDA_AWARE_MPI}" PSB_CUDA_AWARE_MPI)
+if(NOT PSB_CUDA_AWARE_MPI MATCHES "^(AUTO|FORCE|NO)$")
+    message(FATAL_ERROR "PSB_CUDA_AWARE_MPI must be AUTO, FORCE or NO, not ${PSB_CUDA_AWARE_MPI}")
+endif()
 
 
 if(IPK_SIZE EQUAL 8)
@@ -813,6 +822,12 @@ if(PSB_BUILD_CUDA)
         set(CHAVECUDA "#define PSB_HAVE_CUDA")
         set(CSHORTVCUDA "#define PSB_CUDA_SHORT_VERSION ${PSB_CUDA_SHORT_VERSION}")
         set(CVERSIONCUDA "#define PSB_CUDA_VERSION ${PSB_CUDA_VERSION}")
+        if(PSB_CUDA_AWARE_MPI STREQUAL "FORCE")
+            set(CCUDAAWAREMPI "#define PSB_CUDA_AWARE_MPI_FORCE")
+        elseif(PSB_CUDA_AWARE_MPI STREQUAL "NO")
+            set(CCUDAAWAREMPI "#define PSB_CUDA_AWARE_MPI_NO")
+        endif()
+        message(STATUS "CUDA-aware MPI in the halo exchange ${PSB_CUDA_AWARE_MPI}")
 
     else()
         message(FATAL_ERROR "CUDA version not found!")

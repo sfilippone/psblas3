@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_cdcpy &#8212; Copies a communication descriptor</title> 
+<head><title>psb_dcpy &#8212; Copies a communication descriptor</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu32.html" >prev</a>] [<a
 href="userhtmlsu32.html#tailuserhtmlsu32.html" >prev-tail</a>] [<a 
 href="userhtmlsu30.html#tailuserhtmlsu33.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu36.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.4   </span> <a 
- id="x44-810006.4"></a>psb_cdcpy &#8212; Copies a communication descriptor</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.4    </span> <a 
+ id="x45-820006.4"></a>psb_cdcpy &#8212; Copies a communication descriptor</h4>
                                                                   
 
                                                                   
@@ -26,25 +26,31 @@ call&#x00A0;psb_cdcpy(desc_in,&#x00A0;desc_out,&#x00A0;info)
 </pre>
 <!--l. 351--><p class="nopar" >
 <!--l. 353--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x45-82001x6.4"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 354--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x45-82002x6.4"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_in</span> </dt><dd 
-class="description">the communication descriptor.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 355--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x45-82003x6.4"></a>
+<span 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_in</span> </dt><dd 
+class="description">
+     <!--l. 356--><p class="noindent" >the communication descriptor.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
@@ -52,36 +58,42 @@ class="cmtt-10">_desc</span><span
 class="cmtt-10">_type</span></a>.
      </dd></dl>
 <!--l. 364--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x45-82004x6.4"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 365--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x45-82005x6.4"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_out</span> </dt><dd 
-class="description">the communication descriptor copy.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_out</span> </dt><dd 
+class="description">
+     <!--l. 366--><p class="noindent" >the communication descriptor copy.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x45-82006x6.4"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 371--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 

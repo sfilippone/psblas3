@@ -56,7 +56,7 @@ module psb_spmm_test
         end if
 
         ! Populate x class using data from x_global vector
-        call psb_scatter(x_global,x,desc_a,info,root=psb_root_)
+        call psb_scatter(x_global,x,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,*) "Error in psb_scatter to populate x data structure"
             goto 9999
@@ -70,7 +70,7 @@ module psb_spmm_test
         end if
 
         ! Populate y class using data from y_global vector
-        call psb_scatter(y_global,y,desc_a,info,root=psb_root_)
+        call psb_scatter(y_global,y,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,*) "Error in psb_scatter to populate y data structure"
             goto 9999
@@ -120,7 +120,7 @@ module psb_spmm_test
         end if
 
         ! Gather result on root and save to output file
-        call psb_gather(y_global,y,desc_a,info,root=psb_root_)
+        call psb_gather(y_global,y,desc_a,info,root=int(psb_root_,psb_ipk_))
         if(info /= psb_success_) then
             write(psb_out_unit,*) "Error in psb_gather to collect y result"
             goto 9999
@@ -171,7 +171,8 @@ module psb_spmm_test
 
         integer(psb_ipk_), intent(in)               :: rows, cols
         real(psb_spk_), allocatable                 :: x(:), y(:)
-        integer(psb_ipk_)                           :: i, info, nseed
+        integer(psb_ipk_)                           :: i, info
+        integer                                     :: nseed
         integer, allocatable                        :: seed(:)
         logical                                     :: exists
 
@@ -242,9 +243,10 @@ module psb_spmm_test
 
 
     subroutine read_matrix_market_size(filename, rows, cols)
+        use psb_base_mod
         implicit none
         character(len=*), intent(in)    :: filename
-        integer, intent(out)            :: rows, cols
+        integer(psb_ipk_), intent(out)  :: rows, cols
         integer                         :: ret, nnz
         character(len=256)              :: line
         logical                         :: found

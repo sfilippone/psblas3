@@ -2,7 +2,8 @@ program pingpong
   use psb_base_mod
   implicit none
   type(psb_ctxt_type) :: icontxt
-  integer(psb_ipk_) :: iam, np, ip, jp, idummy
+  integer(psb_ipk_) :: iam, np, jp, idummy
+  integer(psb_mpk_) :: ip
   integer(psb_ipk_), parameter  :: nmax=2**16
   integer(psb_ipk_) :: i,j,k,n
   real(psb_dpk_) :: v(nmax)

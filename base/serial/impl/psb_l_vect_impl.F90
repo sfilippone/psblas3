@@ -88,7 +88,7 @@ contains
       if(present(val)) then
         call x%v%set_ncfs(val)
       else
-        call x%v%set_ncfs(0)
+        call x%v%set_ncfs(izero)
       end if
     end if
   end subroutine l_vect_set_ncfs
@@ -1018,7 +1018,7 @@ contains
     if(allocated(x%v)) call x%v%set_upd()
   end subroutine l_mvect_set_upd
 
-  function l_mvect_is_upd(x) result(res)
+  module function l_mvect_is_upd(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     logical :: res
 
@@ -1032,7 +1032,7 @@ contains
     if(allocated(x%v)) call x%v%set_asb()
   end subroutine l_mvect_set_asb
 
-  function l_mvect_is_asb(x) result(res)
+  module function l_mvect_is_asb(x) result(res)
     class(psb_l_multivect_type), intent(inout)  :: x
     logical :: res
 

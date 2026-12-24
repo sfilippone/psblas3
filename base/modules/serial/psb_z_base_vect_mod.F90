@@ -183,8 +183,6 @@ module psb_z_base_vect_mod
     procedure, pass(x) :: dev_comm         => z_base_dev_comm
     procedure, pass(x) :: comm_buf_ptr     => z_base_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy    => z_base_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin   => z_base_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end     => z_base_dev_comm_end
     procedure, pass(x) :: dev_comm_reserve => z_base_dev_comm_reserve
 
     procedure, pass(x) :: check_addr  => z_base_check_addr
@@ -1574,24 +1572,13 @@ module psb_z_base_vect_mod
     end subroutine z_base_comm_buf_copy
   end interface
 
+
+
   interface
-    module subroutine z_base_dev_comm_begin(x, n)
+    module subroutine z_base_dev_comm_reserve(x, n, buffer_is_new)
       class(psb_z_base_vect_type), intent(inout)  :: x
       integer(psb_ipk_), intent(in)               :: n
-    end subroutine z_base_dev_comm_begin
-  end interface
-
-  interface
-    module subroutine z_base_dev_comm_end(x)
-      class(psb_z_base_vect_type), intent(inout)  :: x
-    end subroutine z_base_dev_comm_end
-  end interface
-
-  interface
-    module subroutine z_base_dev_comm_reserve(x, hidx, wmode, warm)
-      class(psb_z_base_vect_type), intent(inout)  :: x
-      integer(psb_ipk_), intent(in)               :: hidx(:)
-      logical, intent(out)                        :: wmode, warm
+      integer(psb_ipk_), intent(out)              :: buffer_is_new
     end subroutine z_base_dev_comm_reserve
   end interface
 
@@ -1837,8 +1824,6 @@ module psb_z_base_multivect_mod
     procedure, pass(x) :: dev_comm       => z_base_mlv_dev_comm
     procedure, pass(x) :: comm_buf_ptr   => z_base_mlv_comm_buf_ptr
     procedure, pass(x) :: comm_buf_copy  => z_base_mlv_comm_buf_copy
-    procedure, pass(x) :: dev_comm_begin => z_base_mlv_dev_comm_begin
-    procedure, pass(x) :: dev_comm_end   => z_base_mlv_dev_comm_end
 
     !
     ! Gather/scatter. These are needed for MPI interfacing.
@@ -3077,18 +3062,5 @@ module psb_z_base_multivect_mod
       class(psb_z_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in)                    :: dst, src, n
     end subroutine z_base_mlv_comm_buf_copy
-  end interface
-
-  interface
-    module subroutine z_base_mlv_dev_comm_begin(x, n)
-      class(psb_z_base_multivect_type), intent(inout) :: x
-      integer(psb_ipk_), intent(in)                    :: n
-    end subroutine z_base_mlv_dev_comm_begin
-  end interface
-
-  interface
-    module subroutine z_base_mlv_dev_comm_end(x)
-      class(psb_z_base_multivect_type), intent(inout) :: x
-    end subroutine z_base_mlv_dev_comm_end
   end interface
 end module psb_z_base_multivect_mod

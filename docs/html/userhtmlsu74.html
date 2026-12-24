@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_errpush &#8212; Pushes an error code onto the error stack</title> 
+<head><title>psb_rrpush &#8212; Pushes an error code onto the error stack</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -14,82 +14,92 @@
 href="userhtmlse9.html" >next</a>] [<a 
 href="userhtmlsu72.html#tailuserhtmlsu74.html">tail</a>] [<a 
 href="userhtmlsu76.html#userhtmlsu77.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">8.1   </span> <a 
- id="x87-1240008.1"></a>psb_errpush &#8212; Pushes an error code onto the error stack</h4>
+   <h4 class="subsectionHead"><span class="titlemark">8.1    </span> <a 
+ id="x88-1250008.1"></a>psb_errpush &#8212; Pushes an error code onto the error stack</h4>
    <!--l. 174-->
-   <div class="lstlisting" id="listing-6"><span class="label"><a 
- id="x87-124001r1"></a></span><span 
-class="cmtt-10">call</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">psb_errpush</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">err_c</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">r_name</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">i_err</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">a_err</span><span 
-class="cmtt-10">)</span>
+   <pre class="lstlisting" id="listing-172"><span class="label"><a 
+ id="x88-125001r1"></a></span><span style="color:#000000"><span 
+class="cmtt-10">call</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">psb_errpush</span></span><span style="color:#000000"><span 
+class="cmtt-10">(</span></span><span style="color:#000000"><span 
+class="cmtt-10">err_c</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">r_name</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">i_err</span></span><span style="color:#000000"><span 
+class="cmtt-10">,</span></span><span style="color:#000000"> </span><span style="color:#000000"><span 
+class="cmtt-10">a_err</span></span><span style="color:#000000"><span 
+class="cmtt-10">)</span></span></pre>
    
-   </div>
-<!--l. 178--><p class="indent" >
-     <dl class="description"><dt class="description">
+<!--l. 178--><p class="noindent" >
+     <dl class="description"><dt class="description"><a 
+ id="x88-125002x8.1"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 179--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x88-125003x8.1"></a>
 <span 
-class="cmbx-10">err</span><span 
-class="cmbx-10">_c</span> </dt><dd 
-class="description">the error code<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 180--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x88-125004x8.1"></a>
+<span 
+class="pplb7t-">err</span><span 
+class="pplb7t-">_c</span> </dt><dd 
+class="description">
+     <!--l. 181--><p class="noindent" >the error code<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x88-125005x8.1"></a>
 <span 
-class="cmbx-10">r</span><span 
-class="cmbx-10">_name</span> </dt><dd 
-class="description">the soutine where the error has been caught.<br 
+class="pplb7t-">r</span><span 
+class="pplb7t-">_name</span> </dt><dd 
+class="description">
+     <!--l. 186--><p class="noindent" >the soutine where the error has been caught.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a string.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x88-125006x8.1"></a>
 <span 
-class="cmbx-10">i</span><span 
-class="cmbx-10">_err</span> </dt><dd 
-class="description">addional info for error code<br 
+class="pplb7t-">i</span><span 
+class="pplb7t-">_err</span> </dt><dd 
+class="description">
+                                                                  
+
+                                                                  
+     <!--l. 191--><p class="noindent" >addional info for error code<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Specified as: an integer array<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x88-125007x8.1"></a>
 <span 
-class="cmbx-10">a</span><span 
-class="cmbx-10">_err</span> </dt><dd 
-class="description">addional info for error code<br 
+class="pplb7t-">a</span><span 
+class="pplb7t-">_err</span> </dt><dd 
+class="description">
+     <!--l. 195--><p class="noindent" >addional info for error code<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional</span><br 
+class="pplb7t-">optional</span><br 
 class="newline" />Specified as: a string.<br 
 class="newline" /></dd></dl>
                                                                   

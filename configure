@@ -668,6 +668,8 @@ CUDA_DEFINES
 CUDA_DIR
 EXTRALDLIBS
 SPGPU_FLAGS
+FOACCDEFINES
+LPSB_OACC
 CXXOPENACC
 CCOPENACC
 FCOPENACC
@@ -682,6 +684,7 @@ CHAVELIBRSB
 RSB_LIBS
 LIBDIR
 PSBLASRULES
+CCUDAAWAREMPI
 CVERSIONCUDA
 CSHORTVCUDA
 CHAVECUDA
@@ -891,6 +894,7 @@ with_amddir
 with_amdincdir
 with_amdlibdir
 enable_cuda
+with_cuda_aware_mpi
 with_cudadir
 with_cudacc
 enable_openacc
@@ -1597,6 +1601,12 @@ Optional Packages:
   --with-amddir=DIR       Specify the directory for AMD library and includes.
   --with-amdincdir=DIR    Specify the directory for AMD includes.
   --with-amdlibdir=DIR    Specify the directory for AMD library.
+  --with-cuda-aware-mpi=auto|force|no
+                          With CUDA, default use of device buffers in the halo
+                          exchange. auto (default) if MPI declares CUDA
+                          support, force even if MPI does not confirm, no
+                          never. The environment variable PSB_CUDA_AWARE (0, 1,
+                          auto) overrides it at run time.
   --with-cudadir=DIR      Specify the CUDA install directory.
   --with-cudacc           A comma-separated list of CCs to compile to, for
                           example, --with-cudacc=50,60,70,75
@@ -4282,7 +4292,10 @@ _ACEOF
       break
     fi
   done
-  rm -f core conftest*
+  # aligned with autoconf, so not including core; see bug#72225.
+  rm -f -r a.out a.exe b.out conftest.$ac_ext conftest.$ac_objext \
+    conftest.dSYM conftest1.$ac_ext conftest1.$ac_objext conftest1.dSYM \
+    conftest2.$ac_ext conftest2.$ac_objext conftest2.dSYM
   unset am_i ;;
 esac
 fi
@@ -5932,7 +5945,7 @@ else
 fi
 
 
-am__api_version='1.17'
+am__api_version='1.18'
 
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether sleep supports fractional seconds" >&5
 printf %s "checking whether sleep supports fractional seconds... " >&6; }
@@ -6101,10 +6114,14 @@ am_lf='
 '
 case `pwd` in
   *[\\\"\#\$\&\'\`$am_lf]*)
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
     as_fn_error $? "unsafe absolute working directory name" "$LINENO" 5;;
 esac
 case $srcdir in
   *[\\\"\#\$\&\'\`$am_lf\ \	]*)
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
     as_fn_error $? "unsafe srcdir value: '$srcdir'" "$LINENO" 5;;
 esac
 
@@ -6629,9 +6646,133 @@ AMTAR='$${TAR-tar}'
 
 
 # We'll loop over all known methods to create a tar archive until one works.
-_am_tools='gnutar  pax cpio none'
+_am_tools='gnutar plaintar pax cpio none'
 
-am__tar='$${TAR-tar} chof - "$$tardir"' am__untar='$${TAR-tar} xf -'
+# The POSIX 1988 'ustar' format is defined with fixed-size fields.
+      # There is notably a 21 bits limit for the UID and the GID.  In fact,
+      # the 'pax' utility can hang on bigger UID/GID (see automake bug#8343
+      # and bug#13588).
+      am_max_uid=2097151 # 2^21 - 1
+      am_max_gid=$am_max_uid
+      # The $UID and $GID variables are not portable, so we need to resort
+      # to the POSIX-mandated id(1) utility.  Errors in the 'id' calls
+      # below are definitely unexpected, so allow the users to see them
+      # (that is, avoid stderr redirection).
+      am_uid=`id -u || echo unknown`
+      am_gid=`id -g || echo unknown`
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether UID '$am_uid' is supported by ustar format" >&5
+printf %s "checking whether UID '$am_uid' is supported by ustar format... " >&6; }
+      if test x$am_uid = xunknown; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: ancient id detected; assuming current UID is ok, but dist-ustar might not work" >&5
+printf "%s\n" "$as_me: WARNING: ancient id detected; assuming current UID is ok, but dist-ustar might not work" >&2;}
+      elif test $am_uid -le $am_max_uid; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf "%s\n" "yes" >&6; }
+      else
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
+        _am_tools=none
+      fi
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether GID '$am_gid' is supported by ustar format" >&5
+printf %s "checking whether GID '$am_gid' is supported by ustar format... " >&6; }
+      if test x$gm_gid = xunknown; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: ancient id detected; assuming current GID is ok, but dist-ustar might not work" >&5
+printf "%s\n" "$as_me: WARNING: ancient id detected; assuming current GID is ok, but dist-ustar might not work" >&2;}
+      elif test $am_gid -le $am_max_gid; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf "%s\n" "yes" >&6; }
+      else
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
+        _am_tools=none
+      fi
+
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking how to create a ustar tar archive" >&5
+printf %s "checking how to create a ustar tar archive... " >&6; }
+
+  # Go ahead even if we have the value already cached.  We do so because we
+  # need to set the values for the 'am__tar' and 'am__untar' variables.
+  _am_tools=${am_cv_prog_tar_ustar-$_am_tools}
+
+  for _am_tool in $_am_tools; do
+    case $_am_tool in
+    gnutar)
+      for _am_tar in tar gnutar gtar; do
+        { echo "$as_me:$LINENO: $_am_tar --version" >&5
+   ($_am_tar --version) >&5 2>&5
+   ac_status=$?
+   echo "$as_me:$LINENO: \$? = $ac_status" >&5
+   (exit $ac_status); } && break
+      done
+      am__tar="$_am_tar --format=ustar -chf - "'"$$tardir"'
+      am__tar_="$_am_tar --format=ustar -chf - "'"$tardir"'
+      am__untar="$_am_tar -xf -"
+      ;;
+    plaintar)
+      # Must skip GNU tar: if it does not support --format= it doesn't create
+      # ustar tarball either.
+      (tar --version) >/dev/null 2>&1 && continue
+      am__tar='tar chf - "$$tardir"'
+      am__tar_='tar chf - "$tardir"'
+      am__untar='tar xf -'
+      ;;
+    pax)
+      am__tar='pax -L -x ustar -w "$$tardir"'
+      am__tar_='pax -L -x ustar -w "$tardir"'
+      am__untar='pax -r'
+      ;;
+    cpio)
+      am__tar='find "$$tardir" -print | cpio -o -H ustar -L'
+      am__tar_='find "$tardir" -print | cpio -o -H ustar -L'
+      am__untar='cpio -i -H ustar -d'
+      ;;
+    none)
+      am__tar=false
+      am__tar_=false
+      am__untar=false
+      ;;
+    esac
+
+    # If the value was cached, stop now.  We just wanted to have am__tar
+    # and am__untar set.
+    test -n "${am_cv_prog_tar_ustar}" && break
+
+    # tar/untar a dummy directory, and stop if the command works.
+    rm -rf conftest.dir
+    mkdir conftest.dir
+    echo GrepMe > conftest.dir/file
+    { echo "$as_me:$LINENO: tardir=conftest.dir && eval $am__tar_ >conftest.tar" >&5
+   (tardir=conftest.dir && eval $am__tar_ >conftest.tar) >&5 2>&5
+   ac_status=$?
+   echo "$as_me:$LINENO: \$? = $ac_status" >&5
+   (exit $ac_status); }
+    rm -rf conftest.dir
+    if test -s conftest.tar; then
+      { echo "$as_me:$LINENO: $am__untar <conftest.tar" >&5
+   ($am__untar <conftest.tar) >&5 2>&5
+   ac_status=$?
+   echo "$as_me:$LINENO: \$? = $ac_status" >&5
+   (exit $ac_status); }
+      { echo "$as_me:$LINENO: cat conftest.dir/file" >&5
+   (cat conftest.dir/file) >&5 2>&5
+   ac_status=$?
+   echo "$as_me:$LINENO: \$? = $ac_status" >&5
+   (exit $ac_status); }
+      grep GrepMe conftest.dir/file >/dev/null 2>&1 && break
+    fi
+  done
+  rm -rf conftest.dir
+
+  if test ${am_cv_prog_tar_ustar+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) am_cv_prog_tar_ustar=$_am_tool ;;
+esac
+fi
+
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $am_cv_prog_tar_ustar" >&5
+printf "%s\n" "$am_cv_prog_tar_ustar" >&6; }
 
 
 
@@ -7499,7 +7640,7 @@ if test "X$FCOPT" == "X" ; then
   # NOTE : PG & Sun use -fast instead -O3
  elif test "X$psblas_cv_fc" == X"nvidia" ; then
    # other compilers ..
-     FCOPT="-O3"
+     FCOPT="-O3 -fPIC"
  else
      FCOPT="-g -O2 $FCOPT"
  fi
@@ -7512,7 +7653,9 @@ fi
 if test "X$psblas_cv_fc" == "Xgcc" ; then
   FCOPT="-frecursive $FCOPT"
 fi
-
+if test "X$psblas_cv_fc" == X"nvidia" ; then
+     EXTRA_NVCC="$EXTRA_NVCC -Xcompiler=-fPIC"
+fi
 
 # COPT,FCOPT are aliases for CFLAGS,FCFLAGS .
 ##############################################################################
@@ -11256,6 +11399,28 @@ fi
 printf "%s\n" "$pac_cv_cuda" >&6; }
 
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking default use of CUDA-aware MPI" >&5
+printf %s "checking default use of CUDA-aware MPI... " >&6; }
+pac_cv_cuda_aware_mpi="auto";
+
+# Check whether --with-cuda-aware-mpi was given.
+if test ${with_cuda_aware_mpi+y}
+then :
+  withval=$with_cuda_aware_mpi;
+pac_cv_cuda_aware_mpi="$withval";
+
+
+fi
+
+case "$pac_cv_cuda_aware_mpi" in
+  yes|force) pac_cv_cuda_aware_mpi="force";;
+  auto|no) ;;
+  *) as_fn_error $? "--with-cuda-aware-mpi must be auto, force or no, not $pac_cv_cuda_aware_mpi" "$LINENO" 5;;
+esac
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $pac_cv_cuda_aware_mpi" >&5
+printf "%s\n" "$pac_cv_cuda_aware_mpi" >&6; }
+
+
 if test "x$pac_cv_cuda" == "xyes"; then
 if test "x$pac_cv_ipk_size" != "x4"; then
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: For CUDA I need psb_ipk_ to be 4 bytes but it is $pac_cv_ipk_size,  disabling CUDA/SPGPU" >&5
@@ -11461,12 +11626,16 @@ CPPFLAGS="$SAVE_CPPFLAGS"
 fi
 if test "x$pac_cv_have_cuda" == "xyes"; then
    CUDA_DIR="$pac_cv_cuda_dir"
-   LIBS="-L$pac_cv_cuda_dir/lib $LIBS"
+   LIBS="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib $LIBS"
    CUDA_INCLUDES="-I$pac_cv_cuda_dir/include"
+   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
+   if test -d "${pac_cv_cuda_dir}/../math_libs/"; then
+      CUDA_INCLUDES="$CUDA_INCLUDES -I${pac_cv_cuda_dir}/../math_libs/include"
+      CUDA_LIBDIR="$CUDA_LIBDIR  -L${pac_cv_cuda_dir}/../math_libs/lib64"
+   fi
    CUDA_DEFINES="-DHAVE_CUDA"
    CPPFLAGS="$CUDA_INCLUDES $CPPFLAGS"
-   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
-  CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
+   CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
   LIBS="$CUDA_LIBS -lm $LIBS";
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for CUDA version" >&5
 printf %s "checking for CUDA version... " >&6; }
@@ -11529,6 +11698,11 @@ printf "%s\n" "$as_me: CUDA version ${PSB_CUDA_VERSION}" >&6;}
          CHAVECUDA="#define PSB_HAVE_CUDA"
          CSHORTVCUDA="#define PSB_CUDA_SHORT_VERSION ${PSB_CUDA_SHORT_VERSION}"
          CVERSIONCUDA="#define PSB_CUDA_VERSION ${PSB_CUDA_VERSION}"
+         if test "x$pac_cv_cuda_aware_mpi" == "xforce"; then
+            CCUDAAWAREMPI="#define PSB_CUDA_AWARE_MPI_FORCE"
+         elif test "x$pac_cv_cuda_aware_mpi" == "xno"; then
+            CCUDAAWAREMPI="#define PSB_CUDA_AWARE_MPI_NO"
+         fi
 	          CUDAD=cudad;
          CUDAMODS=cudamods;
          CUDALD=cudald;
@@ -11936,6 +12110,8 @@ fi
    OACCD=oaccd;
    OACCMODS=oaccmods;
    OACCLD=oaccld;
+   LPSB_OACC="-lpsb_openacc -lpsb_ext";
+   FOACCDEFINES=" -DPSB_HAVE_OPENACC"
 
    #FCOPT="$FCOPT    $FCOPENACC";
    #CCOPT="$CCOPT    $CCOPENACC"
@@ -12045,6 +12221,8 @@ CXXFLAGS=$(CXXOPT)
 	$(FC) $(FCFLAGS)   $(FINCLUDES) $(FDEFINES) -c $< -o $@
 .cpp.o:
 	$(CXX) $(CXXFLAGS) $(CXXINCLUDES) $(CXXDEFINES) -c $< -o $@'
+
+
 
 
 
@@ -13478,6 +13656,7 @@ fi
 
 	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
+	CUDA_AWARE_MPI        : ${pac_cv_cuda_aware_mpi}
 
 	OPENACC		      : ${pac_cv_openacc}
         FCOPENACC             : ${FCOPENACC}
@@ -13520,6 +13699,7 @@ printf "%s\n" "$as_me:
 
 	CUDA 		      : ${pac_cv_cuda}
 	CUDA_CC               : ${pac_cv_cudacc}
+	CUDA_AWARE_MPI        : ${pac_cv_cuda_aware_mpi}
 
 	OPENACC		      : ${pac_cv_openacc}
         FCOPENACC             : ${FCOPENACC}

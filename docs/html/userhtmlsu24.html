@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_gediv &#8212; Entrywise Division</title> 
+<head><title>psb_ediv &#8212; Entrywise Division</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,41 +16,23 @@ href="userhtmlsu23.html" >prev</a>] [<a
 href="userhtmlsu23.html#tailuserhtmlsu23.html" >prev-tail</a>] [<a 
 href="userhtmlsu21.html#tailuserhtmlsu24.html">tail</a>] [<a 
 href="userhtmlsu12.html#userhtmlsu26.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">4.15   </span> <a 
- id="x33-700004.15"></a>psb_gediv &#8212; Entrywise Division</h4>
+   <h4 class="subsectionHead"><span class="titlemark">4.15    </span> <a 
+ id="x34-710004.15"></a>psb_gediv &#8212; Entrywise Division</h4>
 <!--l. 1314--><p class="noindent" >This function computes the entrywise division between two vectors <span 
-class="cmmi-10">x </span>and
+class="zplmr7m-">x </span>and
 <span 
-class="cmmi-10">y</span>
-   <center class="math-display" >
+class="zplmr7m-">y</span>
+   <div class="math-display" >
 <img 
-src="userhtml23x.png" alt="&#x2215; &#x2190; x(i)&#x2215;y(i).
-" class="math-display" ></center>
+src="userhtml23x.png" alt="y(i) &#x2190; x(i)/y(i)." class="math-display" ></div>
 <!--l. 1316--><p class="nopar" >
-<!--l. 1318--><p class="indent" >   <span class="lstinline"></span><span 
-class="cmtt-10">psb_gediv</span><span 
-class="cmtt-10">(</span><span 
-class="cmtt-10">x</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">y</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">desc_a</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">info</span><span 
-class="cmtt-10">,</span><span 
-class="cmtt-10">&#x00A0;</span><span 
-class="cmtt-10">[</span><span 
-class="cmtt-10">flag</span><span 
-class="cmtt-10">)</span>
+<!--l. 1318--><p class="indent" >   <code class="lstinline"><span style="color:#000000">psb_gediv</span><span style="color:#000000">(</span><span style="color:#000000">x</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">y</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">desc_a</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">info</span><span style="color:#000000">,</span><span style="color:#000000"> </span><span style="color:#000000">[</span><span style="color:#000000">flag</span><span style="color:#000000">)</span></code>
    <div class="table">
                                                                   
 
                                                                   
 <!--l. 1321--><p class="indent" >   <a 
- id="x33-70001r15"></a><hr class="float"><div class="float" 
+ id="x34-71001r15"></a><hr class="float"><div class="float" 
 >
                                                                   
 
@@ -58,67 +40,73 @@ class="cmtt-10">)</span>
 <div class="center" 
 >
 <!--l. 1322--><p class="noindent" >
-<div class="tabular"> <table id="TBL-15" class="tabular" 
-cellspacing="0" cellpadding="0"  
+<div class="tabular"><table id="TBL-15" class="tabular" 
+ 
 ><colgroup id="TBL-15-1g"><col 
 id="TBL-15-1"><col 
 id="TBL-15-2"></colgroup><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-15-1-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-1-1"  
-class="td11"><span 
-class="cmmi-10">&#x2215;</span>, <span 
-class="cmmi-10">x</span>, <span 
-class="cmmi-10">y                    </span></td><td  style="white-space:nowrap; text-align:left;" id="TBL-15-1-2"  
-class="td11"><span 
-class="cmbx-10">Function</span></td>
+ style="vertical-align:baseline;" id="TBL-15-1-"><td  style="white-space:normal; text-align:left;" id="TBL-15-1-1"  
+class="td11"> <span 
+class="zplmr7t-">/</span>, <span 
+class="zplmr7m-">x</span>, <span 
+class="zplmr7m-">y                 </span></td><td  style="white-space:normal; text-align:left;" id="TBL-15-1-2"  
+class="td11"> <span 
+class="pplb7t-">Function     </span></td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-15-2-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-2-1"  
-class="td11">Short Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-15-2-2"  
-class="td11">psb_gediv</td>
+ style="vertical-align:baseline;" id="TBL-15-2-"><td  style="white-space:normal; text-align:left;" id="TBL-15-2-1"  
+class="td11"> Short Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-15-2-2"  
+class="td11"> psb_gediv  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-15-3-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-3-1"  
-class="td11">Long Precision Real      </td><td  style="white-space:nowrap; text-align:left;" id="TBL-15-3-2"  
-class="td11">psb_gediv</td>
+ style="vertical-align:baseline;" id="TBL-15-3-"><td  style="white-space:normal; text-align:left;" id="TBL-15-3-1"  
+class="td11"> Long Precision Real           </td><td  style="white-space:normal; text-align:left;" id="TBL-15-3-2"  
+class="td11"> psb_gediv  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-15-4-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-4-1"  
-class="td11">Short Precision Complex</td><td  style="white-space:nowrap; text-align:left;" id="TBL-15-4-2"  
-class="td11">psb_gediv</td>
+ style="vertical-align:baseline;" id="TBL-15-4-"><td  style="white-space:normal; text-align:left;" id="TBL-15-4-1"  
+class="td11"> Short Precision Complex  </td><td  style="white-space:normal; text-align:left;" id="TBL-15-4-2"  
+class="td11"> psb_gediv  </td>
 </tr><tr  
- style="vertical-align:baseline;" id="TBL-15-5-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-5-1"  
-class="td11">Long Precision Complex </td><td  style="white-space:nowrap; text-align:left;" id="TBL-15-5-2"  
-class="td11">psb_gediv</td>
+ style="vertical-align:baseline;" id="TBL-15-5-"><td  style="white-space:normal; text-align:left;" id="TBL-15-5-1"  
+class="td11"> Long Precision Complex   </td><td  style="white-space:normal; text-align:left;" id="TBL-15-5-2"  
+class="td11"> psb_gediv  </td>
 </tr><tr 
 class="hline"><td><hr></td><td><hr></td></tr><tr  
- style="vertical-align:baseline;" id="TBL-15-6-"><td  style="white-space:nowrap; text-align:left;" id="TBL-15-6-1"  
-class="td11">                     </td></tr></table></div></div>
-<br /> <div class="caption" 
+ style="vertical-align:baseline;" id="TBL-15-6-"><td  style="white-space:normal; text-align:left;" id="TBL-15-6-1"  
+class="td11">                       </td></tr></table>                                         </div></div>
+<br /><div class="caption" 
 ><span class="id">Table&#x00A0;15: </span><span  
-class="content">Data types</span></div><!--tex4ht:label?: x33-70001r15 -->
+class="content">Data types</span></div><!--tex4ht:label?: x34-71001r15 -->
                                                                   
 
                                                                   
    </div><hr class="endfloat" />
    </div>
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x34-71002x4.15"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1338--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x34-71003x4.15"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the local portion of global dense vector <span 
-class="cmmi-10">x</span>.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1339--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x34-71004x4.15"></a>
+<span 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1340--><p class="noindent" >the local portion of global dense vector <span 
+class="zplmr7m-">x</span>.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu7.html#vdata"><span 
 class="cmtt-10">psb</span><span 
@@ -126,18 +114,20 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of
      type specified in Table&#x00A0;<a 
-href="userhtmlsu11.html#x20-57001r2">2<!--tex4ht:ref: tab:f90dot --></a>.
-     </dd><dt class="description">
+href="userhtmlsu11.html#x21-58001r2">2<!--tex4ht:ref: tab:f90dot --></a>.
+     </dd><dt class="description"><a 
+ id="x34-71005x4.15"></a>
 <span 
-class="cmbx-10">y</span> </dt><dd 
-class="description">the local portion of global dense vector <span 
-class="cmmi-10">y</span>. <br 
+class="pplb7t-">y</span> </dt><dd 
+class="description">
+     <!--l. 1350--><p class="noindent" >the local portion of global dense vector <span 
+class="zplmr7m-">y</span>. <br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu7.html#vdata"><span 
 class="cmtt-10">psb</span><span 
@@ -145,55 +135,64 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of
      type specified in Table&#x00A0;<a 
-href="userhtmlsu11.html#x20-57001r2">2<!--tex4ht:ref: tab:f90dot --></a>.
-     </dd><dt class="description">
+href="userhtmlsu11.html#x21-58001r2">2<!--tex4ht:ref: tab:f90dot --></a>.
+     </dd><dt class="description"><a 
+ id="x34-71006x4.15"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">contains data structures for communications.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 1360--><p class="noindent" >contains data structures for communications.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x34-71007x4.15"></a>
 <span 
-class="cmbx-10">flag</span> </dt><dd 
-class="description">check  if  any  of  the  <span 
-class="cmmi-10">y</span>(<span 
-class="cmmi-10">i</span>)  =  0,  and  in  case  returns  error  halting  the
+class="pplb7t-">flag</span> </dt><dd 
+class="description">
+     <!--l. 1365--><p class="noindent" >check  if  any  of  the  <span 
+class="zplmr7m-">y</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">i</span><span 
+class="zplmr7t-">)  =  </span>0,  and  in  case  returns  error  halting  the
      computation.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">optional </span>Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: the logical value <span class="lstinline"></span><span 
-class="cmtt-10">flag</span><span 
-class="cmtt-10">=.</span><span 
-class="cmtt-10">true</span><span 
-class="cmtt-10">.</span>
-     </dd><dt class="description">
+class="pplb7t-">optional </span>Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: the logical value <code class="lstinline"><span style="color:#000000">flag</span><span style="color:#000000">=.</span><span style="color:#000000">true</span><span style="color:#000000">.</span></code>
+     </dd><dt class="description"><a 
+ id="x34-71008x4.15"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1370--><p class="noindent" >
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x34-71009x4.15"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">the local portion of result submatrix <span 
-class="cmmi-10">x</span>.<br 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1371--><p class="noindent" >the local portion of result submatrix <span 
+class="zplmr7m-">x</span>.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified as: an object of type <a 
 href="userhtmlsu7.html#vdata"><span 
 class="cmtt-10">psb</span><span 
@@ -201,17 +200,19 @@ class="cmtt-10">_T</span><span
 class="cmtt-10">_vect</span><span 
 class="cmtt-10">_type</span></a>&#x00A0;containing numbers of
      the type indicated in Table&#x00A0;<a 
-href="userhtmlsu23.html#x32-69001r14">14<!--tex4ht:ref: tab:f90mlt --></a>.
-     </dd><dt class="description">
+href="userhtmlsu23.html#x33-70001r14">14<!--tex4ht:ref: tab:f90mlt --></a>.
+     </dd><dt class="description"><a 
+ id="x34-71010x4.15"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1377--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 

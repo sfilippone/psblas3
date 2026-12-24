@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_cdall &#8212; Allocates a communication descriptor</title> 
+<head><title>psb_dall &#8212; Allocates a communication descriptor</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -14,8 +14,8 @@
 href="userhtmlsu34.html" >next</a>] [<a 
 href="userhtmlsu28.html#tailuserhtmlsu30.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu33.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.1   </span> <a 
- id="x41-780006.1"></a>psb_cdall &#8212; Allocates a communication descriptor</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.1    </span> <a 
+ id="x42-790006.1"></a>psb_cdall &#8212; Allocates a communication descriptor</h4>
                                                                   
 
                                                                   
@@ -27,209 +27,234 @@ call&#x00A0;psb_cdall(icontxt,&#x00A0;desc_a,&#x00A0;info,nl=nl)
 call&#x00A0;psb_cdall(icontxt,&#x00A0;desc_a,&#x00A0;info,mg=mg,repl=.true.)
 </pre>
 <!--l. 16--><p class="nopar" >
-<!--l. 18--><p class="indent" >   This subroutine initializes the communication descriptor associated with an index
-space. One of the optional arguments <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">parts</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">nl</span></span></span> or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">repl</span></span></span> must be specified,
-thereby choosing the specific initialization strategy.
-     <dl class="description"><dt class="description">
+<!--l. 18--><p class="indent" >   This subroutine initializes the communication descriptor associated with an
+index space. One of the optional arguments <span class="obeylines-h"><code class="verb">parts</code></span>, <span class="obeylines-h"><code class="verb">vg</code></span>, <span class="obeylines-h"><code class="verb">vl</code></span>, <span class="obeylines-h"><code class="verb">nl</code></span> or <span class="obeylines-h"><code class="verb">repl</code></span> must be
+specified, thereby choosing the specific initialization strategy.
+     <dl class="description"><dt class="description"><a 
+ id="x42-79001x6.1"></a>
 <span 
-class="cmbx-10">On Entry</span>  </dt><dd 
+class="pplb7t-">On Entry</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 24--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x42-79002x6.1"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Synchronous.
-     </dd><dt class="description">
+class="pplb7t-">Type:</span> </dt><dd 
+class="description">
+     <!--l. 25--><p class="noindent" >Synchronous.
+     </dd><dt class="description"><a 
+ id="x42-79003x6.1"></a>
 <span 
-class="cmbx-10">icontxt</span> </dt><dd 
-class="description">the communication context.<br 
+class="pplb7t-">icontxt</span> </dt><dd 
+class="description">
+     <!--l. 26--><p class="noindent" >the communication context.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer value.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x42-79004x6.1"></a>
 <span 
-class="cmbx-10">vg</span> </dt><dd 
-class="description">Data allocation: each index <span 
-class="cmmi-10">i </span><span 
-class="cmsy-10">&#x2208;{</span>1<span 
-class="cmmi-10">&#x2026;</span><span 
-class="cmmi-10">mg</span><span 
-class="cmsy-10">} </span>is allocated to process <span 
-class="cmmi-10">vg</span>(<span 
-class="cmmi-10">i</span>).<br 
+class="pplb7t-">vg</span> </dt><dd 
+class="description">
+     <!--l. 31--><p class="noindent" >Data allocation: each index <span 
+class="zplmr7m-">i </span><span 
+class="zplmr7y-">&#x2208;{</span>1<span 
+class="zplmr7m-">&#x2026;</span><span 
+class="zplmr7m-">mg</span><span 
+class="zplmr7y-">} </span>is allocated to process <span 
+class="zplmr7m-">vg</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">i</span><span 
+class="zplmr7t-">)</span>.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer array.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x42-79005x6.1"></a>
 <span 
-class="cmbx-10">flag</span> </dt><dd 
-class="description">Specifies whether entries in <span 
-class="cmmi-10">vg </span>are zero- or one-based.<br 
+class="pplb7t-">flag</span> </dt><dd 
+class="description">
+     <!--l. 37--><p class="noindent" >Specifies whether entries in <span 
+class="zplmr7m-">vg </span>are zero- or one-based.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an integer value 0<span 
-class="cmmi-10">,</span>1, default 0.
-     </dd><dt class="description">
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an integer value 0, 1, default 0.
+     </dd><dt class="description"><a 
+ id="x42-79006x6.1"></a>
 <span 
-class="cmbx-10">mg</span> </dt><dd 
-class="description">the (global) number of rows of the problem.<br 
-class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
-class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
-class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an integer value. It is required if <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">parts</span></span></span> or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">repl</span></span></span> is specified,
-     it is optional if <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span> is specified.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">parts</span> </dt><dd 
-class="description">the subroutine that defines the partitioning scheme.<br 
-class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
-class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
-class="newline" />Specified as: a subroutine.
+class="pplb7t-">mg</span> </dt><dd 
+class="description">
                                                                   
 
                                                                   
-     </dd><dt class="description">
+     <!--l. 43--><p class="noindent" >the (global) number of rows of the problem.<br 
+class="newline" />Scope:<span 
+class="pplb7t-">global</span>.<br 
+class="newline" />Type:<span 
+class="pplb7t-">optional</span>.<br 
+class="newline" />Intent: <span 
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an integer value. It is required if <span class="obeylines-h"><code class="verb">parts</code></span> or <span class="obeylines-h"><code class="verb">repl</code></span> is specified,
+     it is optional if <span class="obeylines-h"><code class="verb">vg</code></span> is specified.
+     </dd><dt class="description"><a 
+ id="x42-79007x6.1"></a>
 <span 
-class="cmbx-10">vl</span> </dt><dd 
-class="description">Data allocation: the set of global indices <span 
-class="cmmi-10">vl</span>(1 : <span 
-class="cmmi-10">nl</span>) belonging to the calling
+class="pplb7t-">parts</span> </dt><dd 
+class="description">
+     <!--l. 49--><p class="noindent" >the subroutine that defines the partitioning scheme.<br 
+class="newline" />Scope:<span 
+class="pplb7t-">global</span>.<br 
+class="newline" />Type:<span 
+class="pplb7t-">required</span>.<br 
+class="newline" />Specified as: a subroutine.
+     </dd><dt class="description"><a 
+ id="x42-79008x6.1"></a>
+<span 
+class="pplb7t-">vl</span> </dt><dd 
+class="description">
+     <!--l. 53--><p class="noindent" >Data allocation: the set of global indices <span 
+class="zplmr7m-">vl</span><span 
+class="zplmr7t-">(</span>1 <span 
+class="zplmr7t-">: </span><span 
+class="zplmr7m-">nl</span><span 
+class="zplmr7t-">) </span>belonging to the calling
      process. <br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer array.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x42-79009x6.1"></a>
 <span 
-class="cmbx-10">nl</span> </dt><dd 
-class="description">Data allocation: in a generalized block-row distribution the number of indices
-     belonging to the current process. <br 
+class="pplb7t-">nl</span> </dt><dd 
+class="description">
+     <!--l. 59--><p class="noindent" >Data allocation: in a generalized block-row distribution the number of
+     indices belonging to the current process. <br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: an integer value. May be specified together with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>.
-     </dd><dt class="description">
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: an integer value. May be specified together with <span class="obeylines-h"><code class="verb">vl</code></span>.
+     </dd><dt class="description"><a 
+ id="x42-79010x6.1"></a>
 <span 
-class="cmbx-10">repl</span> </dt><dd 
-class="description">Data allocation: build a replicated index space (i.e. all processes own all
+class="pplb7t-">repl</span> </dt><dd 
+class="description">
+     <!--l. 66--><p class="noindent" >Data allocation: build a replicated index space (i.e. all processes own all
      indices).<br 
 class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: the logical value <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">.true.</span></span></span>
-     </dd><dt class="description">
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: the logical value <span class="obeylines-h"><code class="verb">.true.</code></span>
+     </dd><dt class="description"><a 
+ id="x42-79011x6.1"></a>
 <span 
-class="cmbx-10">globalcheck</span> </dt><dd 
-class="description">Data allocation: do global checks on the local index lists <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span><br 
+class="pplb7t-">globalcheck</span> </dt><dd 
+class="description">
+     <!--l. 72--><p class="noindent" >Data allocation: do global checks on the local index lists <span class="obeylines-h"><code class="verb">vl</code></span><br 
 class="newline" />Scope:<span 
-class="cmbx-10">global</span>.<br 
+class="pplb7t-">global</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
-class="newline" />Specified as: a logical value, default: <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">.false.</span></span></span>
-     </dd><dt class="description">
+class="pplb7t-">in</span>.<br 
+class="newline" />Specified as: a logical value, default: <span class="obeylines-h"><code class="verb">.false.</code></span>
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x42-79012x6.1"></a>
 <span 
-class="cmbx-10">lidx</span> </dt><dd 
-class="description">Data allocation: the set of local indices <span 
-class="cmmi-10">lidx</span>(1 : <span 
-class="cmmi-10">nl</span>) to be assigned to the
+class="pplb7t-">lidx</span> </dt><dd 
+class="description">
+     <!--l. 78--><p class="noindent" >Data allocation: the set of local indices <span 
+class="zplmr7m-">lidx</span><span 
+class="zplmr7t-">(</span>1 <span 
+class="zplmr7t-">: </span><span 
+class="zplmr7m-">nl</span><span 
+class="zplmr7t-">) </span>to be assigned to the
      global indices <span 
-class="cmmi-10">vl</span>. <br 
+class="zplmr7m-">vl</span>. <br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">optional</span>.<br 
+class="pplb7t-">optional</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer array.</dd></dl>
 <!--l. 86--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x42-79013x6.1"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 87--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x42-79014x6.1"></a>
 <span 
-class="cmbx-10">desc</span><span 
-class="cmbx-10">_a</span> </dt><dd 
-class="description">the communication descriptor.<br 
+class="pplb7t-">desc</span><span 
+class="pplb7t-">_a</span> </dt><dd 
+class="description">
+     <!--l. 88--><p class="noindent" >the communication descriptor.<br 
 class="newline" />Scope:<span 
-class="cmbx-10">local</span>.<br 
+class="pplb7t-">local</span>.<br 
 class="newline" />Type:<span 
-class="cmbx-10">required</span>.<br 
+class="pplb7t-">required</span>.<br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />Specified as: a structured data of type <a 
 href="userhtmlsu5.html#descdata"><span 
 class="cmtt-10">psb</span><span 
 class="cmtt-10">_desc</span><span 
 class="cmtt-10">_type</span></a>.
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x42-79015x6.1"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 93--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
 <!--l. 100--><p class="noindent" ><span 
-class="cmbx-12">Notes</span>
+class="pplb7t-x-x-120">Notes</span>
      <ol  class="enumerate1" >
-     <li 
-  class="enumerate" id="x41-78002x1">One of the optional arguments <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">parts</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>, <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">nl</span></span></span> or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">repl</span></span></span> must be specified,
+<li 
+  class="enumerate" id="x42-79017x1">
+     <!--l. 102--><p class="noindent" >One of the optional arguments <span class="obeylines-h"><code class="verb">parts</code></span>, <span class="obeylines-h"><code class="verb">vg</code></span>, <span class="obeylines-h"><code class="verb">vl</code></span>, <span class="obeylines-h"><code class="verb">nl</code></span> or <span class="obeylines-h"><code class="verb">repl</code></span> must be specified,
      thereby choosing the initialization strategy as follows:
-         <dl class="description"><dt class="description">
+         <dl class="description"><dt class="description"><a 
+ id="x42-79018x1"></a>
      <span 
-class="cmbx-10">parts</span> </dt><dd 
-class="description">In this case we have a subroutine specifying the mapping between global
+class="pplb7t-">parts</span> </dt><dd 
+class="description">
+         <!--l. 106--><p class="noindent" >In this case we have a subroutine specifying the mapping between global
          indices and process/local index pairs. If this optional argument is
-         specified, then it is mandatory to specify the argument <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mg</span></span></span> as well. The
+         specified, then it is mandatory to specify the argument <span class="obeylines-h"><code class="verb">mg</code></span> as well. The
          subroutine must conform to the following interface:
                                                                   
 
@@ -243,167 +268,172 @@ class="cmtt-10">mg</span></span></span> as well. The
          &#x00A0;&#x00A0;end&#x00A0;interface
 </pre>
          <!--l. 118--><p class="nopar" > The input arguments are:
-             <dl class="description"><dt class="description">
+             <dl class="description"><dt class="description"><a 
+ id="x42-79019x1"></a>
          <span 
-class="cmbx-10">glob</span><span 
-class="cmbx-10">_index</span> </dt><dd 
-class="description">The global index to be mapped;
-             </dd><dt class="description">
+class="pplb7t-">glob</span><span 
+class="pplb7t-">_index</span> </dt><dd 
+class="description">
+             <!--l. 121--><p class="noindent" >The global index to be mapped;
+             </dd><dt class="description"><a 
+ id="x42-79020x1"></a>
          <span 
-class="cmbx-10">np</span> </dt><dd 
-class="description">The number of processes in the mapping;
-             </dd><dt class="description">
+class="pplb7t-">np</span> </dt><dd 
+class="description">
+             <!--l. 122--><p class="noindent" >The number of processes in the mapping;
+             </dd><dt class="description"><a 
+ id="x42-79021x1"></a>
          <span 
-class="cmbx-10">mg</span> </dt><dd 
-class="description">The total number of global rows in the mapping;</dd></dl>
+class="pplb7t-">mg</span> </dt><dd 
+class="description">
+             <!--l. 123--><p class="noindent" >The total number of global rows in the mapping;</dd></dl>
          <!--l. 125--><p class="noindent" >The output arguments are:
-             <dl class="description"><dt class="description">
+             <dl class="description"><dt class="description"><a 
+ id="x42-79022x1"></a>
          <span 
-class="cmbx-10">nv</span> </dt><dd 
-class="description">The number of entries in <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">pv</span></span></span>;
-             </dd><dt class="description">
+class="pplb7t-">nv</span> </dt><dd 
+class="description">
+             <!--l. 127--><p class="noindent" >The number of entries in <span class="obeylines-h"><code class="verb">pv</code></span>;
+             </dd><dt class="description"><a 
+ id="x42-79023x1"></a>
          <span 
-class="cmbx-10">pv</span> </dt><dd 
-class="description">A vector containing the indices of the processes to which the
+class="pplb7t-">pv</span> </dt><dd 
+class="description">
+             <!--l. 128--><p class="noindent" >A vector containing the indices of the processes to which the
              global index should be assigend; each entry must satisfy 0  <span 
-class="cmsy-10">&#x2264;</span>
+class="zplmr7y-">&#x2264;</span>
              <span 
-class="cmmi-10">pv</span>(<span 
-class="cmmi-10">i</span>) <span 
-class="cmmi-10">&#x003C; np</span>; if <span 
-class="cmmi-10">nv &#x003E; </span>1 we have an index assigned to multiple
+class="zplmr7m-">pv</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">i</span><span 
+class="zplmr7t-">) </span><span 
+class="zplmr7m-">&#x003C; np</span>; if <span 
+class="zplmr7m-">nv &#x003E; </span>1 we have an index assigned to multiple
              processes, i.e. we have an overlap among the subdomains.</dd></dl>
-         </dd><dt class="description">
+         </dd><dt class="description"><a 
+ id="x42-79024x1"></a>
      <span 
-class="cmbx-10">vg</span> </dt><dd 
-class="description">In this case the association between an index and a process is specified via
-         an integer vector <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg(1:mg)</span></span></span>; each index <span 
-class="cmmi-10">i </span><span 
-class="cmsy-10">&#x2208;{</span>1<span 
-class="cmmi-10">&#x2026;</span><span 
-class="cmmi-10">mg</span><span 
-class="cmsy-10">} </span>is assigned to process
+class="pplb7t-">vg</span> </dt><dd 
+class="description">
+         <!--l. 133--><p class="noindent" >In this case the association between an index and a process is specified via
+         an integer vector <span class="obeylines-h"><code class="verb">vg(1:mg)</code></span>; each index <span 
+class="zplmr7m-">i </span><span 
+class="zplmr7y-">&#x2208;{</span>1<span 
+class="zplmr7m-">&#x2026;</span><span 
+class="zplmr7m-">mg</span><span 
+class="zplmr7y-">} </span>is assigned to process
          <span 
-class="cmmi-10">vg</span>(<span 
-class="cmmi-10">i</span>). The vector <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span> must be identical on all calling processes; its
-         entries may have the ranges (0<span 
-class="cmmi-10">&#x2026;</span><span 
-class="cmmi-10">np </span><span 
-class="cmsy-10">- </span>1) or (1<span 
-class="cmmi-10">&#x2026;</span><span 
-class="cmmi-10">np</span>) according to the
-         value of <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">flag</span></span></span>. The size <span 
-class="cmmi-10">mg </span>may be specified via the optional
-         argument <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mg</span></span></span>; the default is to use the entire vector <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span>, thus having
-         <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">mg=size(vg)</span></span></span>.
-         </dd><dt class="description">
+class="zplmr7m-">vg</span><span 
+class="zplmr7t-">(</span><span 
+class="zplmr7m-">i</span><span 
+class="zplmr7t-">)</span>. The vector <span class="obeylines-h"><code class="verb">vg</code></span> must be identical on all calling processes; its
+         entries may have the ranges <span 
+class="zplmr7t-">(</span>0<span 
+class="zplmr7m-">&#x2026;</span><span 
+class="zplmr7m-">np</span><span 
+class="zplmr7y-">- </span>1<span 
+class="zplmr7t-">) </span>or <span 
+class="zplmr7t-">(</span>1<span 
+class="zplmr7m-">&#x2026;</span><span 
+class="zplmr7m-">np</span><span 
+class="zplmr7t-">) </span>according to
+         the value of <span class="obeylines-h"><code class="verb">flag</code></span>. The size <span 
+class="zplmr7m-">mg </span>may be specified via the optional
+         argument <span class="obeylines-h"><code class="verb">mg</code></span>; the default is to use the entire vector <span class="obeylines-h"><code class="verb">vg</code></span>, thus having
+         <span class="obeylines-h"><code class="verb">mg=size(vg)</code></span>.
+         </dd><dt class="description"><a 
+ id="x42-79025x1"></a>
      <span 
-class="cmbx-10">vl</span> </dt><dd 
-class="description">In this case we are specifying the list of indices <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl(1:nl)</span></span></span> assigned to the
+class="pplb7t-">vl</span> </dt><dd 
+class="description">
+         <!--l. 142--><p class="noindent" >In this case we are specifying the list of indices <span class="obeylines-h"><code class="verb">vl(1:nl)</code></span> assigned to the
          current process; thus, the global problem size <span 
-class="cmmi-10">mg </span>is given by the range of
-         the aggregate of the individual vectors <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span> specified in the calling
-         processes. The size may be specified via the optional argument <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">nl</span></span></span>; the
-         default is to use the entire vector <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>, thus having <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">nl=size(vl)</span></span></span>. If
-         <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">globalcheck=.true.</span></span></span> the subroutine will check how many times each
-         entry in the global index space (1<span 
-class="cmmi-10">&#x2026;</span><span 
-class="cmmi-10">mg</span>) is specified in the input lists <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>,
-         thus allowing for the presence of overlap in the input, and checking for
-         &#8220;orphan&#8221; indices. If <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">globalcheck=.false.</span></span></span>, the subroutine will not
-         check for overlap, and may be significantly faster, but the user is
-         implicitly guaranteeing that there are neither orphan nor overlap
-         indices.
+class="zplmr7m-">mg </span>is given by the range of
+         the aggregate of the individual vectors <span class="obeylines-h"><code class="verb">vl</code></span> specified in the calling
+         processes. The size may be specified via the optional argument <span class="obeylines-h"><code class="verb">nl</code></span>; the
+         default is to use the entire vector <span class="obeylines-h"><code class="verb">vl</code></span>, thus having <span class="obeylines-h"><code class="verb">nl=size(vl)</code></span>. If
+         <span class="obeylines-h"><code class="verb">globalcheck=.true.</code></span> the subroutine will check how many times each
                                                                   
 
                                                                   
-         </dd><dt class="description">
+         entry in the global index space <span 
+class="zplmr7t-">(</span>1<span 
+class="zplmr7m-">&#x2026;</span><span 
+class="zplmr7m-">mg</span><span 
+class="zplmr7t-">) </span>is specified in the input lists <span class="obeylines-h"><code class="verb">vl</code></span>,
+         thus allowing for the presence of overlap in the input, and checking for
+         &#8220;orphan&#8221; indices. If <span class="obeylines-h"><code class="verb">globalcheck=.false.</code></span>, the subroutine will not
+         check for overlap, and may be significantly faster, but the user is
+         implicitly guaranteeing that there are neither orphan nor overlap
+         indices.
+         </dd><dt class="description"><a 
+ id="x42-79026x1"></a>
      <span 
-class="cmbx-10">lidx</span> </dt><dd 
-class="description">The optional argument <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">lidx</span></span></span> is available for those cases in which the user
+class="pplb7t-">lidx</span> </dt><dd 
+class="description">
+         <!--l. 157--><p class="noindent" >The optional argument <span class="obeylines-h"><code class="verb">lidx</code></span> is available for those cases in which the user
          has already established a global-to-local mapping; if it is specified, each
-         index in <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl(i)</span></span></span> will be mapped to the corresponding local index <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">lidx(i)</span></span></span>.
-         When specifying the argument <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">lidx</span></span></span> the user would also likely employ
-         <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">lidx</span></span></span> in calls to <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_cdins</span></span></span> and <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">local</span></span></span> in calls to <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_spins</span></span></span> and
-         <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">psb_geins</span></span></span>; see also sec.&#x00A0;<a 
-href="userhtmlsu3.html#x9-70002.3.1">2.3.1<!--tex4ht:ref: sec:usermaps --></a>.
-         </dd><dt class="description">
+         index in <span class="obeylines-h"><code class="verb">vl(i)</code></span> will be mapped to the corresponding local index <span class="obeylines-h"><code class="verb">lidx(i)</code></span>.
+         When specifying the argument <span class="obeylines-h"><code class="verb">lidx</code></span> the user would also likely employ
+         <span class="obeylines-h"><code class="verb">lidx</code></span> in calls to <span class="obeylines-h"><code class="verb">psb_cdins</code></span> and <span class="obeylines-h"><code class="verb">local</code></span> in calls to <span class="obeylines-h"><code class="verb">psb_spins</code></span> and
+         <span class="obeylines-h"><code class="verb">psb_geins</code></span>; see also sec.&#x00A0;<a 
+href="userhtmlsu3.html#x10-80002.3.1">2.3.1<!--tex4ht:ref: sec:usermaps --></a>.
+         </dd><dt class="description"><a 
+ id="x42-79027x1"></a>
      <span 
-class="cmbx-10">nl</span> </dt><dd 
-class="description">If this argument is specified alone (i.e. without <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span>) the result is a
+class="pplb7t-">nl</span> </dt><dd 
+class="description">
+         <!--l. 165--><p class="noindent" >If this argument is specified alone (i.e. without <span class="obeylines-h"><code class="verb">vl</code></span>) the result is a
          generalized row-block distribution in which each process <span 
-class="cmmi-10">I </span>gets assigned a
-         consecutive chunk of <span 
-class="cmmi-10">N</span><sub><span 
-class="cmmi-7">I</span></sub> = <span 
-class="cmmi-10">nl </span>global indices.
-         </dd><dt class="description">
+class="zplmr7m-">I </span>gets assigned
+         a consecutive chunk of <span 
+class="zplmr7m-">N</span><sub><span 
+class="zplmr7m-x-x-76">I</span></sub> <span 
+class="zplmr7t-">= </span><span 
+class="zplmr7m-">nl </span>global indices.
+         </dd><dt class="description"><a 
+ id="x42-79028x1"></a>
      <span 
-class="cmbx-10">repl</span> </dt><dd 
-class="description">This arguments specifies to replicate all indices on all processes. This is a
+class="pplb7t-">repl</span> </dt><dd 
+class="description">
+         <!--l. 169--><p class="noindent" >This arguments specifies to replicate all indices on all processes. This is a
          special purpose data allocation that is useful in the construction of some
          multilevel preconditioners.</dd></dl>
      </li>
-     <li 
-  class="enumerate" id="x41-78004x2">On exit from this routine the descriptor is in the build state.
+<li 
+  class="enumerate" id="x42-79030x2">
+     <!--l. 173--><p class="noindent" >On exit from this routine the descriptor is in the build state.
      </li>
-     <li 
-  class="enumerate" id="x41-78006x3">Calling the routine with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span> or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">parts</span></span></span> implies that every process will scan the
+<li 
+  class="enumerate" id="x42-79032x3">
+     <!--l. 175--><p class="noindent" >Calling the routine with <span class="obeylines-h"><code class="verb">vg</code></span> or <span class="obeylines-h"><code class="verb">parts</code></span> implies that every process will scan the
      entire index space to figure out the local indices.
      </li>
-     <li 
-  class="enumerate" id="x41-78008x4">Overlapped indices are possible with both <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">parts</span></span></span> and <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span> invocations.
+<li 
+  class="enumerate" id="x42-79034x4">
+     <!--l. 178--><p class="noindent" >Overlapped indices are possible with both <span class="obeylines-h"><code class="verb">parts</code></span> and <span class="obeylines-h"><code class="verb">vl</code></span> invocations.
      </li>
-     <li 
-  class="enumerate" id="x41-78010x5">When the subroutine is invoked with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span> in conjunction with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">globalcheck=.true.</span></span></span>,
+<li 
+  class="enumerate" id="x42-79036x5">
+     <!--l. 180--><p class="noindent" >When the subroutine is invoked with <span class="obeylines-h"><code class="verb">vl</code></span> in conjunction with <span class="obeylines-h"><code class="verb">globalcheck=.true.</code></span>,
      it will perform a scan of the index space to search for overlap or orphan
      indices.
+                                                                  
+
+                                                                  
      </li>
-     <li 
-  class="enumerate" id="x41-78012x6">When the subroutine is invoked with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span> in conjunction with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">globalcheck=.false.</span></span></span>,
-     no index space scan will take place. Thus it is the responsibility of the user to
-     make sure that the indices specified in <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vl</span></span></span> have neither orphans nor overlaps; if
-     this assumption fails, results will be unpredictable.
+<li 
+  class="enumerate" id="x42-79038x6">
+     <!--l. 183--><p class="noindent" >When the subroutine is invoked with <span class="obeylines-h"><code class="verb">vl</code></span> in conjunction with
+     <span class="obeylines-h"><code class="verb">globalcheck=.false.</code></span>, no index space scan will take place. Thus it is the
+     responsibility of the user to make sure that the indices specified in <span class="obeylines-h"><code class="verb">vl</code></span> have
+     neither orphans nor overlaps; if this assumption fails, results will be
+     unpredictable.
      </li>
-     <li 
-  class="enumerate" id="x41-78014x7">Orphan and overlap indices are impossible by construction when the subroutine
-     is invoked with <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">nl</span></span></span> (alone), or <span class="obeylines-h"><span class="verb"><span 
-class="cmtt-10">vg</span></span></span>.</li></ol>
+<li 
+  class="enumerate" id="x42-79040x7">
+     <!--l. 189--><p class="noindent" >Orphan and overlap indices are impossible by construction when the
+     subroutine is invoked with <span class="obeylines-h"><code class="verb">nl</code></span> (alone), or <span class="obeylines-h"><code class="verb">vg</code></span>.</li></ol>
                                                                   
 
                                                                   

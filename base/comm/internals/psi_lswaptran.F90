@@ -248,10 +248,6 @@ contains
       call y%new_buffer(ione*size(idx%v),info)
       call y%new_comid(totxch,info)
       y%comid = mpi_request_null
-      ! The vector chooses its communication buffer for this exchange: the
-      ! shared device buffer (CUDA-aware MPI) or the host COMBUF. Same layout,
-      ! MPI gets its address in both cases (psi_c_buf_isend/irecv).
-      call y%dev_comm_begin(ione*size(idx%v))
       cbuf = y%comm_buf_ptr()
       call psb_ensure_size(totxch,prcid,info)
       ! First I post all the non blocking receives
@@ -377,7 +373,7 @@ contains
                  & nerv,nesd
           end if
           ! Exchange with itself: on the host or on the device buffer
-          call y%comm_buf_copy(snd_pt,rcv_pt,nerv)
+          call y%comm_buf_copy(snd_pt,rcv_pt,int(nerv,psb_ipk_))
         end if
         pnti   = pnti + nerv + nesd + 3
       end do
@@ -409,7 +405,6 @@ contains
       !
       if (debug) write(*,*) me,' wait'
       call y%device_wait()
-      call y%dev_comm_end()
       if (debug) write(*,*) me,' free buffer'
       call y%maybe_free_buffer(info)
       if (info == 0) call y%free_comid(info)
@@ -654,6 +649,7 @@ contains
         nesd = idx%v(pnti+nerv+psb_n_elem_send_)
         idx_pt = 1+pnti+psb_n_elem_recv_
 
+        iret = mpi_success
         if ((nerv>0).and.(proc_to_comm /= me)) then 
           call mpi_isend(y%combuf(rcv_pt),n*nerv,&
                & psb_mpi_lpk_,prcid(i),&
@@ -715,7 +711,7 @@ contains
                  & 'Fatal error in swapdata: mismatch on self send',&
                  & nerv,nesd
           end if
-          y%combuf(snd_pt:snd_pt+n*nesd-1) = y%combuf(rcv_pt:rcv_pt+n*nerv-1) 
+          y%combuf(snd_pt:snd_pt+n*nesd-1) = y%combuf(rcv_pt:rcv_pt+n*nerv-1)
         end if
         rcv_pt = rcv_pt + n*nerv
         snd_pt = snd_pt + n*nesd

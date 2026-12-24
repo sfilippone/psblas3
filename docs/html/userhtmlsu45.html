@@ -1,7 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"  
   "http://www.w3.org/TR/html4/loose.dtd">  
 <html > 
-<head><title>psb_gelp &#8212; Applies a left permutation to a dense matrix</title> 
+<head><title>psb_elp &#8212; Applies a left permutation to a dense matrix</title> 
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"> 
 <meta name="generator" content="TeX4ht (https://tug.org/tex4ht/)"> 
 <meta name="originator" content="TeX4ht (https://tug.org/tex4ht/)"> 
@@ -16,8 +16,8 @@ href="userhtmlsu44.html" >prev</a>] [<a
 href="userhtmlsu44.html#tailuserhtmlsu44.html" >prev-tail</a>] [<a 
 href="userhtmlsu42.html#tailuserhtmlsu45.html">tail</a>] [<a 
 href="userhtmlsu32.html#userhtmlsu48.html" >up</a>] </p></div>
-   <h4 class="subsectionHead"><span class="titlemark">6.16   </span> <a 
- id="x56-930006.16"></a>psb_gelp &#8212; Applies a left permutation to a dense matrix</h4>
+   <h4 class="subsectionHead"><span class="titlemark">6.16    </span> <a 
+ id="x57-940006.16"></a>psb_gelp &#8212; Applies a left permutation to a dense matrix</h4>
                                                                   
 
                                                                   
@@ -26,71 +26,88 @@ call&#x00A0;psb_gelp(trans,&#x00A0;iperm,&#x00A0;x,&#x00A0;info)
 </pre>
 <!--l. 1213--><p class="nopar" >
 <!--l. 1215--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x57-94001x6.16"></a>
 <span 
-class="cmbx-10">Type:</span> </dt><dd 
-class="description">Asynchronous.
-     </dd><dt class="description">
-<span 
-class="cmbx-10">On Entry</span> </dt><dd 
+class="pplb7t-">Type:</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1216--><p class="noindent" >Asynchronous.
+     </dd><dt class="description"><a 
+ id="x57-94002x6.16"></a>
 <span 
-class="cmbx-10">trans</span> </dt><dd 
-class="description">A character that specifies whether to permute <span 
-class="cmmi-10">A </span>or <span 
-class="cmmi-10">A</span><sup><span 
-class="cmmi-7">T</span></sup>.<br 
+class="pplb7t-">On Entry</span> </dt><dd 
+class="description">
+     <!--l. 1217--><p class="noindent" >
+     </dd><dt class="description"><a 
+ id="x57-94003x6.16"></a>
+<span 
+class="pplb7t-">trans</span> </dt><dd 
+class="description">
+     <!--l. 1218--><p class="noindent" >A character that specifies whether to permute <span 
+class="zplmr7m-">A </span>or <span 
+class="zplmr7m-">A</span><sup><span 
+class="zplmr7m-x-x-76">T</span></sup>.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: a single character with value &#8217;N&#8217; for <span 
-class="cmmi-10">A </span>or &#8217;T&#8217; for <span 
-class="cmmi-10">A</span><sup><span 
-class="cmmi-7">T</span></sup>.<br 
+class="zplmr7m-">A </span>or &#8217;T&#8217; for <span 
+class="zplmr7m-">A</span><sup><span 
+class="zplmr7m-x-x-76">T</span></sup>.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x57-94004x6.16"></a>
 <span 
-class="cmbx-10">iperm</span> </dt><dd 
-class="description">An integer array containing permutation information.<br 
+class="pplb7t-">iperm</span> </dt><dd 
+class="description">
+     <!--l. 1223--><p class="noindent" >An integer array containing permutation information.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">in</span>.<br 
+class="pplb7t-">in</span>.<br 
 class="newline" />Specified as: an integer one-dimensional array.<br 
 class="newline" />
-     </dd><dt class="description">
+     </dd><dt class="description"><a 
+ id="x57-94005x6.16"></a>
 <span 
-class="cmbx-10">x</span> </dt><dd 
-class="description">The dense matrix to be permuted.<br 
+class="pplb7t-">x</span> </dt><dd 
+class="description">
+     <!--l. 1228--><p class="noindent" >The dense matrix to be permuted.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required</span><br 
+class="pplb7t-">required</span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">inout</span>.<br 
+class="pplb7t-">inout</span>.<br 
 class="newline" />Specified as: a one or two dimensional array.<br 
 class="newline" /></dd></dl>
 <!--l. 1235--><p class="indent" >
-     <dl class="description"><dt class="description">
+     <dl class="description"><dt class="description"><a 
+ id="x57-94006x6.16"></a>
 <span 
-class="cmbx-10">On Return</span> </dt><dd 
+class="pplb7t-">On Return</span> </dt><dd 
 class="description">
-     </dd><dt class="description">
+     <!--l. 1236--><p class="noindent" >
+                                                                  
+
+                                                                  
+     </dd><dt class="description"><a 
+ id="x57-94007x6.16"></a>
 <span 
-class="cmbx-10">info</span> </dt><dd 
-class="description">Error code.<br 
+class="pplb7t-">info</span> </dt><dd 
+class="description">
+     <!--l. 1237--><p class="noindent" >Error code.<br 
 class="newline" />Scope: <span 
-class="cmbx-10">local </span><br 
+class="pplb7t-">local </span><br 
 class="newline" />Type: <span 
-class="cmbx-10">required </span><br 
+class="pplb7t-">required </span><br 
 class="newline" />Intent: <span 
-class="cmbx-10">out</span>.<br 
+class="pplb7t-">out</span>.<br 
 class="newline" />An integer value; 0 means no error has been detected.</dd></dl>
                                                                   
 

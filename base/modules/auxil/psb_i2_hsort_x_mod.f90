@@ -206,7 +206,7 @@ contains
     info=psb_success_
     if (allocated(heap%keys)) deallocate(heap%keys,stat=info)
     heap%last = -1
-    call heap%set_size(-1)
+    call heap%set_size(-1_psb_ipk_)
 
   end subroutine psb_i2_free_heap
 
@@ -346,7 +346,7 @@ contains
     if ((info == psb_success_).and.(allocated(heap%idxs))) &
          & deallocate(heap%idxs,stat=info)
     heap%last = -1
-    call heap%set_size(-1)
+    call heap%set_size(-1_psb_ipk_)
   end subroutine psb_i2_idx_free_heap
 
 end module psb_i2_hsort_x_mod

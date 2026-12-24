@@ -2287,6 +2287,38 @@ AC_MSG_RESULT($pac_cv_cuda)
 ]
 )
 
+dnl @synopsis PAC_ARG_CUDA_AWARE_MPI
+dnl
+dnl Test for --with-cuda-aware-mpi=auto|force|no
+dnl
+dnl With CUDA, the halo exchange can pass device buffers to MPI. This option
+dnl sets the default choice, which the environment variable PSB_CUDA_AWARE
+dnl overrides at run time (0, 1 or auto).
+dnl   auto   device buffers only if MPI declares CUDA support at run time
+dnl          (MPIX_Query_cuda_support), the default
+dnl   force  device buffers even if MPI cannot be asked or does not confirm
+dnl   no     host buffers
+dnl --with-cuda-aware-mpi alone means force, --without-cuda-aware-mpi means no.
+dnl
+AC_DEFUN([PAC_ARG_CUDA_AWARE_MPI],
+[AC_MSG_CHECKING([default use of CUDA-aware MPI])
+pac_cv_cuda_aware_mpi="auto";
+AC_ARG_WITH(cuda-aware-mpi,
+AS_HELP_STRING([--with-cuda-aware-mpi=auto|force|no],
+[With CUDA, default use of device buffers in the halo exchange. auto (default) if MPI declares CUDA support, force even if MPI does not confirm, no never. The environment variable PSB_CUDA_AWARE (0, 1, auto) overrides it at run time.]),
+[
+pac_cv_cuda_aware_mpi="$withval";
+]
+)
+case "$pac_cv_cuda_aware_mpi" in
+  yes|force) pac_cv_cuda_aware_mpi="force";;
+  auto|no) ;;
+  *) AC_MSG_ERROR([--with-cuda-aware-mpi must be auto, force or no, not $pac_cv_cuda_aware_mpi]);;
+esac
+AC_MSG_RESULT($pac_cv_cuda_aware_mpi)
+]
+)
+
 
 dnl @synopsis PAC_CHECK_CUDA
 dnl
@@ -2388,12 +2420,16 @@ if test "x$pac_cv_have_cuda" == "x"; then
 fi
 if test "x$pac_cv_have_cuda" == "xyes"; then
    CUDA_DIR="$pac_cv_cuda_dir"
-   LIBS="-L$pac_cv_cuda_dir/lib $LIBS"
+   LIBS="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib $LIBS"
    CUDA_INCLUDES="-I$pac_cv_cuda_dir/include"
+   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
+   if test -d "${pac_cv_cuda_dir}/../math_libs/"; then
+      CUDA_INCLUDES="$CUDA_INCLUDES -I${pac_cv_cuda_dir}/../math_libs/include"
+      CUDA_LIBDIR="$CUDA_LIBDIR  -L${pac_cv_cuda_dir}/../math_libs/lib64"
+   fi
    CUDA_DEFINES="-DHAVE_CUDA"
    CPPFLAGS="$CUDA_INCLUDES $CPPFLAGS"
-   CUDA_LIBDIR="-L$pac_cv_cuda_dir/lib64 -L$pac_cv_cuda_dir/lib"
-  CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
+   CUDA_LIBS="-lcusolver -lcusparse -lcublas -lcudart $CUDA_LIBDIR"
   LIBS="$CUDA_LIBS -lm $LIBS";
   AC_MSG_CHECKING([for CUDA version])
   AC_LINK_IFELSE([AC_LANG_SOURCE([
