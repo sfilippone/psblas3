@@ -44,18 +44,19 @@
 !
 module psb_zmex_mod
   use psb_zkrylov_mod, only : psb_z_polynomial_krylov_type, psb_z_polynomial_blockkrylov_type, &
-    psb_z_extended_krylov_type
+    psb_z_extended_krylov_type, psb_z_extended_blockkrylov_type
   use psb_base_mod, only : psb_ipk_, psb_dpk_, psb_desc_type, psb_zspmat_type, &
     psb_z_vect_type, psb_z_multivect_type, zone
   use psb_prec_mod, only : psb_zprec_type
   implicit none
   private
   public :: psb_gelyapunov, psb_zlyapunov, psb_zlyapunov_block
-  public :: psb_zlyapunov_extended
+  public :: psb_zlyapunov_extended, psb_zlyapunov_blockextended
   integer(psb_ipk_), parameter :: singular_projection = 1
 
   interface psb_gelyapunov
-    module procedure psb_zlyapunov, psb_zlyapunov_block, psb_zlyapunov_extended
+    module procedure psb_zlyapunov, psb_zlyapunov_block
+    module procedure psb_zlyapunov_extended, psb_zlyapunov_blockextended
   end interface
 
   interface
@@ -145,6 +146,39 @@ module psb_zmex_mod
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
       character, optional, intent(in) :: trans
     end subroutine psb_zlyapunov_extended
+
+    ! Solve op(A)*X + X*op(A)^T = -C*C^T by extended block Krylov projection.
+    ! X = V*Y*V^T. With adjoint=.true., use conjugate transposes on the right.
+    ! trans selects op(A) independently as 'N' (default), 'T' or 'C'.
+    ! C is an assembled multivector with linearly independent columns.
+    ! Call collectively and keep A, desc, C and prec alive as for space%init.
+    ! Build prec for A. The inner solver and basis_tol options pass through to space%init.
+    ! maxit, iter and trace count block pairs, starting at one for the initial step.
+    ! Y has order space%size*space%bsize, including a single block at initial breakdown.
+    ! tol and err refer to the Frobenius residual relative to the full right-hand side.
+    ! info=0 indicates convergence. info=-1 returns the current approximation if
+    ! the step limit or basis breakdown stops expansion before convergence.
+    module subroutine psb_zlyapunov_blockextended(space, a, desc, c, prec, Y, maxit, tol, trace, issym, &
+        info, iter, err, adjoint, solver, inner_tol, inner_maxit, inner_restart, basis_tol, trans)
+      type(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      type(psb_zspmat_type), pointer, intent(in) :: a
+      type(psb_desc_type), pointer, intent(in) :: desc
+      type(psb_z_multivect_type), pointer, intent(in) :: c
+      class(psb_zprec_type), pointer, intent(in) :: prec
+      complex(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+      character(*), optional, intent(in) :: solver
+      real(psb_dpk_), optional, intent(in) :: inner_tol, basis_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+      character, optional, intent(in) :: trans
+    end subroutine psb_zlyapunov_blockextended
 
     ! rhs_factor occupies the leading rows of the projected right-hand side factor.
     module subroutine solve_projected(h, adjoint, rhs_factor, solution, info)

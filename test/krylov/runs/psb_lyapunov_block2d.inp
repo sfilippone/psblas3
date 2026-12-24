@@ -1,4 +1,4 @@
-15                    Number of records below (last four are optional)
+29                    Number of records below (last 18 are optional)
 CSR                   Sparse matrix storage format
 2                     Spatial dimension
 6                     Interior points per axis
@@ -10,7 +10,21 @@ GAUSSIAN              RHS type: GAUSSIAN, NODE or SINE
 2                     Number of RHS columns
 0.28 0.39 0.14 1.0    Gaussian center, width and optional positive weight
 0.71 0.64 0.18 0.5
-18                    Maximum number of block iterations
+18                    Maximum outer iterations (block pairs for EXTENDED)
 1.0e-4                Relative Frobenius residual tolerance
-5                     Trace interval in blocks
+5                     Trace interval in outer iterations
 DUAL                  Equation orientation: PRIMAL (default) or DUAL
+EXTENDED              Krylov space: POLYNOMIAL or EXTENDED
+AUTO                  Inner block solver: AUTO, CG (DP-BCG) or GMRES (RGMRES)
+DIAG                  Preconditioner: NONE, DIAG or BJAC
+1.0e-5                Inner relative residual tolerance
+1000                  Inner iteration limit
+10                    Inner restart length
+ILU                   BJAC subsolver: ILU, ILUT, INVK, INVT or AINV
+NONE                  ILU variant: NONE or MILU
+NONE                  ILUT or inverse factorization scaling
+0                     Forward factorization fill
+1                     Inverse factorization fill
+0.1                   Forward drop threshold
+0.1                   Inverse drop threshold
+LLK                   AINV algorithm

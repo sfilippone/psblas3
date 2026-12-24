@@ -1,0 +1,649 @@
+!
+!                Parallel Sparse BLAS  version 3.9.0
+!      (C) Copyright 2006-2026
+!        Salvatore Filippone
+!        Alfredo Buttari
+!      (c) Copyright 2027
+!        Salvatore Filippone
+!        Fabio Durastante
+!
+!    Redistribution and use in source and binary forms, with or without
+!    modification, are permitted provided that the following conditions
+!    are met:
+!      1. Redistributions of source code must retain the above copyright
+!         notice, this list of conditions and the following disclaimer.
+!      2. Redistributions in binary form must reproduce the above copyright
+!         notice, this list of conditions, and the following disclaimer in the
+!         documentation and/or other materials provided with the distribution.
+!      3. The name of the PSBLAS group or the names of its contributors may
+!         not be used to endorse or promote products derived from this
+!         software without specific prior written permission.
+!
+!    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+!    ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+!    TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+!    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE PSBLAS GROUP OR ITS CONTRIBUTORS
+!    BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+!    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+!    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+!    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+!    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+!    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+!    POSSIBILITY OF SUCH DAMAGE.
+!
+!
+!
+!
+submodule (psb_zkrylov_mod) psb_zextended_blockkrylov_impl
+  use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
+  use psb_base_mod, only : psb_geaxpby, psb_gedots, psb_geasb, psb_geqr, psb_genrm2, psb_halo, psb_min, psb_max, &
+    psb_spmm, psb_toupper, &
+    psb_mpk_, psb_success_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_invalid_input_, &
+    psb_err_invalid_mvect_size_, psb_err_invalid_mvect_state_, psb_err_invalid_a_and_cd_state_, &
+    psb_err_invalid_matrix_sizes_
+  use psb_linsolve_mod, only : psb_krylov
+  use psb_base_linsolve_conv_mod, only : psb_istop_bn2_
+  implicit none
+  external :: zgemm
+
+contains
+  module procedure psb_z_init_extended_blockkrylov
+    class(psb_z_base_multivect_type), pointer :: start
+
+    start => v0
+    call init_block(space, a, start, desc, prec, info, maxdim, tol, issym, &
+      solver, inner_tol, inner_maxit, inner_restart, trans)
+  end procedure
+
+  module procedure psb_z_init_mvect_extended_blockkrylov
+    class(psb_z_base_multivect_type), pointer :: start
+
+    nullify(start)
+    if (associated(v0)) then
+      if (allocated(v0%v)) start => v0%v
+    end if
+    call init_block(space, a, start, desc, prec, info, maxdim, tol, issym, &
+      solver, inner_tol, inner_maxit, inner_restart, trans)
+  end procedure
+
+  subroutine init_block(space, a, v0, desc, prec, info, maxdim, tol, issym, &
+      solver, inner_tol, inner_maxit, inner_restart, trans)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    type(psb_zspmat_type), pointer, intent(in) :: a
+    class(psb_z_base_multivect_type), pointer, intent(in) :: v0
+    type(psb_desc_type), pointer, intent(in) :: desc
+    class(psb_zprec_type), pointer, intent(in) :: prec
+    integer(psb_ipk_), intent(out) :: info
+    integer(psb_ipk_), optional, intent(in) :: maxdim
+    real(psb_dpk_), optional, intent(in) :: tol
+    logical, optional, intent(in) :: issym
+    character(*), optional, intent(in) :: solver
+    real(psb_dpk_), optional, intent(in) :: inner_tol
+    integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+    character, optional, intent(in) :: trans
+    type(psb_zspmat_type), pointer :: operator
+    type(psb_desc_type), pointer :: layout
+    class(psb_z_base_multivect_type), pointer :: start
+    class(psb_zprec_type), pointer :: preconditioner
+    real(psb_dpk_) :: basis_tol, solve_tol
+    integer(psb_ipk_) :: capacity, max_solve_steps, restart, b, min_b, cleanup_info
+    character(:), allocatable :: method
+    character :: op
+    logical :: symmetric, invariant_operator
+
+    info = psb_err_invalid_a_and_cd_state_
+    if (.not. associated(desc)) return
+    if (.not. desc%is_asb()) return
+    layout => desc
+    operator => a
+    start => v0
+    preconditioner => prec
+
+    if (associated(operator)) then
+      if (operator%is_asb()) info = psb_success_
+    end if
+    call psb_max(layout%get_context(), info)
+    if (info /= psb_success_) return
+    if (layout%get_global_rows() < 1 .or. layout%get_global_rows() /= layout%get_global_cols()) then
+      info = psb_err_invalid_matrix_sizes_
+      return
+    end if
+
+    b = 0
+    if (associated(start)) then
+      if (start%is_asb() .and. start%get_nrows() >= layout%get_local_rows()) b = start%get_ncols()
+    end if
+    min_b = b
+    call psb_min(layout%get_context(), min_b)
+    call psb_max(layout%get_context(), b)
+    if (min_b /= b .or. b < 1 .or. b > layout%get_global_rows()) then
+      info = psb_err_invalid_mvect_size_
+      return
+    end if
+
+    info = psb_err_invalid_input_
+    if (associated(preconditioner)) then
+      if (allocated(preconditioner%prec)) info = psb_success_
+    end if
+    call psb_max(layout%get_context(), info)
+    if (info /= psb_success_) return
+
+    capacity = min(8_psb_ipk_, block_limit(layout, b))
+    if (present(maxdim)) capacity = min(maxdim, block_limit(layout, b))
+    basis_tol = epsilon(1.0_psb_dpk_)
+    if (present(tol)) basis_tol = tol
+    solve_tol = sqrt(epsilon(1.0_psb_dpk_))
+    if (present(inner_tol)) solve_tol = inner_tol
+    max_solve_steps = 1000
+    if (present(inner_maxit)) max_solve_steps = inner_maxit
+    restart = 10
+    if (present(inner_restart)) restart = inner_restart
+    symmetric = .false.
+    if (present(issym)) symmetric = issym
+
+    op = 'N'
+    if (present(trans)) op = psb_toupper(trans)
+    info = psb_err_invalid_input_
+    if (op /= 'N' .and. op /= 'T' .and. op /= 'C') return
+
+    ! The symmetry-dependent inner solvers apply the original operator.
+    invariant_operator = (op == 'N')
+    if (op == 'C') invariant_operator = symmetric
+    method = 'GMRES'
+    if (present(solver)) method = trim(psb_toupper(adjustl(solver)))
+
+    if (capacity < 1 .or. .not. valid_tolerance(basis_tol) .or. &
+        .not. valid_inner_controls(solve_tol, max_solve_steps, restart)) return
+    select case (method)
+    case ('CG', 'DP-BCG')
+      if (.not. invariant_operator) return
+    case ('GMRES', 'RGMRES')
+    case default
+      return
+    end select
+
+    call space%free(info)
+    call psb_max(layout%get_context(), info)
+    if (info /= psb_success_) return
+    space%desc => layout
+    space%a => operator
+    space%v0 => start
+    space%prec => preconditioner
+    space%trans = op
+    call move_alloc(method, space%solver)
+    space%issym = symmetric
+    space%bsize = b
+    space%tol = basis_tol
+    space%inner_tol = solve_tol
+    space%inner_maxit = max_solve_steps
+    space%inner_restart = restart
+
+    call start_basis(space, start, capacity, info)
+    if (info == psb_success_) call new_block(space%inner_solution, layout, start, b, info)
+    if (info /= psb_success_) then
+      call space%free(cleanup_info)
+      return
+    end if
+    call space%expand(info)
+  end subroutine init_block
+
+  module procedure psb_z_expand_v_extended_blockkrylov
+    call space%expand_dv(1_psb_ipk_, info)
+  end procedure
+
+  module procedure psb_z_expand_dv_extended_blockkrylov
+    integer(psb_ipk_) :: step
+
+    info = psb_err_invalid_input_
+    if (space%size == 0 .or. d < 0) return
+    info = psb_success_
+    do step = 1, d
+      if (space%breakdown) exit
+      call expand_pair(space, info)
+      if (info /= psb_success_) return
+    end do
+  end procedure
+
+  module procedure psb_z_reorth_extended_blockkrylov
+    type(psb_z_extended_blockkrylov_type) :: tmp
+    type(psb_z_multivect_type) :: w
+    complex(psb_dpk_), allocatable :: beta(:,:)
+    integer(psb_ipk_) :: j, b
+    integer(psb_mpk_) :: nb
+
+    info = psb_err_invalid_input_
+    if (space%size == 0) return
+    ! Rebuild in block order. Commit only after every QR and projection succeeds.
+    b = space%bsize
+    tmp%bsize = b
+    tmp%a => space%a
+    tmp%desc => space%desc
+    tmp%v0 => space%v0
+    tmp%trans = space%trans
+    tmp%issym = space%issym
+    tmp%tol = space%tol
+    call start_basis(tmp, space%V(1)%v, space%maxdim, info)
+    if (info /= psb_success_) return
+    if (space%size > 1) then
+      call new_block(w, space%desc, space%v0, b, info)
+      if (info /= psb_success_) return
+    end if
+    do j = 2, space%size
+      call psb_geaxpby(zone, space%V(j), zzero, w, space%desc, info)
+      if (info /= psb_success_) return
+      call append_blocks(tmp, w, info)
+      if (tmp%breakdown) info = psb_err_invalid_mvect_state_
+      if (info /= psb_success_) return
+    end do
+
+    ! V_old(1) = V_new(1) R, so the new starting factor is R beta_old.
+    allocate(beta(b,b), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    nb = int(b, psb_mpk_)
+    call zgemm('N', 'N', nb, nb, nb, zone, tmp%beta, nb, space%beta, nb, zzero, beta, nb)
+    call move_alloc(beta, space%beta)
+    call move_alloc(tmp%V, space%V)
+    call move_alloc(tmp%H, space%H)
+  end procedure
+
+  module procedure psb_z_squeeze_extended_blockkrylov
+    info = psb_success_
+    if (space%size > 0) call resize(space, space%size, info)
+  end procedure
+
+  module procedure psb_z_reallocate_extended_blockkrylov
+    integer(psb_ipk_) :: capacity, limit
+
+    info = psb_err_invalid_input_
+    if (space%size == 0) return
+    limit = block_limit(space%desc, space%bsize)
+    capacity = space%maxdim + min(space%maxdim, limit-space%maxdim)
+    call resize(space, capacity, info)
+  end procedure
+
+  module procedure psb_z_extended_blockkrylov_inner_info
+    iter = space%inner_iter
+    err = space%inner_err
+  end procedure
+
+  module procedure psb_z_free_extended_blockkrylov
+    integer(psb_ipk_) :: i, status
+
+    nullify(space%a, space%v0, space%desc, space%prec)
+    info = psb_success_
+    if (allocated(space%V)) then
+      do i = 1, size(space%V)
+        call space%V(i)%free(status)
+        if (info == psb_success_) info = status
+      end do
+      deallocate(space%V)
+    end if
+    if (allocated(space%beta)) deallocate(space%beta)
+    call space%inner_rhs%free(status)
+    if (info == psb_success_) info = status
+    call space%inner_solution%free(status)
+    if (info == psb_success_) info = status
+    if (allocated(space%H)) deallocate(space%H)
+    if (allocated(space%solver)) deallocate(space%solver)
+    space%size = 0
+    space%maxdim = 0
+    space%bsize = 0
+    space%tol = epsilon(1.0_psb_dpk_)
+    space%issym = .false.
+    space%breakdown = .false.
+    space%trans = 'N'
+    space%inner_tol = sqrt(epsilon(1.0_psb_dpk_))
+    space%inner_maxit = 1000
+    space%inner_restart = 10
+    space%inner_iter = 0
+    space%inner_err = huge(1.0_psb_dpk_)
+  end procedure
+
+  subroutine new_block(x, desc, mold, n, info)
+    type(psb_z_multivect_type), intent(inout) :: x
+    type(psb_desc_type), intent(in) :: desc
+    class(psb_z_base_multivect_type), intent(in) :: mold
+    integer(psb_ipk_), intent(in) :: n
+    integer(psb_ipk_), intent(out) :: info
+
+    call psb_geasb(x, desc, info, mold=mold, scratch=.true., n=n)
+    call psb_max(desc%get_context(), info)
+    if (info == psb_success_) call x%set_asb()
+  end subroutine new_block
+
+  subroutine start_basis(space, start, capacity, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    class(psb_z_base_multivect_type), intent(inout) :: start
+    integer(psb_ipk_), intent(in) :: capacity
+    integer(psb_ipk_), intent(out) :: info
+    integer(psb_ipk_) :: b, nr
+
+    b = space%bsize
+    nr = space%desc%get_local_rows()
+    call resize(space, capacity, info)
+    if (info /= psb_success_) return
+    allocate(space%beta(b,b), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    call new_block(space%inner_rhs, space%desc, start, b, info)
+    if (info /= psb_success_) return
+    call new_block(space%V(1), space%desc, start, b, info)
+    if (info /= psb_success_) return
+
+    ! Copy only owned rows. QR fills the halo of the normalized block.
+    if (nr > 0) call space%V(1)%v%axpby(nr, zone, start, zzero, info)
+    call psb_max(space%desc%get_context(), info)
+    if (info /= psb_success_) return
+    call psb_geqr(space%V(1), space%beta, space%desc, info)
+    if (info /= psb_success_) return
+    call project_block(space, 1_psb_ipk_, info)
+    if (info == psb_success_) space%size = 1
+  end subroutine start_basis
+
+  subroutine expand_pair(space, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    integer(psb_ipk_), intent(out) :: info
+    type(psb_z_multivect_type) :: w
+    integer(psb_ipk_) :: b, j, m, n, limit
+
+    info = psb_success_
+    m = space%size
+    b = space%bsize
+    n = merge(1, 2, m == 1)
+    limit = block_limit(space%desc, b)
+    if (limit-m < n) then
+      space%breakdown = .true.
+      return
+    end if
+
+    ! For m=1 only the inverse block is missing, including after a failed solve.
+    call inverse_apply(space, info)
+    if (info /= psb_success_) return
+    call new_block(w, space%desc, space%v0, n*b, info)
+    if (info /= psb_success_) return
+    if (m == 1) then
+      call psb_geaxpby(zone, space%inner_solution, zzero, w, space%desc, info)
+      if (info /= psb_success_) return
+    else
+      ! W = [op(A) V(m-1), op(A)^(-1) V(m)]. Keep both images in one QR.
+      call apply_matrix(space%a, space%desc, space%trans, space%V(m-1), space%inner_rhs, info)
+      if (info /= psb_success_) return
+      do j = 1, b
+        call psb_geaxpby(zone, space%inner_rhs, j, zzero, w, j, space%desc, info)
+        if (info /= psb_success_) return
+        call psb_geaxpby(zone, space%inner_solution, j, zzero, w, b+j, space%desc, info)
+        if (info /= psb_success_) return
+      end do
+    end if
+    call append_blocks(space, w, info)
+    if (info == psb_success_ .and. limit-space%size < 2) space%breakdown = .true.
+  end subroutine expand_pair
+
+  subroutine inverse_apply(space, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable :: rhs_norm(:), residual(:)
+    integer(psb_ipk_) :: m, steps, remaining, restart
+
+    space%inner_iter = 0
+    space%inner_err = huge(1.0_psb_dpk_)
+    info = psb_err_invalid_input_
+    if (.not. valid_inner_controls(space%inner_tol, space%inner_maxit, space%inner_restart)) return
+    m = space%size
+    rhs_norm = psb_genrm2(space%V(m), space%desc, info)
+    if (info /= psb_success_) return
+    call space%inner_solution%set(zzero)
+    do while (space%inner_iter < space%inner_maxit)
+      remaining = space%inner_maxit-space%inner_iter
+      restart = min(space%inner_restart, remaining)
+      call psb_geaxpby(zone, space%V(m), zzero, space%inner_rhs, space%desc, info)
+      if (info /= psb_success_) return
+      call psb_krylov(space%solver, space%a, space%prec, space%inner_rhs, space%inner_solution, &
+        space%inner_tol, space%desc, info, itmax=remaining, iter=steps, irst=restart, &
+        istop=psb_istop_bn2_, trans=space%trans)
+      call psb_max(space%desc%get_context(), info)
+      if (info /= psb_success_) return
+      space%inner_iter = space%inner_iter + steps
+
+      ! Check each original right-hand side. A recursive estimate may stop early.
+      call apply_matrix(space%a, space%desc, space%trans, space%inner_solution, space%inner_rhs, info)
+      if (info /= psb_success_) return
+      call psb_geaxpby(zone, space%V(m), -zone, space%inner_rhs, space%desc, info)
+      if (info /= psb_success_) return
+      residual = psb_genrm2(space%inner_rhs, space%desc, info)
+      if (info /= psb_success_) return
+      if (any(.not. ieee_is_finite(residual))) exit
+      space%inner_err = maxval(residual/rhs_norm)
+      if (space%inner_err <= space%inner_tol) return
+      if (steps <= 0) exit
+    end do
+    info = psb_err_from_subroutine_
+  end subroutine inverse_apply
+
+  subroutine append_blocks(space, w, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    type(psb_z_multivect_type), intent(inout) :: w
+    integer(psb_ipk_), intent(out) :: info
+    type(psb_z_multivect_type) :: q
+    complex(psb_dpk_), allocatable :: coeff(:,:), r(:,:)
+    real(psb_dpk_), allocatable :: scale(:), norm(:)
+    real(psb_dpk_) :: rank_tol
+    integer(psb_ipk_) :: b, width, m, last, i, j, pass, status
+
+    b = space%bsize
+    m = space%size
+    width = w%get_ncols()
+    last = m + width/b
+    allocate(coeff(b,width), r(width,width), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    scale = psb_genrm2(w, space%desc, info)
+    if (info /= psb_success_) return
+    do pass = 1, 2
+      do i = 1, m
+        call psb_gedots(space%V(i), w, coeff, space%desc, info)
+        if (info /= psb_success_) return
+        call psb_geaxpby(space%V(i), -coeff, w, space%desc, info, upd_flag=.true.)
+        if (info /= psb_success_) return
+      end do
+    end do
+
+    ! Scale columns independently so forward and inverse images of very
+    ! different magnitudes do not bias the rank test of the joint QR.
+    norm = psb_genrm2(w, space%desc, info)
+    if (info /= psb_success_) return
+    if (any(.not. ieee_is_finite(norm)) .or. any(.not. ieee_is_finite(scale))) then
+      info = psb_err_invalid_input_
+      return
+    end if
+    ! Use the QR roundoff threshold for [V,W] before normalizing W.
+    ! Otherwise scaling can promote roundoff in a dependent image to a full block.
+    rank_tol = max(space%tol, real(last*b,psb_dpk_)*epsilon(1.0_psb_dpk_))
+    if (any(norm <= rank_tol*scale)) then
+      space%breakdown = .true.
+      return
+    end if
+    call new_block(q, space%desc, space%v0, width, info)
+    if (info /= psb_success_) return
+    do j = 1, width
+      call psb_geaxpby(zone/norm(j), w, j, zzero, q, j, space%desc, info)
+      if (info /= psb_success_) return
+    end do
+    if (width > b) then
+      call w%free(info)
+      call psb_max(space%desc%get_context(), info)
+      if (info /= psb_success_) return
+    end if
+    call psb_geqr(q, r, space%desc, info)
+    if (info == psb_err_invalid_mvect_state_) then
+      space%breakdown = .true.
+      info = psb_success_
+      return
+    end if
+    if (info /= psb_success_) return
+    do j = 1, width
+      if (abs(r(j,j))*norm(j) <= rank_tol*scale(j)) then
+        space%breakdown = .true.
+        return
+      end if
+    end do
+
+    ! Retain only complete pairs. H(1:m*b,1:m*b) is untouched until success.
+    if (last > space%maxdim) then
+      call space%reallocate(info)
+      if (info /= psb_success_) return
+    end if
+    do i = m+1, last
+      if (width == b) then
+        call move_alloc(q%v, space%V(i)%v)
+      else
+        call new_block(space%V(i), space%desc, space%v0, b, info)
+        if (info /= psb_success_) exit
+        do j = 1, b
+          call psb_geaxpby(zone, q, (i-m-1)*b+j, zzero, space%V(i), j, space%desc, info)
+          if (info /= psb_success_) exit
+        end do
+        if (info /= psb_success_) exit
+        call psb_halo(space%V(i), space%desc, info)
+        if (info /= psb_success_) exit
+      end if
+      call project_block(space, i, info)
+      if (info /= psb_success_) exit
+    end do
+    if (info == psb_success_) then
+      space%size = last
+    else
+      do i = m+1, last
+        call space%V(i)%free(status)
+      end do
+    end if
+  end subroutine append_blocks
+
+  subroutine project_block(space, j, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    integer(psb_ipk_), intent(in) :: j
+    integer(psb_ipk_), intent(out) :: info
+    complex(psb_dpk_), allocatable :: coeff(:,:)
+    integer(psb_ipk_) :: b, i, first, last
+
+    b = space%bsize
+    first = (j-1)*b+1
+    last = j*b
+    allocate(coeff(b,b), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    ! Project the actual products, including the effect of inexact inverse solves.
+    call apply_matrix(space%a, space%desc, space%trans, space%V(j), space%inner_rhs, info)
+    if (info /= psb_success_) return
+    do i = 1, j
+      call psb_gedots(space%V(i), space%inner_rhs, coeff, space%desc, info)
+      if (info /= psb_success_) return
+      space%H((i-1)*b+1:i*b,first:last) = coeff
+    end do
+    if (space%issym) then
+      space%H(first:last,first:last) = 0.5_psb_dpk_*coeff + 0.5_psb_dpk_*transpose(conjg(coeff))
+      space%H(first:last,1:first-1) = transpose(conjg(space%H(1:first-1,first:last)))
+    else if (j > 1) then
+      ! H(j,i) = (op(A)^* V(j))^* V(i). No products with old blocks are repeated.
+      call apply_matrix(space%a, space%desc, space%trans, space%V(j), space%inner_rhs, info, adjoint=.true.)
+      if (info /= psb_success_) return
+      do i = 1, j-1
+        call psb_gedots(space%inner_rhs, space%V(i), coeff, space%desc, info)
+        if (info /= psb_success_) return
+        space%H(first:last,(i-1)*b+1:i*b) = coeff
+      end do
+    end if
+  end subroutine project_block
+
+  subroutine apply_matrix(a, desc, op, x, y, info, adjoint)
+    type(psb_zspmat_type), intent(in) :: a
+    type(psb_desc_type), intent(in) :: desc
+    character, intent(in) :: op
+    type(psb_z_multivect_type), intent(inout) :: x, y
+    integer(psb_ipk_), intent(out) :: info
+    logical, optional, intent(in) :: adjoint
+    type(psb_z_multivect_type) :: input
+    character :: trans
+    logical :: conjugate
+
+    trans = op
+    if (present(adjoint)) then
+      if (adjoint) trans = merge('C', 'N', op == 'N')
+    end if
+    conjugate = .false.
+    ! The adjoint of a plain transpose applies conj(A) via conj(A*conj(x)).
+    conjugate = op == 'T' .and. trans == 'N'
+    if (conjugate .or. (trans /= 'N' .and. size(desc%ovrlap_elem,1) > 0)) then
+      ! Transposed products average shared input rows. Keep the basis intact.
+      call new_block(input, desc, x%v, x%get_ncols(), info)
+      if (info /= psb_success_) return
+      if (conjugate) then
+        call input%set(conjg(x%get_vect()))
+      else
+        call psb_geaxpby(zone, x, zzero, input, desc, info)
+        if (info /= psb_success_) return
+      end if
+      call psb_spmm(zone, a, input, zzero, y, desc, info, trans=trans)
+      if (info == psb_success_ .and. conjugate) call y%set(conjg(y%get_vect()))
+    else
+      call psb_spmm(zone, a, x, zzero, y, desc, info, trans=trans)
+    end if
+    call psb_max(desc%get_context(), info)
+  end subroutine apply_matrix
+
+  subroutine resize(space, capacity, info)
+    class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+    integer(psb_ipk_), intent(in), value :: capacity
+    integer(psb_ipk_), intent(out) :: info
+    type(psb_z_multivect_type), allocatable :: basis(:)
+    complex(psb_dpk_), allocatable :: h(:,:)
+    integer(psb_ipk_) :: i, n
+
+    info = psb_success_
+    if (capacity == space%maxdim) return
+    n = capacity*space%bsize
+    allocate(basis(capacity), h(n,n), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    h = zzero
+    n = space%size*space%bsize
+    if (n > 0) h(1:n,1:n) = space%H(1:n,1:n)
+    ! Transfer ownership of each block, including its device storage.
+    do i = 1, space%size
+      call move_alloc(space%V(i)%v, basis(i)%v)
+    end do
+    call move_alloc(basis, space%V)
+    call move_alloc(h, space%H)
+    space%maxdim = capacity
+  end subroutine resize
+
+  function block_limit(desc, b) result(limit)
+    type(psb_desc_type), intent(in) :: desc
+    integer(psb_ipk_), intent(in) :: b
+    integer(psb_ipk_) :: limit
+
+    limit = int(min(desc%get_global_rows()/b, int(huge(b)/b,psb_lpk_)),psb_ipk_)
+  end function block_limit
+
+  logical function valid_tolerance(tol)
+    real(psb_dpk_), intent(in) :: tol
+
+    valid_tolerance = ieee_is_finite(tol) .and. tol >= 0.0_psb_dpk_ .and. tol <= 1.0_psb_dpk_
+  end function valid_tolerance
+
+  logical function valid_inner_controls(tol, maxit, restart)
+    real(psb_dpk_), intent(in) :: tol
+    integer(psb_ipk_), intent(in) :: maxit, restart
+
+    valid_inner_controls = valid_tolerance(tol) .and. tol > 0.0_psb_dpk_ .and. maxit > 0 .and. restart > 0
+  end function valid_inner_controls
+
+  subroutine check_allocation(desc, info)
+    type(psb_desc_type), intent(in) :: desc
+    integer(psb_ipk_), intent(inout) :: info
+
+    if (info /= psb_success_) info = psb_err_alloc_dealloc_
+    call psb_max(desc%get_context(), info)
+  end subroutine check_allocation
+end submodule psb_zextended_blockkrylov_impl

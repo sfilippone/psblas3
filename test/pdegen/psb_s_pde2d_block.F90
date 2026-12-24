@@ -657,7 +657,7 @@ program psb_s_pde2d_block
   type(psb_i_base_vect_type), target        :: ivect
   type(psb_s_base_vect_type), target      :: dvect
   type(psb_s_base_multivect_type), target :: dmvect
-  class(psb_s_base_sparse_mat), pointer     :: amold, build_mold, pmold
+  class(psb_s_base_sparse_mat), pointer     :: amold
   class(psb_i_base_vect_type), pointer        :: imold => ivect
   class(psb_s_base_vect_type), pointer      :: vmold => dvect
   class(psb_s_base_multivect_type), pointer :: mvmold => dmvect
@@ -815,21 +815,13 @@ program psb_s_pde2d_block
   call psb_cuda_init(ctxt)
 #endif
 
-  ! HDIA and HDIAG lack the row and diagonal extraction needed for setup.
-  build_mold => amold
-  select type (amold)
-  class is (psb_s_hdia_sparse_mat)
-    if (psb_toupper(ptype) == 'BJAC' .or. psb_toupper(ptype) == 'DIAG') build_mold => acsr
-  end select
-  pmold => build_mold
-
   !
   !  allocate and fill in the coefficient matrix, rhs and initial guess
   !
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   call psb_gen_pde2d(ctxt,idim,nrhs,a,bv,xxv,desc_a,afmt,info,&
-       & partition=ipart,amold=build_mold,vmold=mvmold,imold=imold)
+       & partition=ipart,amold=amold,vmold=mvmold,imold=imold)
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
   if(info /= psb_success_) then
@@ -852,12 +844,9 @@ program psb_s_pde2d_block
       call prec%set('sub_solve',       parms%alg,   info)
       select case (psb_toupper(parms%alg))
       case ("ILU")
-        ! Keep triangular factors in CSR for the local solves.
-        pmold => acsr
         call prec%set('sub_fillin',      parms%fill,       info)
         call prec%set('ilu_alg',         parms%ilu_alg,    info)
       case ("ILUT")
-        pmold => acsr
         call prec%set('sub_fillin',      parms%fill,       info)
         call prec%set('sub_iluthrs',     parms%thresh,     info)
         call prec%set('ilut_scale',      parms%ilut_scale, info)
@@ -885,8 +874,7 @@ program psb_s_pde2d_block
 
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call prec%build(a,desc_a,info,amold=pmold,vmold=vmold,imold=imold)
-  if (info == psb_success_ .and. .not.associated(build_mold,amold)) call a%cscnv(info,mold=amold)
+  call prec%build(a,desc_a,info,amold=amold,vmold=vmold,imold=imold)
   if(info /= psb_success_) then
     info=psb_err_from_subroutine_
     ch_err='psb_precbld'
@@ -897,6 +885,13 @@ program psb_s_pde2d_block
   tprec = psb_wtime()-t1
 
   call psb_amx(ctxt,tprec)
+  call prec%allocate_wrk(info,vmold=vmold)
+  if(info /= psb_success_) then
+    info=psb_err_from_subroutine_
+    ch_err='psb_precbld'
+    call psb_errpush(info,name,a_err=ch_err)
+    goto 9999
+  end if
 
   if (iam == psb_root_) write(psb_out_unit,'("Preconditioner time : ",es12.5)')tprec
   if (iam == psb_root_) write(psb_out_unit,'(" ")')

@@ -16,6 +16,10 @@ add_library(krylov STATIC
   impl/psb_dextended_krylov_impl.f90
   impl/psb_cextended_krylov_impl.f90
   impl/psb_zextended_krylov_impl.f90
+  impl/psb_sextended_blockkrylov_impl.f90
+  impl/psb_dextended_blockkrylov_impl.f90
+  impl/psb_cextended_blockkrylov_impl.f90
+  impl/psb_zextended_blockkrylov_impl.f90
   psb_smex_mod.f90
   psb_dmex_mod.f90
   psb_cmex_mod.f90
@@ -33,6 +37,10 @@ add_library(krylov STATIC
   impl/psb_dextended_mex_impl.f90
   impl/psb_cextended_mex_impl.f90
   impl/psb_zextended_mex_impl.f90
+  impl/psb_sblockextended_mex_impl.f90
+  impl/psb_dblockextended_mex_impl.f90
+  impl/psb_cblockextended_mex_impl.f90
+  impl/psb_zblockextended_mex_impl.f90
 )
 set_target_properties(krylov PROPERTIES
   OUTPUT_NAME psb_krylov
@@ -42,4 +50,5 @@ target_link_libraries(krylov PUBLIC linsolve)
 
 # Make the linsolve library available before Krylov compilation starts.
 add_custom_target(krylov_linsolve_archive DEPENDS "$<TARGET_FILE:linsolve>")
+add_dependencies(krylov_linsolve_archive linsolve)
 add_dependencies(krylov krylov_linsolve_archive)

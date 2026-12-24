@@ -924,6 +924,13 @@ program psb_s_pde3d
   tprec = psb_wtime()-t1
 
   call psb_amx(ctxt,tprec)
+  call prec%allocate_wrk(info,vmold=vmold)
+  if(info /= psb_success_) then
+    info=psb_err_from_subroutine_
+    ch_err='psb_precbld'
+    call psb_errpush(info,name,a_err=ch_err)
+    goto 9999
+  end if
 
   if (iam == psb_root_) write(psb_out_unit,'("Preconditioner time : ",es12.5)')tprec
   if (iam == psb_root_) write(psb_out_unit,'(" ")')

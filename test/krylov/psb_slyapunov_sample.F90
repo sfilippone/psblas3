@@ -39,7 +39,7 @@ program psb_slyapunov_sample
   type(psb_s_dns_sparse_mat), target  :: adns
   type(psb_i_base_vect_type), target        :: ivect
   type(psb_s_base_vect_type), target      :: dvect
-  class(psb_s_base_sparse_mat), pointer     :: amold, build_mold, pmold
+  class(psb_s_base_sparse_mat), pointer     :: amold
   class(psb_i_base_vect_type), pointer        :: imold => ivect
   class(psb_s_base_vect_type), pointer      :: vmold => dvect
 #if defined(PSB_HAVE_CUDA)
@@ -209,14 +209,6 @@ program psb_slyapunov_sample
     end select
   end if
 
-  ! HDIA and HDIAG lack the row and diagonal extraction needed for setup.
-  build_mold => amold
-  select type (amold)
-  class is (psb_s_hdia_sparse_mat)
-    if (extended .and. (ptype == 'BJAC' .or. ptype == 'DIAG')) build_mold => acsr
-  end select
-  pmold => build_mold
-
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   call assemble()
@@ -251,12 +243,9 @@ program psb_slyapunov_sample
       call check(info, 'set BJAC subsolver')
       select case (psb_toupper(parms%alg))
       case ('ILU')
-        ! Keep triangular factors in CSR for the local solves.
-        pmold => acsr
         call prec%set('sub_fillin', parms%fill, info)
         if (info == psb_success_) call prec%set('ilu_alg', parms%ilu_alg, info)
       case ('ILUT')
-        pmold => acsr
         call prec%set('sub_fillin', parms%fill, info)
         if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
         if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
@@ -281,16 +270,14 @@ program psb_slyapunov_sample
 
     call psb_barrier(ctxt)
     t1 = psb_wtime()
-    call prec%build(a,desc,info,amold=pmold,vmold=vmold,imold=imold)
+    call prec%build(a,desc,info,amold=amold,vmold=vmold,imold=imold)
     call check(info, 'build preconditioner')
-    if (.not.associated(build_mold,amold)) then
-      call a%cscnv(info,mold=amold)
-      call check(info, 'convert matrix to requested format')
-    end if
     tprec = psb_wtime() - t1
     call psb_amx(ctxt,tprec)
     call prec%descr(info)
     call check(info, 'describe preconditioner')
+    call prec%allocate_wrk(info,vmold=vmold)
+    call check(info, 'allocate preconditioner workspace')
   end if
 
   call psb_barrier(ctxt)
@@ -359,6 +346,8 @@ program psb_slyapunov_sample
   if (extended) then
     call extended_space%free(info)
     call check(info, 'free extended Krylov space')
+    call prec%free_wrk(info)
+    call check(info, 'free workspace for preconditioner')
     call prec%free(info)
     call check(info, 'free preconditioner')
   else
@@ -570,7 +559,7 @@ contains
 
     call psb_cdasb(desc,status,mold=imold)
     call check(status, 'assemble descriptor')
-    call psb_spasb(a,desc,status,mold=build_mold)
+    call psb_spasb(a,desc,status,mold=amold)
     call check(status, 'assemble sparse matrix')
     call psb_geasb(c,desc,status,mold=vmold)
     call check(status, 'assemble sensor vector')

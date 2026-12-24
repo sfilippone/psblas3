@@ -6,7 +6,10 @@
 ! RHS type (GAUSSIAN, NODE, or SINE), and the number of columns.
 ! Read one record per column: d coordinates and sigma for GAUSSIAN, or
 ! d interior node/mode indices for NODE/SINE. Each record can end with a weight.
-! Optional final records are maxit (in blocks), tolerance, trace, and PRIMAL/DUAL.
+! Optional records are maxit, tolerance, trace, PRIMAL/DUAL, and the rank-1
+! solver options below. Count blocks for POLYNOMIAL and block pairs for EXTENDED.
+! Select the basis, inner solver, preconditioner, inner tolerance, iteration limit
+! and restart length. BJAC options follow in pdegen order.
 program psb_dlyapunov_block_sample
   use, intrinsic :: iso_fortran_env, only : iostat_end
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
@@ -15,8 +18,9 @@ program psb_dlyapunov_block_sample
 #if defined(PSB_HAVE_CUDA)
   use psb_cuda_mod
 #endif
-  use psb_krylov_mod, only : psb_d_polynomial_blockkrylov_type
+  use psb_krylov_mod, only : psb_d_polynomial_blockkrylov_type, psb_d_extended_blockkrylov_type
   use psb_mex_mod, only : psb_gelyapunov
+  use psb_prec_mod, only : psb_dprec_type
 !$ use omp_lib, only : omp_get_num_threads
   implicit none
 
@@ -24,7 +28,9 @@ program psb_dlyapunov_block_sample
   type(psb_desc_type), target :: desc
   type(psb_dspmat_type), target :: a
   type(psb_d_multivect_type), target :: c
+  type(psb_dprec_type), target :: prec
   type(psb_d_polynomial_blockkrylov_type) :: space
+  type(psb_d_extended_blockkrylov_type) :: extended_space
   real(psb_dpk_), allocatable :: y(:,:)
 
   ! Support for multiple matrix formats
@@ -37,9 +43,11 @@ program psb_dlyapunov_block_sample
   type(psb_d_hdia_sparse_mat), target :: ahdia
   type(psb_d_dns_sparse_mat), target  :: adns
   type(psb_i_base_vect_type), target        :: ivect
+  type(psb_d_base_vect_type), target      :: dvect
   type(psb_d_base_multivect_type), target :: dmvect
   class(psb_d_base_sparse_mat), pointer     :: amold
   class(psb_i_base_vect_type), pointer        :: imold => ivect
+  class(psb_d_base_vect_type), pointer      :: vmold => dvect
   class(psb_d_base_multivect_type), pointer :: mvmold => dmvect
 #if defined(PSB_HAVE_CUDA)
   type(psb_d_cuda_hlg_sparse_mat), target   :: ahlg
@@ -47,6 +55,7 @@ program psb_dlyapunov_block_sample
   type(psb_d_cuda_elg_sparse_mat), target   :: aelg
   type(psb_d_cuda_hdiag_sparse_mat), target :: ahdiag
   type(psb_i_vect_cuda), target               :: ivgpu
+  type(psb_d_vect_cuda), target             :: dvgpu
   type(psb_d_multivect_cuda), target        :: dmvgpu
 #endif
 
@@ -59,13 +68,22 @@ program psb_dlyapunov_block_sample
   real(psb_dpk_), parameter :: pi = acos(-1.0_psb_dpk_)
   character(16) :: rhs = 'gaussian'
   character(16) :: afmt = '', equation = 'PRIMAL'
+  character(16) :: basis = 'POLYNOMIAL', solver = 'AUTO', ptype = 'DIAG'
+  integer(psb_ipk_) :: inner_maxit = 1000, inner_restart = 10
+  real(psb_dpk_) :: inner_tol = sqrt(epsilon(1.0_psb_dpk_))
+  type ainvparms
+    character(16) :: alg = 'ILU', ilu_alg = 'NONE', ilut_scale = 'NONE', orth_alg = 'LLK'
+    integer(psb_ipk_) :: fill = 0, inv_fill = 1
+    real(psb_dpk_) :: thresh = 0.1_psb_dpk_, inv_thresh = 0.1_psb_dpk_
+  end type ainvparms
+  type(ainvparms) :: parms
 
   integer(psb_mpk_) :: me, np
   integer(psb_ipk_) :: info, solve_info, iter, axis, nth
   integer(psb_lpk_) :: n, stride(3)
-  real(psb_dpk_) :: t1, tcreate, tsolve
+  real(psb_dpk_) :: t1, tcreate, tsolve, tprec
   real(psb_dpk_) :: h, diffusion, advection, sub(3), diag(3), sup(3), residual
-  logical :: upwind(3), symmetric
+  logical :: upwind(3), symmetric, extended, positive_prec
 
   call psb_init(ctxt)
   call psb_info(ctxt, me, np)
@@ -85,60 +103,74 @@ program psb_dlyapunov_block_sample
 #ifdef PSB_HAVE_CUDA
     case("HLG")
       amold => ahlg
+      vmold => dvgpu
       mvmold => dmvgpu
       imold => ivgpu
     case("CSRG")
       amold => acsrg
+      vmold => dvgpu
       mvmold => dmvgpu
       imold => ivgpu
     case("HDIAG")
       amold => ahdiag
+      vmold => dvgpu
       mvmold => dmvgpu
       imold => ivgpu
     case("ELG")
       amold => aelg
+      vmold => dvgpu
       mvmold => dmvgpu
       imold => ivgpu
 #endif
     case("CSR")
       amold => acsr
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("HLL")
       amold => ahll
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("ELL")
       amold => aell
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("CSC")
       amold => acsc
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("COO")
       amold => acoo
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("DIA")
       amold => adia
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("HDIA")
       amold => ahdia
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case("ADNS","DNS")
       amold => adns
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
     case default
 #ifdef PSB_HAVE_CUDA
       amold => ahlg
+      vmold => dvgpu
       mvmold => dmvgpu
       imold => ivgpu
 #else
       amold => acsr
+      vmold => dvect
       mvmold => dmvect
       imold => ivect
 #endif
@@ -182,6 +214,29 @@ program psb_dlyapunov_block_sample
     ieee_is_finite(sum(diag(1:d))+alpha)), 'stencil coefficients')
 
   symmetric = all(velocity(1:d) == 0)
+  extended = (basis == 'EXTENDED')
+  if (extended) then
+    select case (ptype)
+    case ('NONE','NOPREC','DIAG','BJAC')
+    case default
+      call check(psb_err_invalid_input_, 'preconditioner must be NONE, DIAG or BJAC')
+    end select
+    if (.not. ieee_is_finite(inner_tol) .or. inner_tol <= 0 .or. inner_tol > 1 .or. &
+        inner_maxit < 1 .or. inner_restart < 1) &
+      call check(psb_err_invalid_input_, 'require 0 < inner tolerance <= 1 and positive iteration and restart limits')
+
+    positive_prec = (ptype /= 'BJAC')
+    if (solver == 'AUTO') solver = trim(merge('CG   ','GMRES',symmetric .and. positive_prec))
+    select case (solver)
+    case ('CG','DP-BCG')
+      if (.not. symmetric .or. .not. positive_prec) &
+        call check(psb_err_invalid_input_, 'selected inner solver requires zero velocity and NONE or DIAG')
+    case ('GMRES','RGMRES')
+    case default
+      call check(psb_err_invalid_input_, 'unknown block inner solver: '//trim(solver))
+    end select
+  end if
+
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   call assemble()
@@ -195,13 +250,76 @@ program psb_dlyapunov_block_sample
     end do
     write(psb_out_unit,'(2a)') 'Lyapunov equation: ', trim(equation)
     write(psb_out_unit,'(a,a,a,i0)') 'RHS type: ', trim(rhs), ', rank: ', rhs_rank
-    write(psb_out_unit,'(2a)') 'Krylov basis: block ', trim(merge('Lanczos', 'Arnoldi', symmetric))
+    if (extended) then
+      write(psb_out_unit,'(2a)') 'Krylov basis: ', trim(basis)
+    else
+      write(psb_out_unit,'(4a)') 'Krylov basis: ', trim(basis), ' / block ', trim(merge('Lanczos', 'Arnoldi', symmetric))
+    end if
+  end if
+
+  if (extended) then
+    if (me == psb_root_) then
+      write(psb_out_unit,'(2a)') 'Inner solver: ', trim(solver)
+      write(psb_out_unit,'(a,es12.5)') 'Inner relative tolerance: ', inner_tol
+      write(psb_out_unit,'(a,i0,a,i0)') 'Inner iteration limit: ', inner_maxit, ', restart: ', inner_restart
+      write(psb_out_unit,'(2a)') 'Preconditioner: ', trim(ptype)
+    end if
+    call prec%init(ctxt,ptype,info)
+    call check(info, 'initialize preconditioner')
+
+    ! Set the options for the BJAC preconditioner.
+    if (psb_toupper(ptype) == 'BJAC') then
+      call prec%set('sub_solve', parms%alg, info)
+      call check(info, 'set BJAC subsolver')
+      select case (psb_toupper(parms%alg))
+      case ('ILU')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('ilu_alg', parms%ilu_alg, info)
+      case ('ILUT')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      case ('AINV')
+        call prec%set('inv_thresh', parms%inv_thresh, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+        if (info == psb_success_) call prec%set('ainv_alg', parms%orth_alg, info)
+      case ('INVK')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      case ('INVT')
+        call prec%set('sub_fillin', parms%fill, info)
+        if (info == psb_success_) call prec%set('inv_fillin', parms%inv_fill, info)
+        if (info == psb_success_) call prec%set('sub_iluthrs', parms%thresh, info)
+        if (info == psb_success_) call prec%set('inv_thresh', parms%inv_thresh, info)
+        if (info == psb_success_) call prec%set('ilut_scale', parms%ilut_scale, info)
+      end select
+      call check(info, 'set BJAC options')
+    end if
+
+    call psb_barrier(ctxt)
+    t1 = psb_wtime()
+    call prec%build(a,desc,info,amold=amold,vmold=vmold,imold=imold)
+    call check(info, 'build preconditioner')
+    tprec = psb_wtime() - t1
+    call psb_amx(ctxt,tprec)
+    call prec%descr(info)
+    call check(info, 'describe preconditioner')
+    ! Allocate work in preconditioner
+    call prec%allocate_wrk(info,vmold=vmold)
   end if
 
   call psb_barrier(ctxt)
   t1 = psb_wtime()
-  call psb_gelyapunov(space, a, desc, c, y, maxit, tol, trace=trace, issym=symmetric, &
-    info=solve_info, iter=iter, err=residual)
+  if (extended) then
+    call psb_gelyapunov(extended_space, a, desc, c, prec, y, maxit, tol, trace=trace, issym=symmetric, &
+      info=solve_info, iter=iter, err=residual, solver=solver, inner_tol=inner_tol, inner_maxit=inner_maxit, &
+      inner_restart=inner_restart)
+  else
+    call psb_gelyapunov(space, a, desc, c, y, maxit, tol, trace=trace, issym=symmetric, &
+      info=solve_info, iter=iter, err=residual)
+  end if
   if (solve_info /= -1) call check(solve_info, 'Lyapunov solve')
   ! Recover the Gramian for the positive RHS by linearity in the RHS.
   y = -y
@@ -210,8 +328,17 @@ program psb_dlyapunov_block_sample
   call psb_amx(ctxt,tsolve)
   call print_performance()
 
-  call space%free(info)
-  call check(info, 'free Krylov space')
+  if (extended) then
+    call extended_space%free(info)
+    call check(info, 'free extended Krylov space')
+    call prec%free_wrk(info)
+    call check(info, 'free workspace for preconditioner')
+    call prec%free(info)
+    call check(info, 'free preconditioner')
+  else
+    call space%free(info)
+    call check(info, 'free polynomial Krylov space')
+  end if
   call psb_gefree(c, desc, info)
   call check(info, 'free RHS multivector')
   call psb_spfree(a, desc, info)
@@ -261,8 +388,8 @@ contains
       if (rhs_rank < 2) call check(psb_err_invalid_input_, 'RHS rank must be at least two')
       if (rhs_rank > huge(0_psb_mpk_)/rhs_rank) &
         call check(psb_err_invalid_mvect_size_, 'RHS rank exceeds the QR message size limit')
-      if (npar < 9 + rhs_rank .or. npar > 13 + rhs_rank) &
-        call check(psb_err_invalid_input_, 'record count must be between 9 plus RHS rank and 13 plus RHS rank')
+      if (npar < 9 + rhs_rank .or. npar > 27 + rhs_rank) &
+        call check(psb_err_invalid_input_, 'record count must be between 9 plus RHS rank and 27 plus RHS rank')
       noptional = npar - 9 - rhs_rank
       rhs = psb_toupper(rhs)
       afmt = psb_toupper(afmt)
@@ -299,9 +426,30 @@ contains
       if (status == 0 .and. noptional >= 2) read(inp_unit,*,iostat=status,iomsg=message) tol
       if (status == 0 .and. noptional >= 3) read(inp_unit,*,iostat=status,iomsg=message) trace
       if (status == 0 .and. noptional >= 4) read(inp_unit,*,iostat=status,iomsg=message) equation
+      if (status == 0 .and. noptional >= 5) read(inp_unit,*,iostat=status,iomsg=message) basis
+      if (status == 0 .and. noptional >= 6) read(inp_unit,*,iostat=status,iomsg=message) solver
+      if (status == 0 .and. noptional >= 7) read(inp_unit,*,iostat=status,iomsg=message) ptype
+      if (status == 0 .and. noptional >= 8) read(inp_unit,*,iostat=status,iomsg=message) inner_tol
+      if (status == 0 .and. noptional >= 9) read(inp_unit,*,iostat=status,iomsg=message) inner_maxit
+      if (status == 0 .and. noptional >= 10) read(inp_unit,*,iostat=status,iomsg=message) inner_restart
+      if (status == 0 .and. noptional >= 11) read(inp_unit,*,iostat=status,iomsg=message) parms%alg
+      if (status == 0 .and. noptional >= 12) read(inp_unit,*,iostat=status,iomsg=message) parms%ilu_alg
+      if (status == 0 .and. noptional >= 13) read(inp_unit,*,iostat=status,iomsg=message) parms%ilut_scale
+      if (status == 0 .and. noptional >= 14) read(inp_unit,*,iostat=status,iomsg=message) parms%fill
+      if (status == 0 .and. noptional >= 15) read(inp_unit,*,iostat=status,iomsg=message) parms%inv_fill
+      if (status == 0 .and. noptional >= 16) read(inp_unit,*,iostat=status,iomsg=message) parms%thresh
+      if (status == 0 .and. noptional >= 17) read(inp_unit,*,iostat=status,iomsg=message) parms%inv_thresh
+      if (status == 0 .and. noptional >= 18) read(inp_unit,*,iostat=status,iomsg=message) parms%orth_alg
       close(inp_unit)
       if (status /= 0) call check(psb_err_invalid_input_, 'read solver parameters: '//trim(message))
       equation = psb_toupper(equation)
+      basis = psb_toupper(basis)
+      solver = psb_toupper(solver)
+      ptype = psb_toupper(ptype)
+      parms%alg = psb_toupper(parms%alg)
+      parms%ilu_alg = psb_toupper(parms%ilu_alg)
+      parms%ilut_scale = psb_toupper(parms%ilut_scale)
+      parms%orth_alg = psb_toupper(parms%orth_alg)
       call validate_input()
     end if
 
@@ -321,6 +469,20 @@ contains
     call psb_bcast(ctxt,tol)
     call psb_bcast(ctxt,trace)
     call psb_bcast(ctxt,equation)
+    call psb_bcast(ctxt,basis)
+    call psb_bcast(ctxt,solver)
+    call psb_bcast(ctxt,ptype)
+    call psb_bcast(ctxt,inner_tol)
+    call psb_bcast(ctxt,inner_maxit)
+    call psb_bcast(ctxt,inner_restart)
+    call psb_bcast(ctxt,parms%alg)
+    call psb_bcast(ctxt,parms%ilu_alg)
+    call psb_bcast(ctxt,parms%ilut_scale)
+    call psb_bcast(ctxt,parms%fill)
+    call psb_bcast(ctxt,parms%inv_fill)
+    call psb_bcast(ctxt,parms%thresh)
+    call psb_bcast(ctxt,parms%inv_thresh)
+    call psb_bcast(ctxt,parms%orth_alg)
   end subroutine get_parms
 
   subroutine validate_input()
@@ -335,6 +497,19 @@ contains
       call check(psb_err_invalid_input_, 'length, nu and tol must be positive, and alpha nonnegative')
     if (equation /= 'PRIMAL' .and. equation /= 'DUAL') &
       call check(psb_err_invalid_input_, 'equation must be PRIMAL or DUAL')
+    if (basis /= 'POLYNOMIAL' .and. basis /= 'EXTENDED') &
+      call check(psb_err_invalid_input_, 'basis must be POLYNOMIAL or EXTENDED')
+    if (basis == 'EXTENDED' .and. ptype == 'BJAC') then
+      select case (psb_toupper(parms%alg))
+      case ('ILU','ILUT','INVK','INVT','AINV')
+      case default
+        call check(psb_err_invalid_input_, 'BJAC subsolver must be ILU, ILUT, INVK, INVT or AINV')
+      end select
+      if (min(parms%fill,parms%inv_fill) < 0 .or. min(parms%thresh,parms%inv_thresh) < 0 .or. &
+          .not. all(ieee_is_finite([parms%thresh,parms%inv_thresh]))) &
+        call check(psb_err_invalid_input_, 'BJAC fill levels and drop thresholds must be nonnegative and finite')
+    end if
+
     if (.not. all(ieee_is_finite(weight)) .or. any(weight <= 0)) &
       call check(psb_err_invalid_input_, 'RHS weights must be finite and positive')
 
@@ -448,15 +623,25 @@ contains
   end function grid_coordinates
 
   subroutine print_performance()
-    integer(psb_epk_) :: amatsize, descsize, csize, vsize, ysize, ntasks, j
+    integer(psb_epk_) :: amatsize, descsize, csize, vsize, ysize, ntasks, precsize
+    integer(psb_ipk_) :: j, nblocks
 
     amatsize = a%sizeof()
     descsize = desc%sizeof()
     csize = c%sizeof()
     vsize = 0
-    do j = 1, space%size
-      vsize = vsize + space%V(j)%sizeof()
-    end do
+    if (extended) then
+      nblocks = extended_space%size
+      do j = 1, nblocks
+        vsize = vsize + extended_space%V(j)%sizeof()
+      end do
+      precsize = prec%sizeof(global=.true.)
+    else
+      nblocks = space%size
+      do j = 1, nblocks
+        vsize = vsize + space%V(j)%sizeof()
+      end do
+    end if
     ysize = 0
     if (allocated(y)) ysize = size(y,kind=psb_epk_) * (storage_size(y,kind=psb_epk_)/8)
     ntasks = nth
@@ -474,13 +659,20 @@ contains
     write(psb_out_unit,'("Total number of tasks           : ",i12)') ntasks
     write(psb_out_unit,'("Matrix size                     : ",i12)') n
     write(psb_out_unit,'("Overall matrix creation time    : ",es12.5)') tcreate
+    if (extended) write(psb_out_unit,'("Preconditioner construction time : ",es12.5)') tprec
     write(psb_out_unit,'("Time to solve Lyapunov equation  : ",es12.5)') tsolve
-    if (iter > 0) write(psb_out_unit,'("Time per block iteration        : ",es12.5)') tsolve/iter
-    write(psb_out_unit,'("Number of block iterations      : ",i12)') iter
-    write(psb_out_unit,'("Basis dimension                 : ",i12)') int(iter,psb_lpk_)*rhs_rank
+    if (extended) then
+      if (iter > 0) write(psb_out_unit,'("Time per block pair step        : ",es12.5)') tsolve/iter
+      write(psb_out_unit,'("Number of block pair steps      : ",i12)') iter
+    else
+      if (iter > 0) write(psb_out_unit,'("Time per block iteration        : ",es12.5)') tsolve/iter
+      write(psb_out_unit,'("Number of block iterations      : ",i12)') iter
+    end if
+    write(psb_out_unit,'("Basis dimension                 : ",i12)') int(nblocks,psb_lpk_)*rhs_rank
     write(psb_out_unit,'("Convergence indicator on exit   : ",es12.5)') residual
     write(psb_out_unit,'("Info on exit                    : ",i12)') solve_info
     write(psb_out_unit,'("Total memory for          A (B)  : ",i12)') amatsize
+    if (extended) write(psb_out_unit,'("Total memory for       PREC (B)  : ",i12)') precsize
     write(psb_out_unit,'("Total memory for     DESC_A (B)  : ",i12)') descsize
     write(psb_out_unit,'("Total memory for          C (B)  : ",i12)') csize
     write(psb_out_unit,'("Total memory for    basis V (B)  : ",i12)') vsize

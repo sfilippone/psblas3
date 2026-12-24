@@ -46,7 +46,7 @@ module psb_zkrylov_mod
   implicit none
   private
   public :: psb_z_polynomial_krylov_type, psb_z_polynomial_blockkrylov_type
-  public :: psb_z_extended_krylov_type
+  public :: psb_z_extended_krylov_type, psb_z_extended_blockkrylov_type
 
   type :: psb_z_polynomial_krylov_type
     ! Columns 1:size of V span K_size(op(A),v0). H(1:size,1:size) is V^* op(A) V.
@@ -359,6 +359,144 @@ module psb_zkrylov_mod
     ! Release owned storage and detach borrowed targets.
     module subroutine psb_z_free_extended_krylov(space, info)
       class(psb_z_extended_krylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+  end interface
+
+  type :: psb_z_extended_blockkrylov_type
+    ! size and maxdim count blocks of bsize columns. v0 = V(1) * beta.
+    ! V(2*j-1), V(2*j) are the forward and inverse blocks of pair j.
+    ! For k = size*bsize, H(1:k,1:k) is V^* op(A) V.
+    integer(psb_ipk_) :: bsize = 0
+    integer(psb_ipk_) :: size = 0
+    integer(psb_ipk_) :: maxdim = 0
+    complex(psb_dpk_), allocatable :: beta(:,:)
+    real(psb_dpk_) :: tol = epsilon(1.0_psb_dpk_)
+    type(psb_z_multivect_type), allocatable :: V(:)
+    complex(psb_dpk_), allocatable :: H(:,:)
+    type(psb_desc_type), pointer :: desc => null()
+    type(psb_zspmat_type), pointer :: a => null()
+    class(psb_z_base_multivect_type), pointer :: v0 => null()
+    logical :: issym = .false.  ! Symmetric for real and Hermitian for complex arithmetic.
+    logical :: breakdown = .false.
+    character, private :: trans = 'N'
+
+    ! These controls may be changed collectively before retrying an inverse solve.
+    real(psb_dpk_) :: inner_tol = sqrt(epsilon(1.0_psb_dpk_))
+    integer(psb_ipk_) :: inner_maxit = 1000
+    integer(psb_ipk_) :: inner_restart = 10
+    class(psb_zprec_type), pointer, private :: prec => null()
+    character(:), allocatable, private :: solver
+    type(psb_z_multivect_type), private :: inner_rhs, inner_solution
+    integer(psb_ipk_), private :: inner_iter = 0
+    real(psb_dpk_), private :: inner_err = huge(1.0_psb_dpk_)
+  contains
+    procedure, private, pass(space) :: init_base => psb_z_init_extended_blockkrylov
+    procedure, private, pass(space) :: init_multivect => psb_z_init_mvect_extended_blockkrylov
+    generic, public :: init => init_base, init_multivect
+    procedure, pass(space) :: expand_v => psb_z_expand_v_extended_blockkrylov
+    procedure, pass(space) :: expand_dv => psb_z_expand_dv_extended_blockkrylov
+    generic, public :: expand => expand_v, expand_dv
+    procedure, pass(space) :: reorth => psb_z_reorth_extended_blockkrylov
+    procedure, pass(space) :: squeeze => psb_z_squeeze_extended_blockkrylov
+    procedure, pass(space) :: reallocate => psb_z_reallocate_extended_blockkrylov
+    procedure, pass(space) :: get_inner_info => psb_z_extended_blockkrylov_inner_info
+    procedure, pass(space) :: free => psb_z_free_extended_blockkrylov
+  end type psb_z_extended_blockkrylov_type
+
+  interface
+    ! Call collectively with the same options. Pass assembled TARGET variables or
+    ! associated pointers and keep the borrowed targets alive until free or reinitialization.
+    ! Select op(A) with trans: 'N' (default), 'T' (transpose), or 'C' (conjugate transpose).
+    ! The full-rank starting block sets bsize. Thin QR produces V(1) and beta.
+    ! The first inverse image completes the initial pair if it adds bsize independent columns.
+    ! maxdim is the initial block capacity. tol sets the relative breakdown tolerance,
+    ! with a numerical rank threshold of k times machine epsilon for k candidate and basis columns.
+    !
+    ! Build the preconditioner for A. The inner solver applies trans to both.
+    ! Choose a solver compatible with op(A) and its preconditioner. GMRES (alias RGMRES) is the default.
+    ! CG and DP-BCG require a positive definite operator and a compatible preconditioner.
+    ! For a symmetry-dependent solver with trans other than 'N', set issym and use a mode
+    ! that leaves the operator invariant under the stated symmetry.
+    ! inner_tol bounds every true relative column residual. inner_restart sets the GMRES restart length.
+    ! If the first inverse solve fails, expand can retry it with the normalized v0 already in the basis.
+    module subroutine psb_z_init_extended_blockkrylov(space, a, v0, desc, prec, info, &
+        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      type(psb_zspmat_type), pointer, intent(in) :: a
+      type(psb_z_base_multivect_type), pointer, intent(in) :: v0
+      type(psb_desc_type), pointer, intent(in) :: desc
+      class(psb_zprec_type), pointer, intent(in) :: prec
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(in) :: maxdim
+      real(psb_dpk_), optional, intent(in) :: tol
+      logical, optional, intent(in) :: issym
+      character(*), optional, intent(in) :: solver
+      real(psb_dpk_), optional, intent(in) :: inner_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+      character, optional, intent(in) :: trans
+    end subroutine
+
+    ! Keep the underlying storage of a wrapped starting block alive as well.
+    module subroutine psb_z_init_mvect_extended_blockkrylov(space, a, v0, desc, prec, info, &
+        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      type(psb_zspmat_type), pointer, intent(in) :: a
+      type(psb_z_multivect_type), pointer, intent(in) :: v0
+      type(psb_desc_type), pointer, intent(in) :: desc
+      class(psb_zprec_type), pointer, intent(in) :: prec
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(in) :: maxdim
+      real(psb_dpk_), optional, intent(in) :: tol
+      logical, optional, intent(in) :: issym
+      character(*), optional, intent(in) :: solver
+      real(psb_dpk_), optional, intent(in) :: inner_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+      character, optional, intent(in) :: trans
+    end subroutine
+
+    ! Try one pair. Rank loss stops expansion successfully and sets breakdown.
+    ! An unsuccessful inverse solve returns nonzero info and retains the last valid basis and projection.
+    module subroutine psb_z_expand_v_extended_blockkrylov(space, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    ! Try up to d pairs, with the same stopping conditions as single-pair expansion.
+    module subroutine psb_z_expand_dv_extended_blockkrylov(space, d, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(in) :: d
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    ! Reorthogonalize in block order and recompute H.
+    module subroutine psb_z_reorth_extended_blockkrylov(space, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    ! Release unused block capacity.
+    module subroutine psb_z_squeeze_extended_blockkrylov(space, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    ! Grow storage for further pairs.
+    module subroutine psb_z_reallocate_extended_blockkrylov(space, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    ! Iteration count and maximum true relative column residual of the last inverse solve.
+    module subroutine psb_z_extended_blockkrylov_inner_info(space, iter, err)
+      class(psb_z_extended_blockkrylov_type), intent(in) :: space
+      integer(psb_ipk_), intent(out) :: iter
+      real(psb_dpk_), intent(out) :: err
+    end subroutine
+
+    ! Release owned storage and detach borrowed targets.
+    module subroutine psb_z_free_extended_blockkrylov(space, info)
+      class(psb_z_extended_blockkrylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(out) :: info
     end subroutine
   end interface
