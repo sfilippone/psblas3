@@ -39,7 +39,7 @@ submodule (psb_skrylov_mod) psb_sextended_krylov_impl
   use psb_base_mod, only : psb_geaxpby, psb_gedot, psb_geqr, psb_genrm2, psb_halo, psb_info, psb_max, psb_spmm, psb_toupper, &
     psb_mpk_, psb_success_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_invalid_input_, &
     psb_err_invalid_vect_state_, psb_err_invalid_mvect_state_, psb_err_invalid_a_and_cd_state_, &
-    psb_err_invalid_matrix_sizes_
+    psb_err_invalid_matrix_sizes_, psb_cmp_ctxt
   use psb_linsolve_mod, only : psb_krylov
   use psb_base_linsolve_conv_mod, only : psb_istop_bn2_
   implicit none
@@ -86,7 +86,8 @@ contains
 
     info = psb_err_invalid_input_
     if (associated(preconditioner)) then
-      if (allocated(preconditioner%prec)) info = psb_success_
+      ! All preconditioners share the parallel context, but manage their own storage.
+      if (psb_cmp_ctxt(preconditioner%ctxt, layout%get_context())) info = psb_success_
     end if
     call psb_max(layout%get_context(), info)
     if (info /= psb_success_) return
