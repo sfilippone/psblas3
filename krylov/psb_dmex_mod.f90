@@ -45,14 +45,28 @@
 module psb_dmex_mod
   use psb_dkrylov_mod, only : psb_d_polynomial_krylov_type, psb_d_polynomial_blockkrylov_type, &
     psb_d_extended_krylov_type, psb_d_extended_blockkrylov_type
-  use psb_base_mod, only : psb_ipk_, psb_dpk_, psb_desc_type, psb_dspmat_type, &
+  use psb_base_mod, only : psb_ipk_, psb_cmp_ctxt, psb_dpk_, psb_desc_type, psb_dspmat_type, &
     psb_d_vect_type, psb_d_multivect_type, done
   use psb_prec_mod, only : psb_dprec_type
   implicit none
   private
   public :: psb_gelyapunov, psb_dlyapunov, psb_dlyapunov_block
   public :: psb_dlyapunov_extended, psb_dlyapunov_blockextended
+  public :: psb_gesylvester, psb_dsylvester, psb_dsylvester_block
+  public :: psb_dsylvester_extended, psb_dsylvester_blockextended
   integer(psb_ipk_), parameter :: singular_projection = 1
+
+  ! Replicated quantities for the two-sided Galerkin projection.
+  type :: sylvester_projection
+    character :: op = 'T'
+    real(psb_dpk_), allocatable :: rhs(:,:), y(:,:), yt(:,:), hy(:,:), gyt(:,:)
+    real(psb_dpk_) :: scale_a, scale_b, rhs_norm, residual
+  end type sylvester_projection
+
+  interface psb_gesylvester
+    module procedure psb_dsylvester, psb_dsylvester_block
+    module procedure psb_dsylvester_extended, psb_dsylvester_blockextended
+  end interface
 
   interface psb_gelyapunov
     module procedure psb_dlyapunov, psb_dlyapunov_block
@@ -179,6 +193,123 @@ module psb_dmex_mod
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
       character, optional, intent(in) :: trans
     end subroutine psb_dlyapunov_blockextended
+
+    ! Solve A*X + X*B = -U*V^T. Return X approximately as P*Y*Q^T,
+    ! with bases P for (A,U) and Q for (B^T,V). With adjoint=.true.,
+    ! use B^H, V^H and Q^H in place of the three transposes. X*B is unchanged.
+    ! The two square matrices can have different orders and distributions.
+    ! Call collectively on the same context and keep all borrowed targets alive.
+    ! U and V are vectors or full-rank multivectors of the same column count.
+    ! issym_a and issym_b independently flag symmetric/Hermitian operators.
+    ! maxit, iter and trace count simultaneous steps (pairs for extended spaces).
+    ! One space can stop growing before the other, so Y may be rectangular.
+    ! tol and err refer to the Frobenius residual relative to the RHS norm.
+    ! info=0 indicates convergence. info=-1 returns the last approximation if
+    ! maxit is reached or neither space can grow before reaching tol.
+    module subroutine psb_dsylvester(space_a, space_b, a, desc_a, u, b, desc_b, v, &
+        Y, maxit, tol, trace, issym_a, issym_b, info, iter, err, adjoint)
+      type(psb_d_polynomial_krylov_type), intent(inout) :: space_a, space_b
+      type(psb_dspmat_type), pointer, intent(in) :: a, b
+      type(psb_desc_type), pointer, intent(in) :: desc_a, desc_b
+      type(psb_d_vect_type), pointer, intent(in) :: u, v
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym_a, issym_b
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+    end subroutine psb_dsylvester
+
+    module subroutine psb_dsylvester_block(space_a, space_b, a, desc_a, u, b, desc_b, v, &
+        Y, maxit, tol, trace, issym_a, issym_b, info, iter, err, adjoint)
+      type(psb_d_polynomial_blockkrylov_type), intent(inout) :: space_a, space_b
+      type(psb_dspmat_type), pointer, intent(in) :: a, b
+      type(psb_desc_type), pointer, intent(in) :: desc_a, desc_b
+      type(psb_d_multivect_type), pointer, intent(in) :: u, v
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym_a, issym_b
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+    end subroutine psb_dsylvester_block
+
+    ! Extended variants borrow preconditioners built for A and B. The right
+    ! inner solver and preconditioner act with the same transpose as the basis.
+    ! Select the two solvers independently. Shared inner tolerances and limits
+    ! and the breakdown tolerance are passed to both space%init calls.
+    module subroutine psb_dsylvester_extended(space_a, space_b, a, desc_a, u, b, desc_b, v, &
+        prec_a, prec_b, Y, maxit, tol, trace, issym_a, issym_b, info, iter, err, adjoint, &
+        solver_a, solver_b, inner_tol, inner_maxit, inner_restart, basis_tol)
+      type(psb_d_extended_krylov_type), intent(inout) :: space_a, space_b
+      type(psb_dspmat_type), pointer, intent(in) :: a, b
+      type(psb_desc_type), pointer, intent(in) :: desc_a, desc_b
+      type(psb_d_vect_type), pointer, intent(in) :: u, v
+      class(psb_dprec_type), pointer, intent(in) :: prec_a, prec_b
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym_a, issym_b
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+      character(*), optional, intent(in) :: solver_a, solver_b
+      real(psb_dpk_), optional, intent(in) :: inner_tol, basis_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+    end subroutine psb_dsylvester_extended
+
+    module subroutine psb_dsylvester_blockextended(space_a, space_b, a, desc_a, u, b, desc_b, v, &
+        prec_a, prec_b, Y, maxit, tol, trace, issym_a, issym_b, info, iter, err, adjoint, &
+        solver_a, solver_b, inner_tol, inner_maxit, inner_restart, basis_tol)
+      type(psb_d_extended_blockkrylov_type), intent(inout) :: space_a, space_b
+      type(psb_dspmat_type), pointer, intent(in) :: a, b
+      type(psb_desc_type), pointer, intent(in) :: desc_a, desc_b
+      type(psb_d_multivect_type), pointer, intent(in) :: u, v
+      class(psb_dprec_type), pointer, intent(in) :: prec_a, prec_b
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(in) :: maxit
+      real(psb_dpk_), intent(in) :: tol
+      integer(psb_ipk_), optional, intent(in) :: trace
+      logical, optional, intent(in) :: issym_a, issym_b
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(out) :: iter
+      real(psb_dpk_), optional, intent(out) :: err
+      logical, optional, intent(in) :: adjoint
+      character(*), optional, intent(in) :: solver_a, solver_b
+      real(psb_dpk_), optional, intent(in) :: inner_tol, basis_tol
+      integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
+    end subroutine psb_dsylvester_blockextended
+
+    module subroutine sylvester_rhs(p, beta_a, beta_b, desc, info)
+      type(sylvester_projection), intent(inout) :: p
+      real(psb_dpk_), intent(in) :: beta_a(:,:), beta_b(:,:)
+      type(psb_desc_type), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine sylvester_rhs
+
+    module subroutine project_sylvester(p, h, dim_a, g, dim_b, info)
+      type(sylvester_projection), intent(inout) :: p
+      real(psb_dpk_), contiguous, intent(in) :: h(:,:), g(:,:)
+      integer(psb_ipk_), intent(in) :: dim_a, dim_b
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine project_sylvester
+
+    module subroutine finish_sylvester(p, desc, solve_info, tol, Y, info)
+      type(sylvester_projection), intent(inout) :: p
+      type(psb_desc_type), intent(in) :: desc
+      integer(psb_ipk_), intent(in) :: solve_info
+      real(psb_dpk_), intent(in) :: tol
+      real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine finish_sylvester
 
     ! rhs_factor occupies the leading rows of the projected right-hand side factor.
     module subroutine solve_projected(h, adjoint, rhs_factor, solution, info)

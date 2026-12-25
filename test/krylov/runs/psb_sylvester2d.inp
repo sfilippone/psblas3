@@ -1,0 +1,27 @@
+26                    Number of records below (records 10 onward are optional)
+CSR                   Sparse matrix storage format for A and B
+2                     Spatial dimension
+16 20                 Interior points along x, y
+1.0 1.5               Domain lengths along x, y
+0.1 0.012             Diffusivities along x, y
+0.0 -0.7              Advection velocities along x, y
+0.06 0.04             Reaction coefficients alpha_L, alpha_R
+GAUSSIAN              Source type: GAUSSIAN or NODE
+0.35 0.9 0.14 0.2     Gaussian center x0, y0 followed by sigma_x, sigma_y
+12                    Maximum outer iterations (pair steps for EXTENDED)
+1.0e-4                Relative Frobenius residual tolerance
+2                     Trace interval
+EXTENDED              Krylov space: POLYNOMIAL or EXTENDED
+AUTO AUTO             Inner solvers for A and B^T (AUTO selects FCG or GMRES)
+DIAG DIAG             Preconditioners for A and B: NONE, DIAG or BJAC
+1.0e-5                Inner relative residual tolerance
+1000                  Inner iteration limit
+20                    Inner restart length
+ILU                   BJAC subsolver: ILU, ILUT, INVK, INVT or AINV
+NONE                  ILU variant: NONE or MILU
+NONE                  ILUT or inverse factorization scaling
+0                     Forward factorization fill
+1                     Inverse factorization fill
+0.1                   Forward drop threshold
+0.1                   Inverse drop threshold
+LLK                   AINV algorithm

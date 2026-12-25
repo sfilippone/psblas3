@@ -115,6 +115,84 @@ contains
     if (residual > tol) info = -1
   end procedure
 
+  module procedure psb_ssylvester_extended
+    character(*), parameter :: method = 'Extended Sylvester'
+    type(sylvester_projection) :: p
+    integer(psb_mpk_) :: me, np
+    integer(psb_ipk_) :: m, n, step, trace_every, solve_info
+    real(psb_spk_) :: tail_a, tail_b
+    integer(psb_ipk_) :: cached_a, cached_b
+    real(psb_spk_), allocatable :: images_a(:,:), images_b(:,:)
+
+    if (present(iter)) iter = 0
+    if (present(err)) err = huge(tol)
+    info = psb_err_invalid_input_
+    if (maxit < 1 .or. .not. ieee_is_finite(tol)) return
+    if (tol <= 0.0_psb_spk_) return
+    if (.not. associated(desc_a) .or. .not. associated(desc_b)) return
+    if (.not. psb_cmp_ctxt(desc_a%get_context(), desc_b%get_context())) return
+    trace_every = 0
+    if (present(trace)) trace_every = trace
+    if (present(adjoint)) p%op = merge('C', 'T', adjoint)
+
+    call space_a%init(a, u, desc_a, prec_a, info, maxdim=2*min(4_psb_ipk_,maxit), tol=basis_tol, &
+      issym=issym_a, solver=solver_a, inner_tol=inner_tol, inner_maxit=inner_maxit, inner_restart=inner_restart, trans='N')
+    if (info /= psb_success_) return
+    call space_b%init(b, v, desc_b, prec_b, info, maxdim=2*min(4_psb_ipk_,maxit), tol=basis_tol, &
+      issym=issym_b, solver=solver_b, inner_tol=inner_tol, inner_maxit=inner_maxit, inner_restart=inner_restart, trans=p%op)
+    if (info /= psb_success_) return
+    call sylvester_rhs(p, reshape([sone*space_a%beta],[1,1]), reshape([sone*space_b%beta],[1,1]), desc_a, info)
+    if (info /= psb_success_) return
+    cached_a = 0
+    cached_b = 0
+
+    call psb_info(desc_a%get_context(), me, np)
+    if (trace_every > 0 .and. me == 0) call log_header(method)
+    step = 1
+    do
+      m = space_a%size
+      n = space_b%size
+      if (present(iter)) iter = step
+      call project_sylvester(p, space_a%H, m, space_b%H, n, solve_info)
+      call psb_max(desc_a%get_context(), solve_info)
+      if (solve_info == psb_success_) then
+        call update_images(space_a, np, images_a, cached_a, info, 'N')
+        if (info /= psb_success_) return
+        call residual_tail(desc_a, space_a%V%v, images_a, p%y, p%hy, tail_a, info)
+        if (info /= psb_success_) return
+        call update_images(space_b, np, images_b, cached_b, info, p%op)
+        if (info /= psb_success_) return
+        call residual_tail(desc_b, space_b%V%v, images_b, p%yt, p%gyt, tail_b, info)
+        if (info /= psb_success_) return
+        p%residual = hypot(p%residual,hypot(tail_a,tail_b)) / p%rhs_norm
+        if (.not. ieee_is_finite(p%residual)) p%residual = huge(tol)
+        call psb_max(desc_a%get_context(), p%residual)
+      else if (solve_info == singular_projection) then
+        p%residual = huge(tol)
+      else
+        info = solve_info
+        return
+      end if
+      if (present(err)) err = p%residual
+      if (trace_every > 0) &
+        call log_conv(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+      if (solve_info == psb_success_ .and. p%residual <= tol) exit
+      if (step >= maxit .or. (space_a%breakdown .and. space_b%breakdown)) exit
+
+      ! Retain a completed basis while the other space continues to grow.
+      if (.not. space_a%breakdown) call space_a%expand(info)
+      if (info /= psb_success_) return
+      if (.not. space_b%breakdown) call space_b%expand(info)
+      if (info /= psb_success_) return
+      if (space_a%size == m .and. space_b%size == n) exit
+      step = step+1
+    end do
+
+    if (trace_every > 0) &
+      call log_end(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+    call finish_sylvester(p, desc_a, solve_info, tol, Y, info)
+  end procedure psb_ssylvester_extended
+
   subroutine update_images(space, np, images, cached, info, trans)
     type(psb_s_extended_krylov_type), intent(in) :: space
     integer(psb_mpk_), intent(in) :: np
@@ -161,25 +239,51 @@ contains
     logical, intent(in) :: adjoint
     real(psb_spk_), intent(out) :: norm
     integer(psb_ipk_), intent(out) :: info
-    integer(psb_mpk_), parameter :: panel_width = 8
-    integer(psb_mpk_) :: m, first, last, width, nr
-    real(psb_spk_), allocatable :: hy(:,:), panel(:,:)
-    real(psb_spk_) :: tail, panel_norm
+    integer(psb_mpk_) :: m
+    real(psb_spk_), allocatable :: hy(:,:)
+    real(psb_spk_) :: tail
 
     m = size(y,1,kind=psb_mpk_)
-    nr = int(desc%get_local_rows(),psb_mpk_)
-    allocate(hy(m,m), panel(nr,min(m,panel_width)), stat=info)
+    allocate(hy(m,m), stat=info)
     call check_allocation(desc, info)
     if (info /= psb_success_) return
     call sgemm('N', 'N', m, m, m, sone, h, size(h,1,kind=psb_mpk_), y, m, szero, hy, m)
+
+    call residual_tail(desc, v, av, y, hy, tail, info)
+    if (info /= psb_success_) return
+    if (adjoint) then
+      hy = hy + transpose((hy))
+    else
+      hy = hy + transpose(hy)
+    end if
+    hy(1,1) = hy(1,1) + sone
+    norm = hypot(norm2(abs(hy)),sqrt(2.0_psb_spk_)*tail)
+  end subroutine lyapunov_residual
+
+  subroutine residual_tail(desc, v, av, y, hy, tail, info)
+    type(psb_desc_type), intent(in) :: desc
+    real(psb_spk_), contiguous, intent(in) :: v(:,:), av(:,:), y(:,:), hy(:,:)
+    real(psb_spk_), intent(out) :: tail
+    integer(psb_ipk_), intent(out) :: info
+    integer(psb_mpk_), parameter :: panel_width = 8
+    integer(psb_mpk_) :: m, n, first, last, width, nr
+    real(psb_spk_), allocatable :: panel(:,:)
+    real(psb_spk_) :: panel_norm
+
+    m = size(y,1,kind=psb_mpk_)
+    n = size(y,2,kind=psb_mpk_)
+    nr = int(desc%get_local_rows(),psb_mpk_)
+    allocate(panel(nr,min(n,panel_width)), stat=info)
+    call check_allocation(desc, info)
+    if (info /= psb_success_) return
 
     ! Simoncini's residual identity separates the projected equation from
     ! F*Y, where F = op(A)*V - V*H. Evaluate the latter with all basis columns
     ! so that inexact inverse solves do not hide residual contributions.
     tail = 0.0_psb_spk_
     if (nr > 0) then
-      do first = 1, m, panel_width
-        last = min(first+panel_width-1,m)
+      do first = 1, n, panel_width
+        last = min(first+panel_width-1,n)
         width = last-first+1
         call sgemm('N', 'N', nr, width, m, sone, av, size(av,1,kind=psb_mpk_), &
           y(:,first:last), m, szero, panel, nr)
@@ -190,14 +294,7 @@ contains
       end do
     end if
     call psb_nrm2(desc%get_context(), tail)
-    if (adjoint) then
-      hy = hy + transpose((hy))
-    else
-      hy = hy + transpose(hy)
-    end if
-    hy(1,1) = hy(1,1) + sone
-    norm = hypot(norm2(abs(hy)),sqrt(2.0_psb_spk_)*tail)
-  end subroutine lyapunov_residual
+  end subroutine residual_tail
 
   subroutine check_allocation(desc, info)
     type(psb_desc_type), intent(in) :: desc

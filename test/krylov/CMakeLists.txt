@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.11)
-project(psb_lyapunov_samples LANGUAGES Fortran)
+project(psb_krylov_samples LANGUAGES Fortran)
 
 # CUDA toolkit discovery can look up Threads while loading psblas.
 include(CheckLanguage)
@@ -14,7 +14,7 @@ enable_testing()
 
 set(EXEDIR "${CMAKE_CURRENT_BINARY_DIR}/runs")
 file(MAKE_DIRECTORY "${EXEDIR}")
-foreach(kind IN ITEMS lyapunov lyapunov_block)
+foreach(kind IN ITEMS lyapunov lyapunov_block sylvester sylvester_block)
   foreach(d IN ITEMS 2 3)
     configure_file("runs/psb_${kind}${d}d.inp" "${EXEDIR}/psb_${kind}${d}d.inp" COPYONLY)
   endforeach()

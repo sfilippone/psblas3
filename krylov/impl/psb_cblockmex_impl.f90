@@ -143,4 +143,72 @@ contains
     call move_alloc(solution, Y)
     if (residual > tol) info = -1
   end procedure
+
+  module procedure psb_csylvester_block
+    character(*), parameter :: method = 'Block Sylvester'
+    type(sylvester_projection) :: p
+    integer(psb_mpk_) :: me, np
+    integer(psb_ipk_) :: m, n, step, trace_every, solve_info, s
+    real(psb_spk_) :: tail_a, tail_b
+
+    if (present(iter)) iter = 0
+    if (present(err)) err = huge(tol)
+    info = psb_err_invalid_input_
+    if (maxit < 1 .or. .not. ieee_is_finite(tol)) return
+    if (tol <= 0.0_psb_spk_) return
+    if (.not. associated(desc_a) .or. .not. associated(desc_b)) return
+    if (.not. psb_cmp_ctxt(desc_a%get_context(), desc_b%get_context())) return
+    trace_every = 0
+    if (present(trace)) trace_every = trace
+    if (present(adjoint)) p%op = merge('C', 'T', adjoint)
+
+    call space_a%init(a, u, desc_a, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_a, trans='N')
+    if (info /= psb_success_) return
+    call space_b%init(b, v, desc_b, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_b, trans=p%op)
+    if (info /= psb_success_) return
+    s = space_a%bsize
+    call sylvester_rhs(p, space_a%beta, space_b%beta, desc_a, info)
+    if (info /= psb_success_) return
+
+    call psb_info(desc_a%get_context(), me, np)
+    if (trace_every > 0 .and. me == 0) call log_header(method)
+    step = 1
+    do
+      m = space_a%size*s
+      n = space_b%size*s
+      if (present(iter)) iter = step
+      call project_sylvester(p, space_a%H, m, space_b%H, n, solve_info)
+      call psb_max(desc_a%get_context(), solve_info)
+      if (solve_info == psb_success_) then
+        tail_a = space_a%get_residual_norm(p%y(m-s+1:m,:))
+        tail_b = space_b%get_residual_norm(p%yt(n-s+1:n,:))
+        p%residual = hypot(p%residual,hypot(tail_a,tail_b)) / p%rhs_norm
+        if (.not. ieee_is_finite(p%residual)) p%residual = huge(tol)
+        call psb_max(desc_a%get_context(), p%residual)
+      else if (solve_info == singular_projection) then
+        p%residual = huge(tol)
+      else
+        info = solve_info
+        return
+      end if
+      if (present(err)) err = p%residual
+      if (trace_every > 0) &
+        call log_conv(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+      if (solve_info == psb_success_ .and. p%residual <= tol) exit
+      if (step >= maxit .or. (space_a%breakdown .and. space_b%breakdown)) exit
+
+      ! Retain a completed basis while the other space continues to grow.
+      if (.not. space_a%breakdown) call space_a%expand(info)
+      if (info /= psb_success_) return
+      if (.not. space_b%breakdown) call space_b%expand(info)
+      if (info /= psb_success_) return
+      if (space_a%size*s == m .and. space_b%size*s == n) exit
+      step = step+1
+    end do
+
+    if (trace_every > 0) &
+      call log_end(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+    call finish_sylvester(p, desc_a, solve_info, tol, Y, info)
+  end procedure psb_csylvester_block
+
 end submodule psb_cblockmex_impl

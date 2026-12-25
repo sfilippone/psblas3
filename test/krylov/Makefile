@@ -11,7 +11,7 @@ FINCLUDES=$(FMFLAG)$(MODDIR) $(FMFLAG).
 FDEFINES += $(FCUDEFINES)
 
 EXEDIR=./runs
-SAMPLE_KINDS=lyapunov lyapunov_block
+SAMPLE_KINDS=lyapunov lyapunov_block sylvester sylvester_block
 ARITHMETICS=s d c z
 SAMPLES=$(foreach kind,$(SAMPLE_KINDS),$(foreach arith,$(ARITHMETICS),psb_$(arith)$(kind)_sample))
 EXES=$(addprefix $(EXEDIR)/,$(SAMPLES))

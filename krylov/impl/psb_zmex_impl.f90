@@ -120,33 +120,218 @@ contains
     if (residual > tol) info = -1
   end procedure
 
-  module procedure solve_projected
-    integer(psb_mpk_) :: m, b, nrhs, lwork, selected, lapack_info
-    complex(psb_dpk_), allocatable :: t(:,:), q(:,:), work(:), eigenvalues(:), schur_rhs(:,:)
-    real(psb_dpk_), allocatable :: realwork(:)
+  module procedure psb_zsylvester
+    character(*), parameter :: method = 'Sylvester'
+    type(sylvester_projection) :: p
+    integer(psb_mpk_) :: me, np
+    integer(psb_ipk_) :: m, n, step, trace_every, solve_info
+    real(psb_dpk_) :: tail_a, tail_b
+
+    if (present(iter)) iter = 0
+    if (present(err)) err = huge(tol)
+    info = psb_err_invalid_input_
+    if (maxit < 1 .or. .not. ieee_is_finite(tol)) return
+    if (tol <= 0.0_psb_dpk_) return
+    if (.not. associated(desc_a) .or. .not. associated(desc_b)) return
+    if (.not. psb_cmp_ctxt(desc_a%get_context(), desc_b%get_context())) return
+    trace_every = 0
+    if (present(trace)) trace_every = trace
+    if (present(adjoint)) p%op = merge('C', 'T', adjoint)
+
+    call space_a%init(a, u, desc_a, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_a, trans='N')
+    if (info /= psb_success_) return
+    call space_b%init(b, v, desc_b, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_b, trans=p%op)
+    if (info /= psb_success_) return
+    call sylvester_rhs(p, reshape([zone*space_a%beta],[1,1]), reshape([zone*space_b%beta],[1,1]), desc_a, info)
+    if (info /= psb_success_) return
+
+    call psb_info(desc_a%get_context(), me, np)
+    if (trace_every > 0 .and. me == 0) call log_header(method)
+    step = 1
+    do
+      m = space_a%size
+      n = space_b%size
+      if (present(iter)) iter = step
+      call project_sylvester(p, space_a%H, m, space_b%H, n, solve_info)
+      call psb_max(desc_a%get_context(), solve_info)
+      if (solve_info == psb_success_) then
+        tail_a = space_a%get_residual_norm() * norm2(abs(p%y(m,:)))
+        tail_b = space_b%get_residual_norm() * norm2(abs(p%yt(n,:)))
+        p%residual = hypot(p%residual,hypot(tail_a,tail_b)) / p%rhs_norm
+        if (.not. ieee_is_finite(p%residual)) p%residual = huge(tol)
+        call psb_max(desc_a%get_context(), p%residual)
+      else if (solve_info == singular_projection) then
+        p%residual = huge(tol)
+      else
+        info = solve_info
+        return
+      end if
+      if (present(err)) err = p%residual
+      if (trace_every > 0) &
+        call log_conv(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+      if (solve_info == psb_success_ .and. p%residual <= tol) exit
+      if (step >= maxit .or. (space_a%breakdown .and. space_b%breakdown)) exit
+
+      ! Retain a completed basis while the other space continues to grow.
+      if (.not. space_a%breakdown) call space_a%expand(info)
+      if (info /= psb_success_) return
+      if (.not. space_b%breakdown) call space_b%expand(info)
+      if (info /= psb_success_) return
+      if (space_a%size == m .and. space_b%size == n) exit
+      step = step+1
+    end do
+
+    if (trace_every > 0) &
+      call log_end(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
+    call finish_sylvester(p, desc_a, solve_info, tol, Y, info)
+  end procedure psb_zsylvester
+
+  module procedure sylvester_rhs
+    integer(psb_mpk_) :: s
+
+    ! U = P_1 beta_a, V = Q_1 beta_b. Only the leading s-by-s block
+    ! of the projected RHS is nonzero. Scale the two factors separately.
+    info = psb_err_invalid_input_
+    if (size(beta_a,1) /= size(beta_b,1)) return
+    p%scale_a = maxval(abs(beta_a))
+    p%scale_b = maxval(abs(beta_b))
+    if (.not. ieee_is_finite(p%scale_a) .or. .not. ieee_is_finite(p%scale_b)) return
+    if (min(p%scale_a,p%scale_b) <= 0.0_psb_dpk_) return
+    s = size(beta_a,1,kind=psb_mpk_)
+    allocate(p%rhs(s,s), stat=info)
+    if (info /= psb_success_) info = psb_err_alloc_dealloc_
+    call psb_max(desc%get_context(), info)
+    if (info /= psb_success_) return
+    call zgemm('N', p%op, s, s, s, zone, beta_a/p%scale_a, s, beta_b/p%scale_b, s, zzero, p%rhs, s)
+    p%rhs_norm = norm2(abs(p%rhs))
+    if (.not. ieee_is_finite(p%rhs_norm) .or. p%rhs_norm <= 0.0_psb_dpk_) info = psb_err_invalid_input_
+  end procedure sylvester_rhs
+
+  module procedure project_sylvester
+    integer(psb_mpk_) :: m, n, s, lapack_info
+    complex(psb_dpk_), allocatable :: ta(:,:), tb(:,:), qa(:,:), qb(:,:), reduced(:,:)
     real(psb_dpk_) :: scale
+    external :: ztrsyl
+
+    ! Simoncini, Section 4.4.1, Algorithm 5. H projects A and G projects
+    ! op(B), hence the small equation is H Y + Y op(G) = -E_a rhs E_b^T.
+    info = psb_err_invalid_input_
+    if (max(dim_a,dim_b) > huge(m)/3) return
+    m = int(dim_a,psb_mpk_)
+    n = int(dim_b,psb_mpk_)
+    s = size(p%rhs,1,kind=psb_mpk_)
+    if (allocated(p%y)) deallocate(p%y, p%yt, p%hy, p%gyt)
+    allocate(ta(m,m), qa(m,m), tb(n,n), qb(n,n), p%y(m,n), p%yt(n,m), p%hy(m,n), p%gyt(n,m), reduced(m,n), stat=info)
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    ta = h(1:m,1:m)
+    if (p%op == 'C') then
+      tb = transpose(conjg(g(1:n,1:n)))
+    else
+      tb = transpose(g(1:n,1:n))
+    end if
+    call schur_form(ta, qa, info)
+    if (info /= psb_success_) return
+    call schur_form(tb, qb, info)
+    if (info /= psb_success_) return
+
+    ! Transform just the leading RHS block into the two Schur bases.
+    call zgemm('C', 'N', m, s, s, zone, qa, m, p%rhs, s, zzero, p%hy, m)
+    call zgemm('N', 'N', m, n, s, -zone, p%hy, m, qb, n, zzero, p%y, m)
+    call ztrsyl('N', 'N', 1_psb_mpk_, m, n, ta, m, tb, n, p%y, m, scale, lapack_info)
+    if (lapack_info == 1) then
+      info = singular_projection
+      return
+    else if (lapack_info /= 0 .or. scale <= 0.0_psb_dpk_) then
+      info = psb_err_from_subroutine_
+      return
+    end if
+    call zgemm('N', 'N', m, n, m, zone, qa, m, p%y, m, zzero, p%hy, m)
+    call zgemm('N', 'C', m, n, n, zone, p%hy, m, qb, n, zzero, p%y, m)
+    p%y = p%y / scale
+    if (any(.not. ieee_is_finite(abs(p%y)))) then
+      info = psb_err_from_subroutine_
+      return
+    end if
+
+    ! Retain both products for the extended residuals. The other two
+    ! orthogonal residual terms are (A P - P H) Y and (op(B) Q - Q G) op(Y).
+    if (p%op == 'C') then
+      p%yt = transpose(conjg(p%y))
+    else
+      p%yt = transpose(p%y)
+    end if
+    call zgemm('N', 'N', m, n, m, zone, h, size(h,1,kind=psb_mpk_), p%y, m, zzero, p%hy, m)
+    call zgemm('N', 'N', n, m, n, zone, g, size(g,1,kind=psb_mpk_), p%yt, n, zzero, p%gyt, n)
+    if (p%op == 'C') then
+      reduced = p%hy + transpose(conjg(p%gyt))
+    else
+      reduced = p%hy + transpose(p%gyt)
+    end if
+    reduced(1:s,1:s) = reduced(1:s,1:s) + p%rhs
+    p%residual = norm2(abs(reduced))
+  end procedure project_sylvester
+
+  module procedure finish_sylvester
+    if (solve_info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      return
+    end if
+    info = psb_success_
+    p%y = (p%y * p%scale_a) * p%scale_b
+    if (any(.not. ieee_is_finite(abs(p%y)))) info = psb_err_from_subroutine_
+    call psb_max(desc%get_context(), info)
+    if (info /= psb_success_) return
+    call move_alloc(p%y, Y)
+    if (p%residual > tol) info = -1
+  end procedure finish_sylvester
+
+  subroutine schur_form(t, q, info)
+    complex(psb_dpk_), contiguous, intent(inout) :: t(:,:)
+    complex(psb_dpk_), contiguous, intent(out) :: q(:,:)
+    integer(psb_ipk_), intent(out) :: info
+    integer(psb_mpk_) :: m, lwork, selected, lapack_info
+    complex(psb_dpk_), allocatable :: work(:), eigenvalues(:)
+    real(psb_dpk_), allocatable :: realwork(:)
     logical :: bwork(1)
+    external :: zgees
+
+    m = size(t,1,kind=psb_mpk_)
+    lwork = 3*m
+    allocate(eigenvalues(m), work(lwork), realwork(m), stat=info)
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    call zgees('V', 'N', select_none, m, t, m, selected, eigenvalues, q, m, work, lwork, realwork, bwork, lapack_info)
+    if (lapack_info /= 0) then
+      info = psb_err_from_subroutine_
+      return
+    end if
+  end subroutine schur_form
+
+  module procedure solve_projected
+    integer(psb_mpk_) :: m, b, nrhs, lapack_info
+    complex(psb_dpk_), allocatable :: t(:,:), q(:,:), schur_rhs(:,:)
+    real(psb_dpk_) :: scale
     character :: right_op
-    external :: zgees, ztrsyl
+    external :: ztrsyl
 
     info = psb_err_invalid_input_
     if (size(h,1,kind=psb_ipk_) > huge(m)/3) return
     m = size(h,1,kind=psb_mpk_)
     b = size(rhs_factor,1,kind=psb_mpk_)
     nrhs = size(rhs_factor,2,kind=psb_mpk_)
-    lwork = 3*m
-    allocate(t(m,m), q(m,m), solution(m,m), eigenvalues(m), work(lwork), realwork(m), schur_rhs(m,nrhs), stat=info)
+    allocate(t(m,m), q(m,m), solution(m,m), schur_rhs(m,nrhs), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
       return
     end if
     t = h
-    ! H = Q*T*Q^*. Solve the triangular or quasi-triangular equation in Schur coordinates.
-    call zgees('V', 'N', select_none, m, t, m, selected, eigenvalues, q, m, work, lwork, realwork, bwork, lapack_info)
-    if (lapack_info /= 0) then
-      info = psb_err_from_subroutine_
-      return
-    end if
+    call schur_form(t, q, info)
+    if (info /= psb_success_) return
 
     right_op = merge('C', 'T', adjoint)
     call zgemm('C', 'N', m, nrhs, b, zone, q, m, rhs_factor, b, zzero, schur_rhs, m)
