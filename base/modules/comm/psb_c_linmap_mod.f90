@@ -41,6 +41,7 @@ module psb_c_linmap_mod
   use psb_c_mat_mod
   use psb_desc_mod
   use psb_base_linmap_mod
+  use psb_c_multivect_mod, only : psb_c_multivect_type
 
 
   type, extends(psb_base_linmap_type) ::  psb_clinmap_type 
@@ -48,11 +49,13 @@ module psb_c_linmap_mod
   contains
     procedure, pass(map) :: map_U2V_a  => psb_c_map_U2V_a
     procedure, pass(map) :: map_U2V_v  => psb_c_map_U2V_v
-    generic, public      :: map_U2V => map_U2V_a, map_U2V_v
+    procedure, pass(map) :: map_U2V_mv => psb_c_map_U2V_mv
+    generic, public      :: map_U2V => map_U2V_a, map_U2V_v, map_U2V_mv
 
     procedure, pass(map) :: map_V2U_a  => psb_c_map_V2U_a
     procedure, pass(map) :: map_V2U_v  => psb_c_map_V2U_v
-    generic, public      :: map_V2U => map_V2U_a, map_V2U_v
+    procedure, pass(map) :: map_V2U_mv => psb_c_map_V2U_mv
+    generic, public      :: map_V2U => map_V2U_a, map_V2U_v, map_V2U_mv
     
     procedure, pass(map) :: sizeof   => c_map_sizeof
     procedure, pass(map) :: is_asb   => c_is_asb
@@ -63,6 +66,7 @@ module psb_c_linmap_mod
 
 
   interface psb_map_U2V
+    module procedure psb_c_map_U2V_mv
     subroutine psb_c_map_U2V_a(alpha,x,beta,y,map,info,work)
       import :: psb_ipk_, psb_spk_, psb_clinmap_type
       implicit none 
@@ -87,6 +91,7 @@ module psb_c_linmap_mod
   end interface
 
   interface psb_map_V2U
+    module procedure psb_c_map_V2U_mv
     subroutine psb_c_map_V2U_a(alpha,x,beta,y,map,info,work)
       import :: psb_ipk_, psb_spk_, psb_clinmap_type
       implicit none 
@@ -136,6 +141,20 @@ module psb_c_linmap_mod
     end function psb_c_linmap
   end interface
 
+  interface
+    subroutine psb_c_map_mv(alpha,x,beta,y,map,forward,info,work,vtx,vty)
+      import :: psb_ipk_, psb_spk_, psb_clinmap_type, psb_c_multivect_type
+      implicit none
+      class(psb_clinmap_type), target, intent(in) :: map
+      logical, intent(in) :: forward
+      complex(psb_spk_), intent(in) :: alpha,beta
+      type(psb_c_multivect_type), target, intent(inout) :: x,y
+      integer(psb_ipk_), intent(out) :: info
+      complex(psb_spk_), optional :: work(:)
+      type(psb_c_multivect_type), optional, target, intent(inout) :: vtx,vty
+    end subroutine psb_c_map_mv
+  end interface
+  private :: psb_c_map_mv
   private :: c_map_sizeof, c_is_asb, c_free
 
 
@@ -143,6 +162,30 @@ module psb_c_linmap_mod
 
 
 contains
+
+  subroutine psb_c_map_U2V_mv(alpha,x,beta,y,map,info,work,vtx,vty)
+    implicit none
+    class(psb_clinmap_type), intent(in) :: map
+    complex(psb_spk_), intent(in) :: alpha,beta
+    type(psb_c_multivect_type), intent(inout) :: x,y
+    integer(psb_ipk_), intent(out) :: info
+    complex(psb_spk_), optional :: work(:)
+    type(psb_c_multivect_type), optional, target, intent(inout) :: vtx,vty
+
+    call psb_c_map_mv(alpha,x,beta,y,map,.true.,info,work,vtx,vty)
+  end subroutine psb_c_map_U2V_mv
+
+  subroutine psb_c_map_V2U_mv(alpha,x,beta,y,map,info,work,vtx,vty)
+    implicit none
+    class(psb_clinmap_type), intent(in) :: map
+    complex(psb_spk_), intent(in) :: alpha,beta
+    type(psb_c_multivect_type), intent(inout) :: x,y
+    integer(psb_ipk_), intent(out) :: info
+    complex(psb_spk_), optional :: work(:)
+    type(psb_c_multivect_type), optional, target, intent(inout) :: vtx,vty
+
+    call psb_c_map_mv(alpha,x,beta,y,map,.false.,info,work,vtx,vty)
+  end subroutine psb_c_map_V2U_mv
 
   function c_map_sizeof(map) result(val)
     implicit none 

@@ -415,6 +415,111 @@ subroutine psb_d_map_V2U_v(alpha,x,beta,y,map,info,work,vtx,vty)
 
 end subroutine psb_d_map_V2U_v
 
+! The input halo and the result belong to different distributions.
+subroutine psb_d_map_mv(alpha,x,beta,y,map,forward,info,work,vtx,vty)
+  use psb_base_mod
+  implicit none
+  class(psb_dlinmap_type), target, intent(in) :: map
+  logical, intent(in) :: forward
+  real(psb_dpk_), intent(in) :: alpha,beta
+  type(psb_d_multivect_type), target, intent(inout) :: x,y
+  integer(psb_ipk_), intent(out) :: info
+  real(psb_dpk_), optional :: work(:)
+  type(psb_d_multivect_type), optional, target, intent(inout) :: vtx,vty
+
+  type(psb_desc_type), pointer :: du,dv,src,dst
+  type(psb_d_multivect_type), target :: xt,yt
+  type(psb_d_multivect_type), pointer :: px,py
+  real(psb_dpk_), allocatable :: values(:,:)
+  integer(psb_ipk_) :: nc, ierr
+  logical :: copy_input
+
+  info = psb_err_invalid_input_
+  if (.not.map%is_asb()) return
+  nc = x%get_ncols()
+  if ((nc < 1).or.(nc /= y%get_ncols())) then
+    info = psb_err_invalid_mvect_size_
+    return
+  end if
+  select case(map%get_kind())
+  case(psb_map_aggr_)
+    du => map%p_desc_U
+    dv => map%p_desc_V
+    copy_input = .false.
+  case(psb_map_gen_linear_)
+    du => map%desc_U
+    dv => map%desc_V
+    copy_input = .true.
+  case default
+    return
+  end select
+  if (forward) then
+    src => du
+    dst => dv
+  else
+    src => dv
+    dst => du
+  end if
+
+  info = psb_success_
+  px => x
+  if (copy_input) then
+    if (present(vtx)) then
+      if ((vtx%get_ncols() /= nc).or.(vtx%get_nrows() < src%get_local_cols())) then
+        info = psb_err_invalid_mvect_size_
+        return
+      end if
+      px => vtx
+    else
+      call psb_geasb(xt,src,info,scratch=.true.,mold=x%v,n=nc)
+      if (info /= psb_success_) goto 9999
+      px => xt
+    end if
+    call psb_geaxpby(done,x,dzero,px,src,info)
+    if (info /= psb_success_) goto 9999
+  end if
+
+  call psb_halo(px,src,info,work=work)
+  if (info /= psb_success_) goto 9999
+  if (dst%is_repl()) then
+    ! Accumulate all RHS together, before adding beta times the old result.
+    if (present(vty)) then
+      if ((vty%get_ncols() /= nc).or.(vty%get_nrows() < dst%get_local_rows())) then
+        info = psb_err_invalid_mvect_size_
+        goto 9999
+      end if
+      py => vty
+    else
+      call psb_geasb(yt,dst,info,scratch=.true.,mold=y%v,n=nc)
+      if (info /= psb_success_) goto 9999
+      py => yt
+    end if
+    call local_product(done,dzero,py)
+    if (info /= psb_success_) goto 9999
+    values = py%get_vect()
+    call psb_sum(dst%get_context(),values(1:dst%get_local_rows(),:))
+    call py%set(values)
+    call psb_geaxpby(alpha,py,beta,y,dst,info)
+  else
+    call local_product(alpha,beta,y)
+  end if
+
+9999 if (allocated(xt%v)) call xt%free(ierr)
+  if (allocated(yt%v)) call yt%free(ierr)
+contains
+  subroutine local_product(a,b,z)
+    real(psb_dpk_), intent(in) :: a,b
+    type(psb_d_multivect_type), intent(inout) :: z
+
+    if (forward) then
+      call psb_csmm(a,map%mat_U2V,px,b,z,info)
+    else
+      call psb_csmm(a,map%mat_V2U,px,b,z,info)
+    end if
+  end subroutine local_product
+end subroutine psb_d_map_mv
+
+
 function psb_d_linmap(map_kind,desc_U, desc_V, mat_U2V, mat_V2U,iaggr,naggr) &
      & result(this)
 
