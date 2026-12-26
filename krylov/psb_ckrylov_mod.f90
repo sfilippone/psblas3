@@ -153,6 +153,7 @@ module psb_ckrylov_mod
     logical :: issym = .false.  ! Symmetric for real and Hermitian for complex arithmetic.
     logical :: breakdown = .false.
     character, private :: trans = 'N'
+    ! The coupling is the QR factor R during expansion and W^* W at breakdown.
     complex(psb_spk_), allocatable, private :: next_basis(:,:), coupling(:,:)
     real(psb_spk_), private :: residual_norm = 0.0_psb_spk_
   contains
@@ -299,9 +300,11 @@ module psb_ckrylov_mod
     ! For a symmetry-dependent solver with trans other than 'N', set issym and use a mode
     ! that leaves the operator invariant under the stated symmetry.
     ! inner_tol applies to the true relative residual. inner_restart supplies the solver's restart parameter.
+    ! Optional gram contains F^* F, F = op(A) V - V H. Pass it to each subsequent
+    ! expansion of this basis. Reorthogonalization invalidates this matrix.
     ! If the first inverse solve fails, expand can retry it with the normalized v0 already in the basis.
     module subroutine psb_c_init_extended_krylov(space, a, v0, desc, prec, info, &
-        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans)
+        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans, gram)
       class(psb_c_extended_krylov_type), intent(inout) :: space
       type(psb_cspmat_type), pointer, intent(in) :: a
       type(psb_c_vect_type), pointer, intent(in) :: v0
@@ -315,20 +318,23 @@ module psb_ckrylov_mod
       real(psb_spk_), optional, intent(in) :: inner_tol
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
       character, optional, intent(in) :: trans
+      complex(psb_spk_), allocatable, optional, intent(out) :: gram(:,:)
     end subroutine
 
     ! Try one pair. Rank loss stops expansion successfully and sets breakdown.
     ! An unsuccessful inverse solve returns nonzero info and retains the last valid basis and projection.
-    module subroutine psb_c_expand_v_extended_krylov(space, info)
+    module subroutine psb_c_expand_v_extended_krylov(space, info, gram)
       class(psb_c_extended_krylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(out) :: info
+      complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
     end subroutine
 
     ! Try up to d pairs, with the same stopping conditions as single-pair expansion.
-    module subroutine psb_c_expand_dv_extended_krylov(space, d, info)
+    module subroutine psb_c_expand_dv_extended_krylov(space, d, info, gram)
       class(psb_c_extended_krylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(in) :: d
       integer(psb_ipk_), intent(out) :: info
+      complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
     end subroutine
 
     ! Reorthogonalize in column order and recompute H.
@@ -419,9 +425,11 @@ module psb_ckrylov_mod
     ! For a symmetry-dependent solver with trans other than 'N', set issym and use a mode
     ! that leaves the operator invariant under the stated symmetry.
     ! inner_tol bounds every true relative column residual. inner_restart sets the GMRES restart length.
+    ! Optional gram contains F^* F, F = op(A) V - V H. Pass it to each subsequent
+    ! expansion of this basis. Reorthogonalization invalidates this matrix.
     ! If the first inverse solve fails, expand can retry it with the normalized v0 already in the basis.
     module subroutine psb_c_init_extended_blockkrylov(space, a, v0, desc, prec, info, &
-        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans)
+        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans, gram)
       class(psb_c_extended_blockkrylov_type), intent(inout) :: space
       type(psb_cspmat_type), pointer, intent(in) :: a
       type(psb_c_base_multivect_type), pointer, intent(in) :: v0
@@ -435,11 +443,12 @@ module psb_ckrylov_mod
       real(psb_spk_), optional, intent(in) :: inner_tol
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
       character, optional, intent(in) :: trans
+      complex(psb_spk_), allocatable, optional, intent(out) :: gram(:,:)
     end subroutine
 
     ! Keep the underlying storage of a wrapped starting block alive as well.
     module subroutine psb_c_init_mvect_extended_blockkrylov(space, a, v0, desc, prec, info, &
-        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans)
+        maxdim, tol, issym, solver, inner_tol, inner_maxit, inner_restart, trans, gram)
       class(psb_c_extended_blockkrylov_type), intent(inout) :: space
       type(psb_cspmat_type), pointer, intent(in) :: a
       type(psb_c_multivect_type), pointer, intent(in) :: v0
@@ -453,20 +462,23 @@ module psb_ckrylov_mod
       real(psb_spk_), optional, intent(in) :: inner_tol
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
       character, optional, intent(in) :: trans
+      complex(psb_spk_), allocatable, optional, intent(out) :: gram(:,:)
     end subroutine
 
     ! Try one pair. Rank loss stops expansion successfully and sets breakdown.
     ! An unsuccessful inverse solve returns nonzero info and retains the last valid basis and projection.
-    module subroutine psb_c_expand_v_extended_blockkrylov(space, info)
+    module subroutine psb_c_expand_v_extended_blockkrylov(space, info, gram)
       class(psb_c_extended_blockkrylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(out) :: info
+      complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
     end subroutine
 
     ! Try up to d pairs, with the same stopping conditions as single-pair expansion.
-    module subroutine psb_c_expand_dv_extended_blockkrylov(space, d, info)
+    module subroutine psb_c_expand_dv_extended_blockkrylov(space, d, info, gram)
       class(psb_c_extended_blockkrylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(in) :: d
       integer(psb_ipk_), intent(out) :: info
+      complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
     end subroutine
 
     ! Reorthogonalize in block order and recompute H.
@@ -499,6 +511,13 @@ module psb_ckrylov_mod
       class(psb_c_extended_blockkrylov_type), intent(inout) :: space
       integer(psb_ipk_), intent(out) :: info
     end subroutine
-  end interface
 
+    module subroutine grow_residual_gram(h, m, b, desc, gram, info)
+      complex(psb_spk_), intent(in) :: h(:,:)
+      integer(psb_ipk_), intent(in) :: m, b
+      type(psb_desc_type), intent(in) :: desc
+      complex(psb_spk_), allocatable, intent(inout) :: gram(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+  end interface
 end module psb_ckrylov_mod

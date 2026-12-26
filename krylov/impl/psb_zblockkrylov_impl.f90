@@ -39,7 +39,7 @@ submodule (psb_zkrylov_mod) psb_zblockkrylov_impl
   use psb_base_mod, only : psb_max, psb_spmm, psb_success_, psb_toupper, &
     psb_err_alloc_dealloc_, psb_err_invalid_input_, &
     psb_err_invalid_a_and_cd_state_, psb_err_invalid_matrix_sizes_, psb_err_invalid_mvect_size_, &
-    psb_err_invalid_mvect_state_, psb_gedots, psb_genrm2s, psb_geqr, psb_info, psb_min, psb_mpk_, psb_nrm2
+    psb_err_invalid_mvect_state_, psb_gedots, psb_genrm2s, psb_geqr, psb_info, psb_min, psb_mpk_
   implicit none
   external :: zgemm
 
@@ -237,8 +237,7 @@ contains
 
   module procedure psb_z_polynomial_blockkrylov_residual_norm
     complex(psb_dpk_), allocatable :: product(:,:)
-    real(psb_dpk_) :: column_norm
-    integer(psb_mpk_) :: b, width, nc, j
+    integer(psb_mpk_) :: b, width
 
     norm = space%residual_norm
     if (.not. present(weights)) return
@@ -247,23 +246,12 @@ contains
     width = size(weights,2,kind=psb_mpk_)
     norm = 0.0_psb_dpk_
     if (width == 0) return
-    if (allocated(space%coupling)) then
-      allocate(product(b,width))
-      call zgemm('N', 'N', b, width, b, zone, space%coupling, b, weights, b, zzero, product, b)
-      norm = norm2(abs(product))
+    allocate(product(b,width))
+    call zgemm('N', 'N', b, width, b, zone, space%coupling, b, weights, b, zzero, product, b)
+    if (space%breakdown) then
+      norm = sqrt(abs(real(sum(conjg(weights)*product),psb_dpk_)))
     else
-      ! At breakdown without a QR factor, use the unresolved residual directly.
-      if (space%desc%get_local_rows() > 0) then
-        nc = size(space%next_basis,1,kind=psb_mpk_)
-        allocate(product(nc,1))
-        do j = 1, width
-          call zgemm('N', 'N', nc, 1_psb_mpk_, b, zone, space%next_basis, nc, &
-            weights(:,j:j), b, zzero, product, nc)
-          call psb_genrm2s(column_norm, product, space%desc, global=.false.)
-          norm = hypot(norm, column_norm)
-        end do
-      end if
-      call psb_nrm2(space%desc%get_context(), norm)
+      norm = norm2(abs(product))
     end if
   end procedure
 
@@ -421,6 +409,16 @@ contains
       end if
       if (info /= psb_success_) return
       if (.not. breakdown) breakdown = any([(abs(r(i,i)) <= space%tol*scale, i=1,b)])
+    end if
+    if (breakdown) then
+      ! No next basis is needed. Retain the small Gram matrix even if W lost rank.
+      if (allocated(r)) then
+        call zgemm('C', 'N', blas_b, blas_b, blas_b, zone, r, blas_b, r, blas_b, zzero, dot, blas_b)
+      else
+        call psb_gedots(dot, w, w, space%desc)
+      end if
+      call move_alloc(dot, r)
+      deallocate(w)
     end if
   end subroutine project_block
 

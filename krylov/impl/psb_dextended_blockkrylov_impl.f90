@@ -37,7 +37,7 @@
 submodule (psb_dkrylov_mod) psb_dextended_blockkrylov_impl
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod, only : psb_geaxpby, psb_gedots, psb_geasb, psb_geqr, psb_genrm2, psb_halo, psb_min, psb_max, &
-    psb_spmm, psb_toupper, &
+    psb_spmm, psb_sum, psb_toupper, &
     psb_mpk_, psb_success_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_invalid_input_, &
     psb_err_invalid_mvect_size_, psb_err_invalid_mvect_state_, psb_err_invalid_a_and_cd_state_, &
     psb_err_invalid_matrix_sizes_, psb_cmp_ctxt
@@ -52,7 +52,7 @@ contains
 
     start => v0
     call init_block(space, a, start, desc, prec, info, maxdim, tol, issym, &
-      solver, inner_tol, inner_maxit, inner_restart, trans)
+      solver, inner_tol, inner_maxit, inner_restart, trans, gram)
   end procedure
 
   module procedure psb_d_init_mvect_extended_blockkrylov
@@ -63,11 +63,11 @@ contains
       if (allocated(v0%v)) start => v0%v
     end if
     call init_block(space, a, start, desc, prec, info, maxdim, tol, issym, &
-      solver, inner_tol, inner_maxit, inner_restart, trans)
+      solver, inner_tol, inner_maxit, inner_restart, trans, gram)
   end procedure
 
   subroutine init_block(space, a, v0, desc, prec, info, maxdim, tol, issym, &
-      solver, inner_tol, inner_maxit, inner_restart, trans)
+      solver, inner_tol, inner_maxit, inner_restart, trans, gram)
     class(psb_d_extended_blockkrylov_type), intent(inout) :: space
     type(psb_dspmat_type), pointer, intent(in) :: a
     class(psb_d_base_multivect_type), pointer, intent(in) :: v0
@@ -81,6 +81,7 @@ contains
     real(psb_dpk_), optional, intent(in) :: inner_tol
     integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
     character, optional, intent(in) :: trans
+    real(psb_dpk_), allocatable, optional, intent(out) :: gram(:,:)
     type(psb_dspmat_type), pointer :: operator
     type(psb_desc_type), pointer :: layout
     class(psb_d_base_multivect_type), pointer :: start
@@ -179,17 +180,17 @@ contains
     space%inner_maxit = max_solve_steps
     space%inner_restart = restart
 
-    call start_basis(space, start, capacity, info)
+    call start_basis(space, start, capacity, info, gram)
     if (info == psb_success_) call new_block(space%inner_solution, layout, start, b, info)
     if (info /= psb_success_) then
       call space%free(cleanup_info)
       return
     end if
-    call space%expand(info)
+    call space%expand(info, gram)
   end subroutine init_block
 
   module procedure psb_d_expand_v_extended_blockkrylov
-    call space%expand_dv(1_psb_ipk_, info)
+    call space%expand_dv(1_psb_ipk_, info, gram)
   end procedure
 
   module procedure psb_d_expand_dv_extended_blockkrylov
@@ -197,10 +198,14 @@ contains
 
     info = psb_err_invalid_input_
     if (space%size == 0 .or. d < 0) return
+    if (present(gram)) then
+      if (.not. allocated(gram)) return
+      if (any(shape(gram) /= space%size*space%bsize)) return
+    end if
     info = psb_success_
     do step = 1, d
       if (space%breakdown) exit
-      call expand_pair(space, info)
+      call expand_pair(space, info, gram)
       if (info /= psb_success_) return
     end do
   end procedure
@@ -313,11 +318,12 @@ contains
     if (info == psb_success_) call x%set_asb()
   end subroutine new_block
 
-  subroutine start_basis(space, start, capacity, info)
+  subroutine start_basis(space, start, capacity, info, gram)
     class(psb_d_extended_blockkrylov_type), intent(inout) :: space
     class(psb_d_base_multivect_type), intent(inout) :: start
     integer(psb_ipk_), intent(in) :: capacity
     integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable, optional, intent(inout) :: gram(:,:)
     integer(psb_ipk_) :: b, nr
 
     b = space%bsize
@@ -338,13 +344,14 @@ contains
     if (info /= psb_success_) return
     call psb_geqr(space%V(1), space%beta, space%desc, info)
     if (info /= psb_success_) return
-    call project_block(space, 1_psb_ipk_, info)
+    call project_block(space, 1_psb_ipk_, info, gram)
     if (info == psb_success_) space%size = 1
   end subroutine start_basis
 
-  subroutine expand_pair(space, info)
+  subroutine expand_pair(space, info, gram)
     class(psb_d_extended_blockkrylov_type), intent(inout) :: space
     integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable, optional, intent(inout) :: gram(:,:)
     type(psb_d_multivect_type) :: w
     integer(psb_ipk_) :: b, j, m, n, limit
 
@@ -377,7 +384,7 @@ contains
         if (info /= psb_success_) return
       end do
     end if
-    call append_blocks(space, w, info)
+    call append_blocks(space, w, info, gram)
     if (info == psb_success_ .and. limit-space%size < 2) space%breakdown = .true.
   end subroutine expand_pair
 
@@ -422,10 +429,11 @@ contains
     info = psb_err_from_subroutine_
   end subroutine inverse_apply
 
-  subroutine append_blocks(space, w, info)
+  subroutine append_blocks(space, w, info, gram)
     class(psb_d_extended_blockkrylov_type), intent(inout) :: space
     type(psb_d_multivect_type), intent(inout) :: w
     integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable, optional, intent(inout) :: gram(:,:)
     type(psb_d_multivect_type) :: q
     real(psb_dpk_), allocatable :: coeff(:,:), r(:,:)
     real(psb_dpk_), allocatable :: scale(:), norm(:)
@@ -509,7 +517,7 @@ contains
         call psb_halo(space%V(i), space%desc, info)
         if (info /= psb_success_) exit
       end if
-      call project_block(space, i, info)
+      call project_block(space, i, info, gram)
       if (info /= psb_success_) exit
     end do
     if (info == psb_success_) then
@@ -521,10 +529,11 @@ contains
     end if
   end subroutine append_blocks
 
-  subroutine project_block(space, j, info)
+  subroutine project_block(space, j, info, gram)
     class(psb_d_extended_blockkrylov_type), intent(inout) :: space
     integer(psb_ipk_), intent(in) :: j
     integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable, optional, intent(inout) :: gram(:,:)
     real(psb_dpk_), allocatable :: coeff(:,:)
     integer(psb_ipk_) :: b, i, first, last
 
@@ -534,6 +543,16 @@ contains
     allocate(coeff(b,b), stat=info)
     call check_allocation(space%desc, info)
     if (info /= psb_success_) return
+    if (.not. space%issym .and. j > 1) then
+      ! H(j,i) = (op(A)^* V(j))^* V(i). No products with old blocks are repeated.
+      call apply_matrix(space%a, space%desc, space%trans, space%V(j), space%inner_rhs, info, adjoint=.true.)
+      if (info /= psb_success_) return
+      do i = 1, j-1
+        call psb_gedots(space%inner_rhs, space%V(i), coeff, space%desc, info)
+        if (info /= psb_success_) return
+        space%H(first:last,(i-1)*b+1:i*b) = coeff
+      end do
+    end if
     ! Project the actual products, including the effect of inexact inverse solves.
     call apply_matrix(space%a, space%desc, space%trans, space%V(j), space%inner_rhs, info)
     if (info /= psb_success_) return
@@ -545,17 +564,75 @@ contains
     if (space%issym) then
       space%H(first:last,first:last) = 0.5_psb_dpk_*coeff + 0.5_psb_dpk_*transpose((coeff))
       space%H(first:last,1:first-1) = transpose((space%H(1:first-1,first:last)))
-    else if (j > 1) then
-      ! H(j,i) = (op(A)^* V(j))^* V(i). No products with old blocks are repeated.
-      call apply_matrix(space%a, space%desc, space%trans, space%V(j), space%inner_rhs, info, adjoint=.true.)
+    end if
+    if (present(gram)) then
+      call grow_residual_gram(space%H, last, b, space%desc, gram, info)
+      if (info /= psb_success_ .or. last == space%desc%get_global_rows()) return
+      ! The product op(A) V(j) is still available in inner_rhs.
+      call gram_column(space, gram, j, j, info)
       if (info /= psb_success_) return
-      do i = 1, j-1
-        call psb_gedots(space%inner_rhs, space%V(i), coeff, space%desc, info)
-        if (info /= psb_success_) return
-        space%H(first:last,(i-1)*b+1:i*b) = coeff
-      end do
+      if (j >= 4 .and. mod(j,2) == 0) then
+        ! Recompute the previous inverse defect after the new pair has absorbed
+        ! its leading component. A difference of squared norms loses accuracy.
+        call apply_matrix(space%a, space%desc, space%trans, space%V(j-2), space%inner_rhs, info)
+        if (info == psb_success_) call gram_column(space, gram, j, j-2, info)
+      end if
     end if
   end subroutine project_block
+
+  subroutine gram_column(space, gram, k, j, info)
+    class(psb_d_extended_blockkrylov_type), intent(inout) :: space
+    real(psb_dpk_), contiguous, intent(inout) :: gram(:,:)
+    integer(psb_ipk_), intent(in) :: k, j
+    integer(psb_ipk_), intent(out) :: info
+    real(psb_dpk_), allocatable :: dots(:,:)
+    integer(psb_ipk_) :: b, m, i, first, last, lo, hi
+    integer(psb_mpk_) :: dim, width
+
+    b = space%bsize
+    m = k*b
+    first = (j-1)*b+1
+    last = j*b
+    dim = int(m,psb_mpk_)
+    width = int(b,psb_mpk_)
+    ! Reuse the two inner solver blocks for W = F_j and op(A)^* W.
+    do i = 1, k
+      call psb_geaxpby(space%V(i), -space%H((i-1)*b+1:i*b,first:last), space%inner_rhs, space%desc, info, upd_flag=.true.)
+      if (info /= psb_success_) return
+    end do
+    if (k == 1) then
+      call psb_gedots(space%inner_rhs, space%inner_rhs, gram, space%desc, info)
+      return
+    end if
+    allocate(dots(m,2*b), stat=info)
+    call check_allocation(space%desc, info)
+    if (info /= psb_success_) return
+    dots = dzero
+    ! F^* W = V^* op(A)^* W - H^* (V^* W). Reduce both projections together.
+    call apply_matrix(space%a, space%desc, space%trans, space%inner_rhs, space%inner_solution, info, &
+      adjoint=.not. space%issym)
+    if (info /= psb_success_) return
+    do i = 1, k
+      lo = (i-1)*b+1
+      hi = i*b
+      call psb_gedots(space%V(i), space%inner_rhs, dots(lo:hi,1:b), space%desc, info, global=.false.)
+      if (info /= psb_success_) return
+      if (i == j .or. (mod(i,2) == 1 .and. i < k-1)) cycle
+      call psb_gedots(space%V(i), space%inner_solution, dots(lo:hi,b+1:2*b), space%desc, info, global=.false.)
+      if (info /= psb_success_) return
+    end do
+    call psb_gedots(space%inner_rhs, space%inner_rhs, dots(first:last,b+1:2*b), space%desc, info, global=.false.)
+    if (info /= psb_success_) return
+    call psb_sum(space%desc%get_context(), dots)
+    gram(:,first:last) = dots(:,b+1:2*b)
+    call dgemm('C', 'N', dim, width, dim, -done, space%H, size(space%H,1,kind=psb_mpk_), &
+      dots, dim, done, gram(:,first:last), dim)
+    gram(first:last,first:last) = dots(first:last,b+1:2*b)
+    do i = 1, k-2, 2
+      gram((i-1)*b+1:i*b,first:last) = dzero
+    end do
+    gram(first:last,:) = transpose((gram(:,first:last)))
+  end subroutine gram_column
 
   subroutine apply_matrix(a, desc, op, x, y, info, adjoint)
     type(psb_dspmat_type), intent(in) :: a

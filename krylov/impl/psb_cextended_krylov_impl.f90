@@ -36,13 +36,14 @@
 !
 submodule (psb_ckrylov_mod) psb_cextended_krylov_impl
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
-  use psb_base_mod, only : psb_geaxpby, psb_gedot, psb_geqr, psb_genrm2, psb_halo, psb_info, psb_max, psb_spmm, psb_toupper, &
-    psb_mpk_, psb_success_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_invalid_input_, &
+  use psb_base_mod, only : psb_geaxpby, psb_gedot, psb_gedots, psb_geqr, psb_genrm2, psb_halo, psb_info, psb_max, psb_spmm, &
+    psb_toupper, psb_mpk_, psb_success_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_invalid_input_, &
     psb_err_invalid_vect_state_, psb_err_invalid_mvect_state_, psb_err_invalid_a_and_cd_state_, &
     psb_err_invalid_matrix_sizes_, psb_cmp_ctxt
   use psb_linsolve_mod, only : psb_krylov
   use psb_base_linsolve_conv_mod, only : psb_istop_bn2_
   implicit none
+  external :: cgemm
 
 contains
   module procedure psb_c_init_extended_krylov
@@ -165,17 +166,17 @@ contains
     if (info == psb_success_) then
       call space%inner_rhs%set_asb()
       call space%inner_solution%set_asb()
-      call append_columns(space, first, info)
+      call append_columns(space, first, info, gram)
     end if
     if (info /= psb_success_) then
       call space%free(cleanup_info)
       return
     end if
-    call space%expand(info)
+    call space%expand(info, gram)
   end procedure
 
   module procedure psb_c_expand_v_extended_krylov
-    call space%expand_dv(1_psb_ipk_, info)
+    call space%expand_dv(1_psb_ipk_, info, gram)
   end procedure
 
   module procedure psb_c_expand_dv_extended_krylov
@@ -183,10 +184,14 @@ contains
 
     info = psb_err_invalid_input_
     if (space%size == 0 .or. d < 0) return
+    if (present(gram)) then
+      if (.not. allocated(gram)) return
+      if (any(shape(gram) /= space%size)) return
+    end if
     info = psb_success_
     do step = 1, d
       if (space%breakdown) exit
-      call expand_pair(space, info)
+      call expand_pair(space, info, gram)
       if (info /= psb_success_) return
     end do
   end procedure
@@ -272,9 +277,10 @@ contains
     space%inner_err = huge(1.0_psb_spk_)
   end procedure
 
-  subroutine expand_pair(space, info)
+  subroutine expand_pair(space, info, gram)
     class(psb_c_extended_krylov_type), intent(inout) :: space
     integer(psb_ipk_), intent(out) :: info
+    complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
     complex(psb_spk_), allocatable :: q(:,:)
     complex(psb_spk_) :: r(2,2)
     real(psb_spk_) :: scale, norm, relative_norm(2)
@@ -331,7 +337,7 @@ contains
       return
     end if
 
-    call append_columns(space, q, info)
+    call append_columns(space, q, info, gram)
     if (info == psb_success_) space%breakdown = column_limit(space%desc)-space%size < 2
   end subroutine expand_pair
 
@@ -386,12 +392,13 @@ contains
     info = psb_err_from_subroutine_
   end subroutine inverse_apply
 
-  subroutine append_columns(space, q, info)
+  subroutine append_columns(space, q, info, gram)
     class(psb_c_extended_krylov_type), intent(inout) :: space
     complex(psb_spk_), intent(in) :: q(:,:)
     integer(psb_ipk_), intent(out) :: info
-    complex(psb_spk_), allocatable :: top(:,:), diagonal(:,:), adjoint_columns(:,:)
-    integer(psb_ipk_) :: m, b, last
+    complex(psb_spk_), allocatable, optional, intent(inout) :: gram(:,:)
+    complex(psb_spk_), allocatable :: top(:,:), diagonal(:,:), adjoint_columns(:,:), w(:,:)
+    integer(psb_ipk_) :: m, b, last, j
 
     m = space%size
     b = size(q,2,kind=psb_ipk_)
@@ -400,11 +407,15 @@ contains
       call space%reallocate(info)
       if (info /= psb_success_) return
     end if
-    allocate(top(m,b), diagonal(b,b), adjoint_columns(m,b), stat=info)
+    allocate(top(m,b), diagonal(b,b), adjoint_columns(m,b), w(size(q,1),b), stat=info)
     call check_allocation(space%desc, info)
     if (info /= psb_success_) return
     ! Project the actual products, including the effect of inexact inverse solves.
-    call project_products(space, q, q, .false., diagonal, info, space%V%v(:,1:m), top)
+    call apply_matrix(space, q, .false., w, info)
+    if (info /= psb_success_) return
+    call project(space%desc, q, w, diagonal, info)
+    if (info /= psb_success_) return
+    call project(space%desc, space%V%v(:,1:m), w, top, info)
     if (info /= psb_success_) return
     if (space%issym) then
       adjoint_columns = top
@@ -419,16 +430,27 @@ contains
     space%H(m+1:last,1:m) = transpose(conjg(adjoint_columns))
     space%H(m+1:last,m+1:last) = diagonal
     space%size = last
+    if (present(gram)) then
+      do j = m+1, last
+        call grow_residual_gram(space%H, j, 1_psb_ipk_, space%desc, gram, info)
+        if (info /= psb_success_ .or. j == space%desc%get_global_rows()) return
+        call gram_column(space, gram, j, j, w(:,j-m:j-m), info)
+        if (info /= psb_success_) return
+      end do
+      if (last >= 4) then
+        ! Avoid cancellation when the previous inverse defect becomes small.
+        call apply_matrix(space, space%V%v(:,last-2:last-2), .false., w(:,1:1), info)
+        if (info == psb_success_) call gram_column(space, gram, last, last-2, w(:,1:1), info)
+      end if
+    end if
   end subroutine append_columns
 
-  subroutine project_products(space, basis, x, adjoint, coeff, info, old_basis, old_coeff)
+  subroutine project_products(space, basis, x, adjoint, coeff, info)
     class(psb_c_extended_krylov_type), intent(in) :: space
     complex(psb_spk_), intent(in) :: basis(:,:), x(:,:)
     logical, intent(in) :: adjoint
     complex(psb_spk_), intent(out) :: coeff(:,:)
     integer(psb_ipk_), intent(out) :: info
-    complex(psb_spk_), optional, intent(in) :: old_basis(:,:)
-    complex(psb_spk_), optional, intent(out) :: old_coeff(:,:)
     complex(psb_spk_), allocatable :: w(:,:)
 
     allocate(w(size(x,1),size(x,2)), stat=info)
@@ -437,8 +459,6 @@ contains
     call apply_matrix(space, x, adjoint, w, info)
     if (info /= psb_success_) return
     call project(space%desc, basis, w, coeff, info)
-    if (info /= psb_success_) return
-    if (present(old_basis)) call project(space%desc, old_basis, w, old_coeff, info)
   end subroutine project_products
 
   subroutine project(desc, basis, w, coeff, info)
@@ -475,6 +495,69 @@ contains
       end do
     end do
   end subroutine orthogonalize
+
+  module procedure grow_residual_gram
+    complex(psb_spk_), allocatable :: grown(:,:), rows(:,:)
+    integer(psb_ipk_) :: old, i
+    integer(psb_mpk_) :: k, width
+
+    old = m-b
+    allocate(grown(m,m), rows(b,old), stat=info)
+    call check_allocation(desc, info)
+    if (info /= psb_success_) return
+    grown = czero
+    if (old > 0 .and. m < desc%get_global_rows()) then
+      ! For the new orthonormal block Q, Q^* F is the new block row of H.
+      ! The old defects become (I - Q Q^*) F. At full dimension they vanish.
+      grown(1:old,1:old) = gram
+      rows = h(old+1:m,1:old)
+      k = int(old,psb_mpk_)
+      width = int(b,psb_mpk_)
+      call cgemm('C', 'N', k, k, width, -cone, rows, width, rows, width, cone, grown, int(m,psb_mpk_))
+      ! The image of each earlier forward block is already in the basis.
+      do i = 1, m-2*b, 2*b
+        grown(i:i+b-1,:) = czero
+        grown(:,i:i+b-1) = czero
+      end do
+    end if
+    call move_alloc(grown, gram)
+  end procedure
+
+  subroutine gram_column(space, gram, m, j, w, info)
+    class(psb_c_extended_krylov_type), intent(in) :: space
+    complex(psb_spk_), contiguous, intent(inout) :: gram(:,:), w(:,:)
+    integer(psb_ipk_), intent(in) :: m, j
+    integer(psb_ipk_), intent(out) :: info
+    complex(psb_spk_), allocatable :: work(:,:), coeff(:,:)
+    integer(psb_ipk_) :: i
+    integer(psb_mpk_) :: nr, nc, dim
+
+    info = psb_success_
+    nr = int(space%desc%get_local_rows(),psb_mpk_)
+    nc = int(space%desc%get_local_cols(),psb_mpk_)
+    dim = int(m,psb_mpk_)
+    ! Reuse op(A) v_j from the projection to form w = F_j.
+    if (nr > 0) call cgemm('N', 'N', nr, 1_psb_mpk_, dim, -cone, space%V%v, nc, &
+      space%H(1:m,j:j), dim, cone, w, nc)
+    if (m > 1) then
+      ! F^* w = V^* op(A)^* w - H^* (V^* w).
+      allocate(work(nc,2), coeff(m,2), stat=info)
+      call check_allocation(space%desc, info)
+      if (info /= psb_success_) return
+      call apply_matrix(space, w, .not. space%issym, work(:,1:1), info)
+      if (info /= psb_success_) return
+      work(:,2) = w(:,1)
+      call psb_gedots(coeff, space%V%v(:,1:m), work, space%desc)
+      gram(:,j) = coeff(:,1)
+      call cgemm('C', 'N', dim, 1_psb_mpk_, dim, -cone, space%H, size(space%H,1,kind=psb_mpk_), &
+        coeff(:,2:2), dim, cone, gram(:,j:j), dim)
+      do i = 1, m-2, 2
+        gram(i,j) = czero
+      end do
+    end if
+    gram(j,j) = psb_gedot(w(:,1), w(:,1), space%desc, info)
+    gram(j,:) = conjg(gram(:,j))
+  end subroutine gram_column
 
   subroutine apply_matrix(space, x, adjoint, y, info)
     class(psb_c_extended_krylov_type), intent(in) :: space

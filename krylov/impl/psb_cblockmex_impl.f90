@@ -44,10 +44,10 @@ submodule (psb_cmex_mod) psb_cblockmex_impl
 contains
   module procedure psb_clyapunov_block
     character(*), parameter :: method = 'Block Lyapunov'
-    integer(psb_mpk_) :: me, np, blas_b, blas_m
+    integer(psb_mpk_) :: me, np, blas_b
     integer(psb_ipk_) :: b, k, m, first, trace_every, solve_info
     real(psb_spk_) :: scale, rhs_norm, residual, tail_norm
-    complex(psb_spk_), allocatable :: factor(:,:), rhs(:,:), solution(:,:), reduced_residual(:,:)
+    complex(psb_spk_), allocatable :: factor(:,:), rhs(:,:), solution(:,:)
     logical :: hermitian_form
 
     if (present(iter)) iter = 0
@@ -96,24 +96,8 @@ contains
       call solve_projected(space%H(1:m,1:m), hermitian_form, factor, solution, solve_info)
       call psb_max(desc%get_context(), solve_info)
       if (solve_info == psb_success_) then
-        allocate(reduced_residual(m,m), stat=info)
-        if (info /= psb_success_) info = psb_err_alloc_dealloc_
-        call psb_max(desc%get_context(), info)
-        if (info /= psb_success_) return
-        blas_m = int(m,psb_mpk_)
-        call cgemm('N', 'N', blas_m, blas_m, blas_m, cone, space%H, size(space%H,1,kind=psb_mpk_), &
-          solution, blas_m, czero, reduced_residual, blas_m)
-        if (hermitian_form) then
-          reduced_residual = reduced_residual + transpose(conjg(reduced_residual))
-        else
-          reduced_residual = reduced_residual + transpose(reduced_residual)
-        end if
-        reduced_residual(1:b,1:b) = reduced_residual(1:b,1:b) + rhs
-        ! The off-subspace terms use W*Y_last and its transpose or adjoint,
-        ! where W is the unnormalized residual of the last basis block.
         tail_norm = space%get_residual_norm(solution(first:m,:))
-        residual = hypot(norm2(abs(reduced_residual)), sqrt(2.0_psb_spk_)*tail_norm) / rhs_norm
-        deallocate(reduced_residual)
+        residual = lyapunov_residual(space%H, solution, rhs, rhs_norm, tail_norm, hermitian_form)
         if (.not. ieee_is_finite(residual)) residual = huge(tol)
         call psb_max(desc%get_context(), residual)
       else if (solve_info /= singular_projection) then

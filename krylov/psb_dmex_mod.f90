@@ -59,7 +59,7 @@ module psb_dmex_mod
   ! Replicated quantities for the two-sided Galerkin projection.
   type :: sylvester_projection
     character :: op = 'T'
-    real(psb_dpk_), allocatable :: rhs(:,:), y(:,:), yt(:,:), hy(:,:), gyt(:,:)
+    real(psb_dpk_), allocatable :: rhs(:,:), y(:,:), yt(:,:)
     real(psb_dpk_) :: scale_a, scale_b, rhs_norm, residual
   end type sylvester_projection
 
@@ -310,6 +310,19 @@ module psb_dmex_mod
       real(psb_dpk_), allocatable, intent(out) :: Y(:,:)
       integer(psb_ipk_), intent(out) :: info
     end subroutine finish_sylvester
+
+    ! With F = op(A) V - V H, the squared border norm is trace(Y^* (F^* F) Y).
+    module function residual_tail(gram, y) result(tail)
+      real(psb_dpk_), contiguous, intent(in) :: gram(:,:), y(:,:)
+      real(psb_dpk_) :: tail
+    end function residual_tail
+
+    module function lyapunov_residual(h, y, rhs, rhs_norm, tail, adjoint) result(residual)
+      real(psb_dpk_), contiguous, intent(in) :: h(:,:), y(:,:), rhs(:,:)
+      real(psb_dpk_), intent(in) :: rhs_norm, tail
+      logical, intent(in) :: adjoint
+      real(psb_dpk_) :: residual
+    end function lyapunov_residual
 
     ! rhs_factor occupies the leading rows of the projected right-hand side factor.
     module subroutine solve_projected(h, adjoint, rhs_factor, solution, info)

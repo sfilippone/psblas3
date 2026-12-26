@@ -44,10 +44,10 @@ submodule (psb_dmex_mod) psb_dmex_impl
 contains
   module procedure psb_dlyapunov
     character(*), parameter :: method = 'Lyapunov'
-    integer(psb_mpk_) :: me, np, blas_m
+    integer(psb_mpk_) :: me, np
     integer(psb_ipk_) :: m, trace_every, solve_info
-    real(psb_dpk_) :: residual
-    real(psb_dpk_), allocatable :: solution(:,:), reduced_residual(:,:)
+    real(psb_dpk_) :: residual, tail_norm
+    real(psb_dpk_), allocatable :: solution(:,:)
     logical :: hermitian_form
 
     if (present(iter)) iter = 0
@@ -73,23 +73,9 @@ contains
       call solve_projected(space%H(1:m,1:m), hermitian_form, reshape([done], [1,1]), solution, solve_info)
       call psb_max(desc%get_context(), solve_info)
       if (solve_info == psb_success_) then
-        allocate(reduced_residual(m,m), stat=info)
-        if (info /= psb_success_) info = psb_err_alloc_dealloc_
-        call psb_max(desc%get_context(), info)
-        if (info /= psb_success_) return
-        blas_m = int(m,psb_mpk_)
-        call dgemm('N', 'N', blas_m, blas_m, blas_m, done, space%H, size(space%H,1,kind=psb_mpk_), &
-          solution, blas_m, dzero, reduced_residual, blas_m)
-        if (hermitian_form) then
-          reduced_residual = reduced_residual + transpose((reduced_residual))
-        else
-          reduced_residual = reduced_residual + transpose(reduced_residual)
-        end if
-        reduced_residual(1,1) = reduced_residual(1,1) + 1
         ! Arnoldi/Lanczos leaves one coupling outside the projected equation.
-        residual = hypot(norm2(norm2(abs(reduced_residual),dim=1)), &
-          sqrt(2.0_psb_dpk_) * (space%get_residual_norm() * norm2(abs(solution(m,:)))))
-        deallocate(reduced_residual)
+        tail_norm = space%get_residual_norm() * norm2(abs(solution(m,:)))
+        residual = lyapunov_residual(space%H, solution, reshape([done],[1,1]), 1.0_psb_dpk_, tail_norm, hermitian_form)
         if (.not. ieee_is_finite(residual)) residual = huge(tol)
         call psb_max(desc%get_context(), residual)
       else if (solve_info /= singular_projection) then
@@ -220,8 +206,8 @@ contains
     m = int(dim_a,psb_mpk_)
     n = int(dim_b,psb_mpk_)
     s = size(p%rhs,1,kind=psb_mpk_)
-    if (allocated(p%y)) deallocate(p%y, p%yt, p%hy, p%gyt)
-    allocate(ta(m,m), qa(m,m), tb(n,n), qb(n,n), p%y(m,n), p%yt(n,m), p%hy(m,n), p%gyt(n,m), reduced(m,n), stat=info)
+    if (allocated(p%y)) deallocate(p%y, p%yt)
+    allocate(ta(m,m), qa(m,m), tb(n,n), qb(n,n), p%y(m,n), p%yt(n,m), reduced(m,n), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
       return
@@ -238,8 +224,8 @@ contains
     if (info /= psb_success_) return
 
     ! Transform just the leading RHS block into the two Schur bases.
-    call dgemm('C', 'N', m, s, s, done, qa, m, p%rhs, s, dzero, p%hy, m)
-    call dgemm('N', 'N', m, n, s, -done, p%hy, m, qb, n, dzero, p%y, m)
+    call dgemm('C', 'N', m, s, s, done, qa, m, p%rhs, s, dzero, reduced, m)
+    call dgemm('N', 'N', m, n, s, -done, reduced, m, qb, n, dzero, p%y, m)
     call dtrsyl('N', 'N', 1_psb_mpk_, m, n, ta, m, tb, n, p%y, m, scale, lapack_info)
     if (lapack_info == 1) then
       info = singular_projection
@@ -248,28 +234,23 @@ contains
       info = psb_err_from_subroutine_
       return
     end if
-    call dgemm('N', 'N', m, n, m, done, qa, m, p%y, m, dzero, p%hy, m)
-    call dgemm('N', 'C', m, n, n, done, p%hy, m, qb, n, dzero, p%y, m)
+    call dgemm('N', 'N', m, n, m, done, qa, m, p%y, m, dzero, reduced, m)
+    call dgemm('N', 'C', m, n, n, done, reduced, m, qb, n, dzero, p%y, m)
     p%y = p%y / scale
     if (any(.not. ieee_is_finite(abs(p%y)))) then
       info = psb_err_from_subroutine_
       return
     end if
 
-    ! Retain both products for the extended residuals. The other two
+    ! Form the projected residual. The other two
     ! orthogonal residual terms are (A P - P H) Y and (op(B) Q - Q G) op(Y).
     if (p%op == 'C') then
       p%yt = transpose((p%y))
     else
       p%yt = transpose(p%y)
     end if
-    call dgemm('N', 'N', m, n, m, done, h, size(h,1,kind=psb_mpk_), p%y, m, dzero, p%hy, m)
-    call dgemm('N', 'N', n, m, n, done, g, size(g,1,kind=psb_mpk_), p%yt, n, dzero, p%gyt, n)
-    if (p%op == 'C') then
-      reduced = p%hy + transpose((p%gyt))
-    else
-      reduced = p%hy + transpose(p%gyt)
-    end if
+    call dgemm('N', 'N', m, n, m, done, h, size(h,1,kind=psb_mpk_), p%y, m, dzero, reduced, m)
+    call dgemm('N', p%op, m, n, n, done, p%y, m, g, size(g,1,kind=psb_mpk_), done, reduced, m)
     reduced(1:s,1:s) = reduced(1:s,1:s) + p%rhs
     p%residual = norm2(abs(reduced))
   end procedure project_sylvester
@@ -311,6 +292,24 @@ contains
       return
     end if
   end subroutine schur_form
+
+  module procedure lyapunov_residual
+    integer(psb_mpk_) :: m, b
+    real(psb_dpk_), allocatable :: hy(:,:)
+
+    m = size(y,1,kind=psb_mpk_)
+    b = size(rhs,1,kind=psb_mpk_)
+    allocate(hy(m,m))
+    call dgemm('N', 'N', m, m, m, done, h, size(h,1,kind=psb_mpk_), y, m, dzero, hy, m)
+    if (adjoint) then
+      hy = hy + transpose((hy))
+    else
+      hy = hy + transpose(hy)
+    end if
+    hy(1:b,1:b) = hy(1:b,1:b) + rhs
+    ! The two off-diagonal blocks of the continuous-time residual have equal norms.
+    residual = hypot(norm2(abs(hy)),sqrt(2.0_psb_dpk_)*tail) / rhs_norm
+  end procedure
 
   module procedure solve_projected
     integer(psb_mpk_) :: m, b, nrhs, lapack_info
