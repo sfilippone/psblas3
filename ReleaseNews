@@ -2,12 +2,20 @@ WHAT'S NEW
 Version 3.9.1
    1. Testing with multiple compilers (see README for a
       complete list).
-   2. Improved performance of halo data exchange: new data
+   2. Improved performance of halo data exchange when
+      using CUDA-aware MPI by using device-side buffers. This is
+      handled with the configure option 
+      --with-cuda-aware-mpi=auto|force|no
+        auto   Autodetect from the MPI library itself
+	force  Use device-side buffers
+	no     Do not use device-side buffers
+      The behaviour can also be influenced at runtime by the
+      PSB_MPI_CUDA_AWARE=auto|0|1
+      environment variable 
+   3. Improved performance of halo data exchange: new data
       exchange implementations based on recent MPI features
-   3. Fixes for DIA/HDIA/ELL formats
-   4. Improved memory handling for multiple matrix methods.
-   5. Improved performance of halo data exchange when
-      using CUDA-aware MPI.
+   4. Fixes for DIA/HDIA/ELL formats
+   5. Improved memory handling for multiple matrix methods.
    6. Multiple doc and other minor fixes.
 
 Version 3.9.0-1

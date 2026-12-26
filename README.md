@@ -229,9 +229,7 @@ The files will be organized into the lib, include, and modules subdirectories wi
  |           | 20.1.8          |                   | 5.0.8                                 |
  |           | 21.1.0 22.1.8   | 4.3.0 4.3.0 5.0.2 | 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11       |
  |           | 23.1.3          | 4.3.0 4.3.0 5.0.2 | 4.1.8 5.0.6 5.0.8 5.0.9 5.0.10 5.0.11 |
- | Intel  OneAPI | 2023.2 2024.1|  |  |
- |               | 2025.1  2025.2  2025.3       |  |  |
- |               | 2026.1       |  |  |
+ | Intel  OneAPI | 2025.3  2026.1 2026.2 2026.3       |  |  |
  | NVIDIA NVHPC  | 26.11ng-beta |  |  |
 
  The Intel OneAPI and NVIDIA compilers were mostly tested using their own implementation of MPI; some versions of the Intel compiler were also tested with OpenMPI 5.0.10.
