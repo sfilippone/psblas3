@@ -16,8 +16,8 @@ LDLIBS=$(PSBGPULDLIBS)
 
 FINCLUDES=$(FMFLAG)$(MODDIR) $(FMFLAG)$(INCDIR) $(FMFLAG). $(FMFLAG)$(PSBMODDIR)  $(FMFLAG)$(PSBINCDIR) $(LIBRSB_DEFINES)
 
-DPGOBJS=dpdegenmv.o data_input.o
-SPGOBJS=spdegenmv.o data_input.o
+DPGOBJS=dpdegenmv.o 
+SPGOBJS=spdegenmv.o 
 EXEDIR=./runs
 
 all: dir pgen 
@@ -25,7 +25,7 @@ pgen: dpdegenmv spdegenmv
 dpdegenmv spdegenmv: dir 
 dir:
 	(if test ! -d $(EXEDIR); then mkdir $(EXEDIR); fi)
-dpdegenmv.o spdegenmv.o: data_input.o
+
 dpdegenmv: $(DPGOBJS) 
 	$(FLINK) $(LOPT) $(DPGOBJS) -o dpdegenmv $(FINCLUDES) $(PSBLAS_LIB) $(LDLIBS) -lstdc++
 	/bin/mv dpdegenmv $(EXEDIR) 

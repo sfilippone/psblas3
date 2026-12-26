@@ -19,8 +19,8 @@ LDLIBS=$(PSBGPULDLIBS) -lstdc++
 
 FINCLUDES=$(FMFLAG)$(MODDIR) $(FMFLAG)$(INCDIR) $(FMFLAG). $(FMFLAG)$(PSBMODDIR)  $(FMFLAG)$(PSBINCDIR) $(LIBRSB_DEFINES)
 
-DPGOBJS=dpdegenmv.o psb_d_pde3d_mod.o data_input.o
-SPGOBJS=spdegenmv.o psb_s_pde3d_mod.o data_input.o
+DPGOBJS=dpdegenmv.o psb_d_pde3d_mod.o 
+SPGOBJS=spdegenmv.o psb_s_pde3d_mod.o 
 EXEDIR=./runs
 
 all: pgen 
@@ -28,8 +28,8 @@ pgen: dpdegenmv spdegenmv
 dpdegenmv spdegenmv: dir 
 dir:
 	(if test ! -d $(EXEDIR); then mkdir $(EXEDIR); fi)
-dpdegenmv.o: psb_d_pde3d_mod.o data_input.o
-spdegenmv.o: psb_s_pde3d_mod.o data_input.o	
+dpdegenmv.o: psb_d_pde3d_mod.o 
+spdegenmv.o: psb_s_pde3d_mod.o 	
 dpdegenmv: $(DPGOBJS) 
 	$(FLINK) $(LOPT) $(DPGOBJS) -o dpdegenmv $(PSBLAS_LIB) $(LDLIBS) 
 	/bin/mv dpdegenmv $(EXEDIR) 

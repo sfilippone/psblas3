@@ -32,6 +32,7 @@
 !
 !
 module psb_util_mod
+  use psb_data_input_mod
   use psb_blockpart_mod
   use psb_metispart_mod
   use psb_partidx_mod

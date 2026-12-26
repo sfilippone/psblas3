@@ -918,112 +918,74 @@ contains
         call psb_abort(ctxt)
         stop        
       end if
-      read(inp_unit,*) ip
-      if (ip >= 3) then
-        read(inp_unit,*) kmethd
-        read(inp_unit,*) ptype
-        read(inp_unit,*) afmt
+      call psb_read_data(kmethd,inp_unit) 
+      call psb_read_data(ptype ,inp_unit) 
+      call psb_read_data(afmt  ,inp_unit) 
 
-        read(inp_unit,*) idim
-        if (ip >= 4) then
-          read(inp_unit,*) ipart
-        else
-          ipart = 3
-        endif
-        if (ip >= 5) then
-          read(inp_unit,*) istopc
-        else
-          istopc=1
-        endif
-        if (ip >= 6) then
-          read(inp_unit,*) itmax
-        else
-          itmax=500
-        endif
-        if (ip >= 7) then
-          read(inp_unit,*) itrace
-        else
-          itrace=-1
-        endif
-        if (ip >= 8) then
-          read(inp_unit,*) irst
-        else
-          irst=1
-        endif
-        if (ip >= 9) then
-          read(inp_unit,*) parms%alg
-          read(inp_unit,*) parms%ilu_alg
-          read(inp_unit,*) parms%ilut_scale
-          read(inp_unit,*) parms%fill
-          read(inp_unit,*) parms%inv_fill
-          read(inp_unit,*) parms%thresh
-          read(inp_unit,*) parms%inv_thresh
-          read(inp_unit,*) parms%orth_alg
-        else
-          parms%alg =  'ILU' ! Block Solver ILU,ILUT,INVK,AINVT,AORTH
-          parms%ilu_alg = 'NONE' ! If ILU : MILU or NONE othewise ignored
-          parms%ilut_scale = 'NONE' ! If ILUT: NONE, MAXVAL, DIAG, ARWSUM, ACLSUM, ARCSUM
-          parms%fill = 0     ! Level of fill for forward factorization
-          parms%inv_fill = 1 ! Level of fill for inverse factorization (only INVK)
-          parms%thresh = 1E-1_psb_spk_ ! Threshold for forward factorization
-          parms%inv_thresh = 1E-1_psb_spk_ ! Threshold for inverse factorization
-          parms%orth_alg = 'LLK'  ! What orthogonalization algorithm?
-        endif
+      call psb_read_data(idim  ,inp_unit) 
 
-        write(psb_out_unit,'("Solving matrix       : ell1")')
-        write(psb_out_unit,'("Grid dimensions      : ",i5," x ",i5)')idim,idim
-        write(psb_out_unit,'("Number of processors : ",i0)') np
-        select case(ipart)
-        case(1)
-          write(psb_out_unit,'("Data distribution    : BLOCK")')
-        case(3)
-          write(psb_out_unit,'("Data distribution    : 2D")')
+      call psb_read_data(ipart            ,inp_unit) 
+      call psb_read_data(istopc           ,inp_unit) 
+      call psb_read_data(itmax            ,inp_unit) 
+      call psb_read_data(itrace           ,inp_unit) 
+      call psb_read_data(irst             ,inp_unit) 
+      call psb_read_data(parms%alg        ,inp_unit) 
+      call psb_read_data(parms%ilu_alg    ,inp_unit) 
+      call psb_read_data(parms%ilut_scale ,inp_unit) 
+      call psb_read_data(parms%fill       ,inp_unit) 
+      call psb_read_data(parms%inv_fill   ,inp_unit) 
+      call psb_read_data(parms%thresh     ,inp_unit) 
+      call psb_read_data(parms%inv_thresh ,inp_unit) 
+      call psb_read_data(parms%orth_alg   ,inp_unit) 
+
+
+      write(psb_out_unit,'("Solving matrix       : ell1")')
+      write(psb_out_unit,'("Grid dimensions      : ",i5," x ",i5)')idim,idim
+      write(psb_out_unit,'("Number of processors : ",i0)') np
+      select case(ipart)
+      case(1)
+        write(psb_out_unit,'("Data distribution    : BLOCK")')
+      case(3)
+        write(psb_out_unit,'("Data distribution    : 2D")')
+      case default
+        ipart = 3
+        write(psb_out_unit,'("Unknown data distrbution, defaulting to 2D")')
+      end select
+      write(psb_out_unit,'("Preconditioner       : ",a)') ptype
+      if( psb_toupper(ptype) == "BJAC" ) then
+        write(psb_out_unit,'("Block subsolver      : ",a)') parms%alg
+        select case (psb_toupper(parms%alg))
+        case ('ILU')
+          write(psb_out_unit,'("Fill in       : ",i0)') parms%fill
+          write(psb_out_unit,'("MILU          : ",a)') parms%ilu_alg
+        case ('ILUT')
+          write(psb_out_unit,'("Fill in       : ",i0)') parms%fill
+          write(psb_out_unit,'("Threshold     : ",es12.5)') parms%thresh
+          write(psb_out_unit,'("Scaling       : ",a)') parms%ilut_scale
+        case ('INVK')
+          write(psb_out_unit,'("Fill in            : ",i0)') parms%fill
+          write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
+          write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
+        case ('INVT')
+          write(psb_out_unit,'("Fill in            : ",i0)') parms%fill
+          write(psb_out_unit,'("Threshold          : ",es12.5)') parms%thresh
+          write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
+          write(psb_out_unit,'("Inverse Threshold  : ",es12.5)') parms%inv_thresh
+          write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
+        case ('AINV','AORTH')
+          write(psb_out_unit,'("Inverse Threshold  : ",es12.5)') parms%inv_thresh
+          write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
+          write(psb_out_unit,'("Orthogonalization  : ",a)') parms%orth_alg
+          write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
         case default
-          ipart = 3
-          write(psb_out_unit,'("Unknown data distrbution, defaulting to 2D")')
+          write(psb_out_unit,'("Unknown diagonal solver")')
         end select
-        write(psb_out_unit,'("Preconditioner       : ",a)') ptype
-        if( psb_toupper(ptype) == "BJAC" ) then
-          write(psb_out_unit,'("Block subsolver      : ",a)') parms%alg
-          select case (psb_toupper(parms%alg))
-            case ('ILU')
-              write(psb_out_unit,'("Fill in       : ",i0)') parms%fill
-              write(psb_out_unit,'("MILU          : ",a)') parms%ilu_alg
-            case ('ILUT')
-              write(psb_out_unit,'("Fill in       : ",i0)') parms%fill
-              write(psb_out_unit,'("Threshold     : ",es12.5)') parms%thresh
-              write(psb_out_unit,'("Scaling       : ",a)') parms%ilut_scale
-            case ('INVK')
-              write(psb_out_unit,'("Fill in            : ",i0)') parms%fill
-              write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
-              write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
-            case ('INVT')
-              write(psb_out_unit,'("Fill in            : ",i0)') parms%fill
-              write(psb_out_unit,'("Threshold          : ",es12.5)') parms%thresh
-              write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
-              write(psb_out_unit,'("Inverse Threshold  : ",es12.5)') parms%inv_thresh
-              write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
-            case ('AINV','AORTH')
-              write(psb_out_unit,'("Inverse Threshold  : ",es12.5)') parms%inv_thresh
-              write(psb_out_unit,'("Invese Fill in     : ",i0)') parms%inv_fill
-              write(psb_out_unit,'("Orthogonalization  : ",a)') parms%orth_alg
-              write(psb_out_unit,'("Scaling            : ",a)') parms%ilut_scale
-            case default
-              write(psb_out_unit,'("Unknown diagonal solver")')
-            end select
-        end if
-        write(psb_out_unit,'("Iterative method     : ",a)') kmethd
-        write(psb_out_unit,'(" ")')
-      else
-        ! wrong number of parameter, print an error message and exit
-        call pr_usage(izero)
-        call psb_abort(ctxt)
-        stop 1
-      endif
+      end if
+      write(psb_out_unit,'("Iterative method     : ",a)') kmethd
+      write(psb_out_unit,'(" ")')
       if (inp_unit /= psb_inp_unit) then
         close(inp_unit)
       end if
-
     end if
     ! broadcast parameters to all processors
     call psb_bcast(ctxt,kmethd)
@@ -1042,7 +1004,7 @@ contains
     call psb_bcast(ctxt,parms%inv_thresh)
     call psb_bcast(ctxt,parms%orth_alg)
     call psb_bcast(ctxt,parms%ilut_scale)
-    
+
     return
 
   end subroutine get_parms
