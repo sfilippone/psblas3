@@ -60,21 +60,24 @@ subroutine psb_sbrgmres_mvect(a, prec, b, x, eps, desc_a, info, &
   real(psb_spk_), allocatable :: aux(:), h(:,:), rs(:,:), rst(:,:), hij(:,:), sn(:,:)
   real(psb_spk_), allocatable   :: cs(:,:), bnorm(:)
   real(psb_spk_), external      :: snrm2
-  integer(psb_ipk_) :: itmax_, istop_, itrace_, nl, nsteps, itx, i, j, s, smin, smax
-  integer(psb_ipk_) :: err_act, ierr, me, np
+  integer(psb_ipk_) :: itmax_, istop_, itrace_, nl, nsteps, itx, i, j, s
+  integer(psb_ipk_) :: err_act, ierr, istat, me, np
   integer(psb_lpk_) :: mglob
   integer(psb_mpk_) :: ns, ld
   type(psb_ctxt_type) :: ctxt
   type(psb_itconv_type) :: stopdat
   real(psb_dpk_) :: derr, rni
   character(len=1) :: trans_
-  character(len=*), parameter :: name = 'psb_sbrgmres', methdname = 'BRGMRES'
+  character(len=*), parameter :: name = 'psb_sbrgmres_mvect', methdname = 'BRGMRES'
   logical :: finished
 
   info = psb_success_
   call psb_erractionsave(err_act)
   ctxt = desc_a%get_context()
-  call psb_info(ctxt, me, np)
+  if(psb_errstatus_fatal()) then
+    info = psb_err_internal_error_
+    goto 9999
+  end if
 
   itmax_ = 1000
   if(present(itmax)) itmax_ = itmax
@@ -87,86 +90,125 @@ subroutine psb_sbrgmres_mvect(a, prec, b, x, eps, desc_a, info, &
   trans_ = 'N'
   if(present(trans)) trans_ = psb_toupper(trans)
 
-  ! Validate the block width before reducing any dense blocks.
-  mglob = desc_a%get_global_rows()
-  s = b%get_ncols()
-  smin = s
-  smax = s
-  call psb_min(ctxt, smin)
-  call psb_max(ctxt, smax)
   if(.not. desc_a%is_asb()) then
     info = psb_err_invalid_cd_state_
-  else if((.not. allocated(b%v)).or.(.not. allocated(x%v))) then
+    call psb_errpush(info, name)
+    goto 9999
+  end if
+  if((.not. allocated(b%v)).or.(.not. allocated(x%v))) then
     info = psb_err_invalid_mvect_state_
   else if(b%is_bld().or.x%is_bld()) then
     info = psb_err_invalid_mvect_state_
-  else if((smin /= smax).or.(s < 1).or.(s > mglob).or.(s /= x%get_ncols())) then
-    info = psb_err_invalid_mvect_size_
-  else if(.not. psb_is_valid_istop(istop_)) then
-    info = psb_err_invalid_istop_
-  else if(nl <= 0) then
-    info = psb_err_invalid_irst_
-  else if((itmax_ < 0).or.(eps < szero).or.(mglob /= desc_a%get_global_cols())) then
-    info = psb_err_invalid_input_
-  else
-    nl = min(nl, itmax_)
-    if(nl > mglob/s) nl = int(mglob/s,psb_ipk_)
-    if((s > huge(0_psb_mpk_)/s).or.(nl >= huge(0_psb_mpk_)/s)) info = psb_err_invalid_mvect_size_
-    if(info == psb_success_) call psb_chkvect(mglob, lone, x%get_nrows(), lone, lone, desc_a, info)
-    if(info == psb_success_) call psb_chkvect(mglob, lone, b%get_nrows(), lone, lone, desc_a, info)
   end if
-  call psb_max(ctxt, info)
   if(info /= psb_success_) then
-    select case(info)
-      case(psb_err_invalid_irst_)
-        call psb_errpush(info, name, i_err = (/nl/))
-      case(psb_err_invalid_istop_)
-        call psb_errpush(info, name, i_err = (/istop_/))
-      case default
-        call psb_errpush(info, name)
-    end select
+    call psb_errpush(info, name, a_err = 'Unassembled multivector B or X')
     goto 9999
   end if
 
+  mglob = desc_a%get_global_rows()
+  s = b%get_ncols()
+  if((s < 1).or.(s > mglob).or.(s /= x%get_ncols())) then
+    info = psb_err_invalid_mvect_size_
+    call psb_errpush(info, name, a_err = 'Invalid block width', i_err = (/s/))
+    goto 9999
+  else if(.not. psb_is_valid_istop(istop_)) then
+    info = psb_err_invalid_istop_
+    call psb_errpush(info, name, i_err = (/istop_/))
+    goto 9999
+  else if(nl <= 0) then
+    info = psb_err_invalid_irst_
+    call psb_errpush(info, name, i_err = (/nl/))
+    goto 9999
+  else if((itmax_ < 0).or.(eps < szero).or.(mglob /= desc_a%get_global_cols())) then
+    info = psb_err_invalid_input_
+    call psb_errpush(info, name)
+    goto 9999
+  end if
+
+  nl = min(nl, itmax_)
+  if(nl > mglob/s) nl = int(mglob/s,psb_ipk_)
+  if((s > huge(0_psb_mpk_)/s).or.(nl >= huge(0_psb_mpk_)/s)) then
+    info = psb_err_invalid_mvect_size_
+    call psb_errpush(info, name, a_err = 'Block or restart size too large', i_err = (/s,nl/))
+    goto 9999
+  end if
+
+  call psb_chkvect(mglob, lone, x%get_nrows(), lone, lone, desc_a, info)
+  if(info == psb_success_) call psb_chkvect(mglob, lone, b%get_nrows(), lone, lone, desc_a, info)
+  if(info /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'psb_chkvect')
+    goto 9999
+  end if
+
+  call psb_info(ctxt, me, np)
   ns = int(s,psb_mpk_)
   ld = int(nl+1,psb_mpk_)*ns
   allocate(aux(4*desc_a%get_local_cols()), v(nl+1), h(ld,nl*s), hij(s,s), &
          & cs(s,nl*s), sn(s,nl*s), rs(ld,s), rst(nl*s,s), bnorm(s), stat=info)
-  if(info /= psb_success_) info = psb_err_alloc_dealloc_
+  if(info /= psb_success_) then
+    info = psb_err_alloc_dealloc_
+    call psb_errpush(info, name)
+    goto 9999
+  end if
   do i = 1, nl+1
-    if(info /= psb_success_) exit
     call psb_geasb(v(i), desc_a, info, mold=x%v, scratch=.true., n=s)
-    if(info == psb_success_) call v(i)%set_asb()
+    if(info /= psb_success_) exit
+    call v(i)%set_asb()
   end do
   if(info == psb_success_) call psb_geasb(w, desc_a, info, mold=x%v, scratch=.true., n=s)
   if(info == psb_success_) call psb_geasb(w1, desc_a, info, mold=x%v, scratch=.true., n=s)
   if(info == psb_success_) call psb_geasb(xt, desc_a, info, mold=x%v, scratch=.true., n=s)
-  call psb_max(ctxt, info)
-  if(info /= psb_success_) goto 9999
+  if(info /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'psb_geasb')
+    goto 9998
+  end if
   call w%set_asb()
 
   call psb_init_conv(methdname, istop_, itrace_, itmax_, a, x, b, eps, &
                    & desc_a, stopdat, info, bnorm, trans_)
-  if(info /= psb_success_) goto 9999
+  if(info /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'psb_init_conv')
+    goto 9998
+  end if
   itx = 0
   call check_residual(x)
-  if(info /= psb_success_) goto 9999
+  if(info /= psb_success_) goto 9998
 
   restart: do while(.not. finished)
     ! W holds the true residual. Initialize the reduced RHS with E_1 beta.
     rs = szero
     call psb_geqr(w, rs, desc_a, info, complete=.true.)
-    if(info == psb_success_) call psb_swap_multivect(v(1), w, info)
-    if(info /= psb_success_) goto 9999
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_geqr')
+      goto 9998
+    end if
+    call psb_swap_multivect(v(1), w, info)
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_swap_multivect')
+      goto 9998
+    end if
 
     nsteps = min(nl, itmax_-itx)
     inner: do i = 1, nsteps
       call prec%apply(v(i), w1, desc_a, info, trans=trans_, work=aux)
-      if(info /= psb_success_) goto 9999
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'prec%apply')
+        goto 9998
+      end if
       call psb_spmm(sone, a, w1, szero, w, desc_a, info, trans=trans_, work=aux)
-      if(info /= psb_success_) goto 9999
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'psb_spmm')
+        goto 9998
+      end if
       call mgs(i)
-      if(info /= psb_success_) goto 9999
+      if(info /= psb_success_) goto 9998
       itx = itx + 1
 
       ! The trailing S rows of the rotated RHS give the column residual norms.
@@ -186,39 +228,52 @@ subroutine psb_sbrgmres_mvect(a, prec, b, x, eps, desc_a, info, &
 
       ! Confirm convergence and carry the true residual into the next cycle.
       call rebuildx(i)
-      if(info /= psb_success_) goto 9999
+      if(info /= psb_success_) goto 9998
       call check_residual(xt)
-      if(info /= psb_success_) goto 9999
+      if(info /= psb_success_) goto 9998
       if(finished.or.(i == nsteps).or.(istop_ /= psb_istop_ani_)) then
         call psb_geaxpby(sone, xt, szero, x, desc_a, info)
-        if(info /= psb_success_) goto 9999
+        if(info /= psb_success_) then
+          info = psb_err_from_subroutine_
+          call psb_errpush(info, name, a_err = 'psb_geaxpby')
+          goto 9998
+        end if
         exit inner
       end if
     end do inner
   end do restart
 
   call psb_end_conv(methdname, itx, desc_a, stopdat, info, derr, iter)
+  if(info /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'psb_end_conv')
+    goto 9998
+  end if
   if(present(err)) err = derr
 
-9999 continue
-  if(allocated(v)) then
-    do i = 1, size(v)
-      call v(i)%free(ierr)
-      if(info == psb_success_) info = ierr
-    end do
+  ! Release all scratch multivectors without overwriting the solver error.
+9998 ierr = psb_success_
+  do i = 1, size(v)
+    call v(i)%free(istat)
+    if(istat /= psb_success_) ierr = istat
+  end do
+  call w%free(istat)
+  if(istat /= psb_success_) ierr = istat
+  call w1%free(istat)
+  if(istat /= psb_success_) ierr = istat
+  call xt%free(istat)
+  if(istat /= psb_success_) ierr = istat
+  if(info /= psb_success_) goto 9999
+  if(ierr /= psb_success_) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'multivect%free')
+    goto 9999
   end if
-  call w%free(ierr)
-  if(info == psb_success_) info = ierr
-  call w1%free(ierr)
-  if(info == psb_success_) info = ierr
-  call xt%free(ierr)
-  if(info == psb_success_) info = ierr
-  if(info /= psb_success_) then
-    call psb_errpush(psb_err_from_subroutine_non_, name)
-    call psb_error_handler(ctxt, err_act)
-    return
-  end if
+
   call psb_erractionrestore(err_act)
+  return
+
+9999 call psb_error_handler(ctxt, err_act)
   return
 
 contains
@@ -227,17 +282,34 @@ contains
     type(psb_s_multivect_type), intent(inout) :: xcur
 
     call psb_geaxpby(sone, b, szero, w, desc_a, info)
-    if(info /= psb_success_) return
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_geaxpby')
+      return
+    end if
     if((trans_ /= 'N').and.(size(desc_a%ovrlap_elem,1) > 0)) then
       ! A transposed product averages shared input rows. Protect the iterate.
       call psb_geaxpby(sone, xcur, szero, w1, desc_a, info)
-      if(info /= psb_success_) return
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'psb_geaxpby')
+        return
+      end if
       call psb_spmm(-sone, a, w1, sone, w, desc_a, info, trans=trans_, work=aux)
     else
       call psb_spmm(-sone, a, xcur, sone, w, desc_a, info, trans=trans_, work=aux)
     end if
-    if(info /= psb_success_) return
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_spmm')
+      return
+    end if
     finished = psb_check_conv(methdname, itx, xcur, w, desc_a, stopdat, info, bnorm)
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_check_conv')
+      return
+    end if
   end subroutine check_residual
 
   ! One block modified Gram-Schmidt step and the incremental QR of H.
@@ -251,14 +323,31 @@ contains
     do k = 1, n
       lo = (k-1)*s+1
       call psb_gedots(v(k), w, hij, desc_a, info)
-      if(info /= psb_success_) return
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'psb_gedots')
+        return
+      end if
       h(lo:k*s,first:last) = hij
       call psb_geaxpby(v(k), -hij, w, desc_a, info, upd_flag=.true.)
-      if(info /= psb_success_) return
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'psb_geaxpby')
+        return
+      end if
     end do
     call psb_geqr(w, hij, desc_a, info, complete=.true.)
-    if(info == psb_success_) call psb_swap_multivect(v(n+1), w, info)
-    if(info /= psb_success_) return
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_geqr')
+      return
+    end if
+    call psb_swap_multivect(v(n+1), w, info)
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_swap_multivect')
+      return
+    end if
     h(last+1:last+s,first:last) = hij
 
     ! Saad, Sec. 6.12. Replay old rotations on the new block, then eliminate
@@ -298,11 +387,24 @@ contains
     do k = 1, n
       hij = rst((k-1)*s+1:k*s,:)
       call psb_geaxpby(v(k), hij, w, desc_a, info, upd_flag=(k > 1))
-      if(info /= psb_success_) return
+      if(info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err = 'psb_geaxpby')
+        return
+      end if
     end do
     call prec%apply(w, w1, desc_a, info, trans=trans_, work=aux)
-    if(info /= psb_success_) return
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'prec%apply')
+      return
+    end if
     call psb_geaxpby(sone, x, sone, w1, xt, desc_a, info)
+    if(info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err = 'psb_geaxpby')
+      return
+    end if
   end subroutine rebuildx
 
 end subroutine psb_sbrgmres_mvect

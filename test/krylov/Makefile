@@ -5,7 +5,7 @@ include $(INCDIR)/Make.inc.psblas
 
 # Libraries used
 LIBDIR=$(INSTALLDIR)/lib
-PSBLAS_LIB=-L$(LIBDIR) -lpsb_krylov -lpsb_linsolve -lpsb_prec $(if $(LPSB_CUDA),$(LPSB_CUDA),-lpsb_ext) -lpsb_base
+PSBLAS_LIB=-L$(LIBDIR) -lpsb_krylov -lpsb_util -lpsb_linsolve -lpsb_prec $(if $(LPSB_CUDA),$(LPSB_CUDA),-lpsb_ext) -lpsb_base
 LDLIBS=$(if $(LPSB_CUDA),$(CUDA_LIBS) -lstdc++) $(PSBLDLIBS)
 FINCLUDES=$(FMFLAG)$(MODDIR) $(FMFLAG).
 FDEFINES += $(FCUDEFINES)

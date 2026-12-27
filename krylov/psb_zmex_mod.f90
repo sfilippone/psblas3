@@ -288,10 +288,9 @@ module psb_zmex_mod
       integer(psb_ipk_), optional, intent(in) :: inner_maxit, inner_restart
     end subroutine psb_zsylvester_blockextended
 
-    module subroutine sylvester_rhs(p, beta_a, beta_b, desc, info)
+    module subroutine sylvester_rhs(p, beta_a, beta_b, info)
       type(sylvester_projection), intent(inout) :: p
       complex(psb_dpk_), intent(in) :: beta_a(:,:), beta_b(:,:)
-      type(psb_desc_type), intent(in) :: desc
       integer(psb_ipk_), intent(out) :: info
     end subroutine sylvester_rhs
 
@@ -302,9 +301,8 @@ module psb_zmex_mod
       integer(psb_ipk_), intent(out) :: info
     end subroutine project_sylvester
 
-    module subroutine finish_sylvester(p, desc, solve_info, tol, Y, info)
+    module subroutine finish_sylvester(p, solve_info, tol, Y, info)
       type(sylvester_projection), intent(inout) :: p
-      type(psb_desc_type), intent(in) :: desc
       integer(psb_ipk_), intent(in) :: solve_info
       real(psb_dpk_), intent(in) :: tol
       complex(psb_dpk_), allocatable, intent(out) :: Y(:,:)

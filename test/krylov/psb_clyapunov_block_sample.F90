@@ -47,6 +47,7 @@ program psb_clyapunov_block_sample
   use, intrinsic :: iso_fortran_env, only : iostat_end
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
+  use psb_partidx_mod, only : idx2ijk, dist1Didx
   use psb_ext_mod
 #if defined(PSB_HAVE_CUDA)
   use psb_cuda_mod
@@ -568,21 +569,59 @@ contains
 
   subroutine assemble()
     integer(psb_lpk_), allocatable :: rows(:)
-    integer(psb_lpk_) :: row(7), col(7), p, block, remainder
-    integer(psb_ipk_) :: nlocal, entry, axis, grid(3), r, j, status
+    integer(psb_ipk_), allocatable :: bounds(:)
+    integer(psb_lpk_) :: row(7), col(7), p, local_size
+    integer(psb_ipk_) :: nlocal, entry, axis, grid(3), r, status
+    integer(psb_ipk_) :: lower(3), upper(3), i, j, k
+    integer(psb_mpk_) :: dims(3), coords(3), dims_info
     complex(psb_spk_) :: value(7)
     complex(psb_spk_), allocatable :: sensor(:,:)
     real(psb_spk_) :: offset(3)
     real(psb_spk_), allocatable :: weight_root(:)
 
-    ! Consecutive global rows are split into blocks differing by at most one row.
-    block = n/np
-    remainder = mod(n,int(np,psb_lpk_))
-    if (block + 1 > int(huge(nlocal)/(2*d+1),psb_lpk_)) &
-      call check(psb_err_invalid_input_, 'local stencil exceeds the local index range')
-    nlocal = int(block,psb_ipk_)
-    if (me < remainder) nlocal = nlocal+1
-    call psb_cdall(ctxt,desc,status,nl=nlocal)
+    ! Split the spatial grid as in pdegen. In 2D leave the third axis inactive.
+    dims = 1
+#if !defined(PSB_SERIAL_MPI)
+    dims(1:d) = 0
+    call mpi_dims_create(np, int(d,psb_mpk_), dims(1:d), dims_info)
+    call check(int(dims_info,psb_ipk_), 'create MPI process grid')
+#endif
+    if (np == 1 .or. any(dims(1:d) > m)) then
+      ! Keep a balanced row distribution when the process grid is too wide.
+      local_size = n/np
+      if (me < mod(n,int(np,psb_lpk_))) local_size = local_size+1
+      if (local_size > huge(nlocal)/(2*d+1)) &
+        call check(psb_err_invalid_input_, 'local stencil exceeds the local index range')
+      nlocal = int(local_size,psb_ipk_)
+      call psb_cdall(ctxt,desc,status,nl=nlocal)
+    else
+      call idx2ijk(coords, me, dims, base=0_psb_mpk_)
+      allocate(bounds(0:maxval(dims)), stat=status)
+      if (status /= 0) call check(psb_err_alloc_dealloc_, 'allocate axis bounds')
+      lower = 1
+      upper = 1
+      do axis = 1, d
+        call dist1Didx(bounds(0:dims(axis)), m, int(dims(axis),psb_ipk_))
+        lower(axis) = bounds(coords(axis))
+        upper(axis) = bounds(coords(axis)+1)-1
+      end do
+      local_size = product(int(upper-lower+1,psb_lpk_))
+      if (local_size > huge(nlocal)/(2*d+1)) &
+        call check(psb_err_invalid_input_, 'local stencil exceeds the local index range')
+      nlocal = int(local_size,psb_ipk_)
+      allocate(rows(nlocal), stat=status)
+      if (status /= 0) call check(psb_err_alloc_dealloc_, 'allocate local row indices')
+      r = 0
+      do k = lower(3), upper(3)
+        do j = lower(2), upper(2)
+          do i = lower(1), upper(1)
+            r = r+1
+            rows(r) = i+int(j-1,psb_lpk_)*m+int(k-1,psb_lpk_)*m*m
+          end do
+        end do
+      end do
+      call psb_cdall(ctxt,desc,status,vl=rows)
+    end if
     call check(status, 'allocate descriptor')
     rows = desc%get_global_indices()
     call psb_spall(a,desc,status,nnz=(2*d+1)*nlocal)

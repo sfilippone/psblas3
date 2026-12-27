@@ -36,7 +36,9 @@
 submodule (psb_smex_mod) psb_smex_impl
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod, only : szero, psb_mpk_, log_kind => psb_dpk_, psb_info, psb_max, psb_success_, &
-    psb_err_invalid_input_, psb_err_alloc_dealloc_, psb_err_from_subroutine_
+    psb_err_invalid_input_, psb_err_alloc_dealloc_, psb_err_from_subroutine_, psb_err_from_subroutine_ai_
+  use psb_base_mod, only : psb_ctxt_type, psb_erractionsave, psb_erractionrestore, psb_errstatus_fatal, &
+    psb_err_internal_error_, psb_err_context_error_, psb_errpush, psb_error_handler
   use psb_base_linsolve_conv_mod, only : log_header, log_conv, log_end
   implicit none
   external :: sgemm
@@ -49,20 +51,37 @@ contains
     real(psb_spk_) :: residual, tail_norm
     real(psb_spk_), allocatable :: solution(:,:)
     logical :: hermitian_form
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_) :: err_act
+    character(len=*), parameter :: name = 'psb_slyapunov'
+
+    info = psb_success_
+    call psb_erractionsave(err_act)
+    if (associated(desc)) ctxt = desc%get_context()
+    if (psb_errstatus_fatal()) then
+      info = psb_err_internal_error_
+      goto 9999
+    end if
 
     if (present(iter)) iter = 0
     if (present(err)) err = huge(tol)
-    info = psb_err_invalid_input_
-    if (maxit < 1 .or. .not. ieee_is_finite(tol)) return
-    if (tol <= 0.0_psb_spk_) return
+    if (maxit < 1 .or. .not. ieee_is_finite(tol) .or. tol <= 0.0_psb_spk_) then
+      info = psb_err_invalid_input_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
     trace_every = 0
     if (present(trace)) trace_every = trace
     hermitian_form = .false.
     if (present(adjoint)) hermitian_form = adjoint
 
     call space%init(a, c, desc, info, maxdim=min(8_psb_ipk_,maxit), issym=issym)
-    if (info /= psb_success_) return
-    call psb_info(desc%get_context(), me, np)
+    if (info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='space%init')
+      goto 9999
+    end if
+    call psb_info(ctxt, me, np)
     if (trace_every > 0 .and. me == 0) call log_header(method)
 
     do
@@ -71,39 +90,57 @@ contains
       residual = huge(tol)
       ! Solve for the normalized RHS -e_1 e_1^T. Restore ||c||_2**2 on output.
       call solve_projected(space%H(1:m,1:m), hermitian_form, reshape([sone], [1,1]), solution, solve_info)
-      call psb_max(desc%get_context(), solve_info)
       if (solve_info == psb_success_) then
         ! Arnoldi/Lanczos leaves one coupling outside the projected equation.
         tail_norm = space%get_residual_norm() * norm2(abs(solution(m,:)))
         residual = lyapunov_residual(space%H, solution, reshape([sone],[1,1]), 1.0_psb_spk_, tail_norm, hermitian_form)
-        if (.not. ieee_is_finite(residual)) residual = huge(tol)
-        call psb_max(desc%get_context(), residual)
+        if (psb_errstatus_fatal()) then
+          info = psb_err_from_subroutine_
+          call psb_errpush(info, name, a_err='lyapunov_residual')
+          goto 9999
+        end if
       else if (solve_info /= singular_projection) then
-        info = solve_info
-        return
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err='solve_projected')
+        goto 9999
       end if
+      if (.not. ieee_is_finite(residual)) residual = huge(tol)
+      call psb_max(ctxt, residual)
       if (present(err)) err = residual
       if (trace_every > 0) &
         call log_conv(method, int(me,psb_ipk_), m, trace_every, real(residual,log_kind), 1.0_log_kind, real(tol,log_kind))
       if (solve_info == psb_success_ .and. residual <= tol) exit
       if (m >= maxit .or. space%breakdown) exit
       call space%expand(info)
-      if (info /= psb_success_) return
+      if (info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err='space%expand')
+        goto 9999
+      end if
     end do
 
     if (trace_every > 0) &
       call log_end(method, int(me,psb_ipk_), m, trace_every, real(residual,log_kind), 1.0_log_kind, real(tol,log_kind))
     if (solve_info /= psb_success_) then
       info = psb_err_from_subroutine_
-      return
+      call psb_errpush(info, name, a_err='solve_projected')
+      goto 9999
     end if
 
     solution = (solution * space%beta) * space%beta
-    if (any(.not. ieee_is_finite(abs(solution)))) info = psb_err_from_subroutine_
-    call psb_max(desc%get_context(), info)
-    if (info /= psb_success_) return
+    if (any(.not. ieee_is_finite(abs(solution)))) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, name, a_err='Nonfinite rescaled solution')
+      goto 9999
+    end if
     call move_alloc(solution, Y)
     if (residual > tol) info = -1
+
+    call psb_erractionrestore(err_act)
+    return
+
+9999 call psb_error_handler(ctxt, err_act)
+    return
   end procedure
 
   module procedure psb_ssylvester
@@ -112,26 +149,59 @@ contains
     integer(psb_mpk_) :: me, np
     integer(psb_ipk_) :: m, n, step, trace_every, solve_info
     real(psb_spk_) :: tail_a, tail_b
+    type(psb_ctxt_type) :: ctxt
+    integer(psb_ipk_) :: err_act
+    character(len=*), parameter :: name = 'psb_ssylvester'
+
+    info = psb_success_
+    call psb_erractionsave(err_act)
+    if (associated(desc_a)) ctxt = desc_a%get_context()
+    if (psb_errstatus_fatal()) then
+      info = psb_err_internal_error_
+      goto 9999
+    end if
 
     if (present(iter)) iter = 0
     if (present(err)) err = huge(tol)
-    info = psb_err_invalid_input_
-    if (maxit < 1 .or. .not. ieee_is_finite(tol)) return
-    if (tol <= 0.0_psb_spk_) return
-    if (.not. associated(desc_a) .or. .not. associated(desc_b)) return
-    if (.not. psb_cmp_ctxt(desc_a%get_context(), desc_b%get_context())) return
+    if (maxit < 1 .or. .not. ieee_is_finite(tol) .or. tol <= 0.0_psb_spk_) then
+      info = psb_err_invalid_input_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
+    if (.not. associated(desc_a) .or. .not. associated(desc_b)) then
+      info = psb_err_invalid_input_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
+    if (.not. psb_cmp_ctxt(ctxt, desc_b%get_context())) then
+      info = psb_err_context_error_
+      call psb_errpush(info, name)
+      goto 9999
+    end if
     trace_every = 0
     if (present(trace)) trace_every = trace
     if (present(adjoint)) p%op = merge('C', 'T', adjoint)
 
     call space_a%init(a, u, desc_a, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_a, trans='N')
-    if (info /= psb_success_) return
+    if (info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='space_a%init')
+      goto 9999
+    end if
     call space_b%init(b, v, desc_b, info, maxdim=min(8_psb_ipk_,maxit), issym=issym_b, trans=p%op)
-    if (info /= psb_success_) return
-    call sylvester_rhs(p, reshape([sone*space_a%beta],[1,1]), reshape([sone*space_b%beta],[1,1]), desc_a, info)
-    if (info /= psb_success_) return
+    if (info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='space_b%init')
+      goto 9999
+    end if
+    call sylvester_rhs(p, reshape([sone*space_a%beta],[1,1]), reshape([sone*space_b%beta],[1,1]), info)
+    if (info /= psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='sylvester_rhs')
+      goto 9999
+    end if
 
-    call psb_info(desc_a%get_context(), me, np)
+    call psb_info(ctxt, me, np)
     if (trace_every > 0 .and. me == 0) call log_header(method)
     step = 1
     do
@@ -139,19 +209,17 @@ contains
       n = space_b%size
       if (present(iter)) iter = step
       call project_sylvester(p, space_a%H, m, space_b%H, n, solve_info)
-      call psb_max(desc_a%get_context(), solve_info)
       if (solve_info == psb_success_) then
         tail_a = space_a%get_residual_norm() * norm2(abs(p%y(m,:)))
         tail_b = space_b%get_residual_norm() * norm2(abs(p%yt(n,:)))
         p%residual = hypot(p%residual,hypot(tail_a,tail_b)) / p%rhs_norm
-        if (.not. ieee_is_finite(p%residual)) p%residual = huge(tol)
-        call psb_max(desc_a%get_context(), p%residual)
-      else if (solve_info == singular_projection) then
-        p%residual = huge(tol)
-      else
-        info = solve_info
-        return
+      else if (solve_info /= singular_projection) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err='project_sylvester')
+        goto 9999
       end if
+      if (.not. ieee_is_finite(p%residual)) p%residual = huge(tol)
+      call psb_max(ctxt, p%residual)
       if (present(err)) err = p%residual
       if (trace_every > 0) &
         call log_conv(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
@@ -160,49 +228,89 @@ contains
 
       ! Retain a completed basis while the other space continues to grow.
       if (.not. space_a%breakdown) call space_a%expand(info)
-      if (info /= psb_success_) return
+      if (info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err='space_a%expand')
+        goto 9999
+      end if
       if (.not. space_b%breakdown) call space_b%expand(info)
-      if (info /= psb_success_) return
+      if (info /= psb_success_) then
+        info = psb_err_from_subroutine_
+        call psb_errpush(info, name, a_err='space_b%expand')
+        goto 9999
+      end if
       if (space_a%size == m .and. space_b%size == n) exit
       step = step+1
     end do
 
     if (trace_every > 0) &
       call log_end(method, int(me,psb_ipk_), step, trace_every, real(p%residual,log_kind), 1.0_log_kind, real(tol,log_kind))
-    call finish_sylvester(p, desc_a, solve_info, tol, Y, info)
+    call finish_sylvester(p, solve_info, tol, Y, info)
+    if (info > psb_success_) then
+      info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='finish_sylvester')
+      goto 9999
+    end if
+
+    call psb_erractionrestore(err_act)
+    return
+
+9999 call psb_error_handler(ctxt, err_act)
+    return
   end procedure psb_ssylvester
 
   module procedure sylvester_rhs
     integer(psb_mpk_) :: s
+    character(len=*), parameter :: name = 'sylvester_rhs'
 
     ! U = P_1 beta_a, V = Q_1 beta_b. Only the leading s-by-s block
     ! of the projected RHS is nonzero. Scale the two factors separately.
     info = psb_err_invalid_input_
-    if (size(beta_a,1) /= size(beta_b,1)) return
+    if (size(beta_a,1) /= size(beta_b,1)) then
+      call psb_errpush(info, name)
+      return
+    end if
     p%scale_a = maxval(abs(beta_a))
     p%scale_b = maxval(abs(beta_b))
-    if (.not. ieee_is_finite(p%scale_a) .or. .not. ieee_is_finite(p%scale_b)) return
-    if (min(p%scale_a,p%scale_b) <= 0.0_psb_spk_) return
+    if (.not. ieee_is_finite(p%scale_a) .or. .not. ieee_is_finite(p%scale_b)) then
+      call psb_errpush(info, name)
+      return
+    end if
+    if (min(p%scale_a,p%scale_b) <= 0.0_psb_spk_) then
+      call psb_errpush(info, name)
+      return
+    end if
     s = size(beta_a,1,kind=psb_mpk_)
     allocate(p%rhs(s,s), stat=info)
-    if (info /= psb_success_) info = psb_err_alloc_dealloc_
-    call psb_max(desc%get_context(), info)
-    if (info /= psb_success_) return
+    if (info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      call psb_errpush(info, name)
+      return
+    end if
     call sgemm('N', p%op, s, s, s, sone, beta_a/p%scale_a, s, beta_b/p%scale_b, s, szero, p%rhs, s)
     p%rhs_norm = norm2(abs(p%rhs))
-    if (.not. ieee_is_finite(p%rhs_norm) .or. p%rhs_norm <= 0.0_psb_spk_) info = psb_err_invalid_input_
+    if (.not. ieee_is_finite(p%rhs_norm) .or. p%rhs_norm <= 0.0_psb_spk_) then
+      info = psb_err_invalid_input_
+      call psb_errpush(info, name)
+    end if
   end procedure sylvester_rhs
 
   module procedure project_sylvester
+    character(len=*), parameter :: name = 'project_sylvester'
     integer(psb_mpk_) :: m, n, s, lapack_info
     real(psb_spk_), allocatable :: ta(:,:), tb(:,:), qa(:,:), qb(:,:), reduced(:,:)
     real(psb_spk_) :: scale
     external :: strsyl
 
+    p%residual = huge(p%residual)
+
     ! Simoncini, Section 4.4.1, Algorithm 5. H projects A and G projects
     ! op(B), hence the small equation is H Y + Y op(G) = -E_a rhs E_b^T.
     info = psb_err_invalid_input_
-    if (max(dim_a,dim_b) > huge(m)/3) return
+    if (max(dim_a,dim_b) > huge(m)/3) then
+      call psb_errpush(info, name)
+      return
+    end if
     m = int(dim_a,psb_mpk_)
     n = int(dim_b,psb_mpk_)
     s = size(p%rhs,1,kind=psb_mpk_)
@@ -210,6 +318,7 @@ contains
     allocate(ta(m,m), qa(m,m), tb(n,n), qb(n,n), p%y(m,n), p%yt(n,m), reduced(m,n), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
+      call psb_errpush(info, name)
       return
     end if
     ta = h(1:m,1:m)
@@ -231,14 +340,16 @@ contains
       info = singular_projection
       return
     else if (lapack_info /= 0 .or. scale <= 0.0_psb_spk_) then
-      info = psb_err_from_subroutine_
+      info = psb_err_from_subroutine_ai_
+      call psb_errpush(info, name, a_err='strsyl', m_err=[lapack_info])
       return
     end if
     call sgemm('N', 'N', m, n, m, sone, qa, m, p%y, m, szero, reduced, m)
     call sgemm('N', 'C', m, n, n, sone, reduced, m, qb, n, szero, p%y, m)
     p%y = p%y / scale
     if (any(.not. ieee_is_finite(abs(p%y)))) then
-      info = psb_err_from_subroutine_
+      info = psb_err_internal_error_
+      call psb_errpush(info, name, a_err='Nonfinite projected solution')
       return
     end if
 
@@ -256,15 +367,20 @@ contains
   end procedure project_sylvester
 
   module procedure finish_sylvester
+    character(len=*), parameter :: name = 'finish_sylvester'
+
     if (solve_info /= psb_success_) then
       info = psb_err_from_subroutine_
+      call psb_errpush(info, name, a_err='project_sylvester')
       return
     end if
     info = psb_success_
     p%y = (p%y * p%scale_a) * p%scale_b
-    if (any(.not. ieee_is_finite(abs(p%y)))) info = psb_err_from_subroutine_
-    call psb_max(desc%get_context(), info)
-    if (info /= psb_success_) return
+    if (any(.not. ieee_is_finite(abs(p%y)))) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, name, a_err='Nonfinite rescaled solution')
+      return
+    end if
     call move_alloc(p%y, Y)
     if (p%residual > tol) info = -1
   end procedure finish_sylvester
@@ -278,28 +394,36 @@ contains
     real(psb_spk_), allocatable :: realwork(:)
     logical :: bwork(1)
     external :: sgees
+    character(len=*), parameter :: name = 'schur_form'
 
     m = size(t,1,kind=psb_mpk_)
     lwork = 3*m
     allocate(eigenvalues(m), work(lwork), realwork(m), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
+      call psb_errpush(info, name)
       return
     end if
     call sgees('V', 'N', select_none, m, t, m, selected, eigenvalues, realwork, q, m, work, lwork, bwork, lapack_info)
     if (lapack_info /= 0) then
-      info = psb_err_from_subroutine_
-      return
+      info = psb_err_from_subroutine_ai_
+      call psb_errpush(info, name, a_err='sgees', m_err=[lapack_info])
     end if
   end subroutine schur_form
 
   module procedure lyapunov_residual
+    integer(psb_ipk_) :: info
     integer(psb_mpk_) :: m, b
     real(psb_spk_), allocatable :: hy(:,:)
 
     m = size(y,1,kind=psb_mpk_)
     b = size(rhs,1,kind=psb_mpk_)
-    allocate(hy(m,m))
+    allocate(hy(m,m), stat=info)
+    if (info /= psb_success_) then
+      residual = huge(residual)
+      call psb_errpush(psb_err_alloc_dealloc_, 'lyapunov_residual')
+      return
+    end if
     call sgemm('N', 'N', m, m, m, sone, h, size(h,1,kind=psb_mpk_), y, m, szero, hy, m)
     if (adjoint) then
       hy = hy + transpose((hy))
@@ -312,6 +436,7 @@ contains
   end procedure
 
   module procedure solve_projected
+    character(len=*), parameter :: name = 'solve_projected'
     integer(psb_mpk_) :: m, b, nrhs, lapack_info
     real(psb_spk_), allocatable :: t(:,:), q(:,:), schur_rhs(:,:)
     real(psb_spk_) :: scale
@@ -319,13 +444,17 @@ contains
     external :: strsyl
 
     info = psb_err_invalid_input_
-    if (size(h,1,kind=psb_ipk_) > huge(m)/3) return
+    if (size(h,1,kind=psb_ipk_) > huge(m)/3) then
+      call psb_errpush(info, name)
+      return
+    end if
     m = size(h,1,kind=psb_mpk_)
     b = size(rhs_factor,1,kind=psb_mpk_)
     nrhs = size(rhs_factor,2,kind=psb_mpk_)
     allocate(t(m,m), q(m,m), solution(m,m), schur_rhs(m,nrhs), stat=info)
     if (info /= psb_success_) then
       info = psb_err_alloc_dealloc_
+      call psb_errpush(info, name)
       return
     end if
     t = h
@@ -341,7 +470,8 @@ contains
       info = singular_projection
       return
     else if (lapack_info /= 0 .or. scale <= 0.0_psb_spk_) then
-      info = psb_err_from_subroutine_
+      info = psb_err_from_subroutine_ai_
+      call psb_errpush(info, name, a_err='strsyl', m_err=[lapack_info])
       return
     end if
 
@@ -354,7 +484,10 @@ contains
     else
       solution = 0.5_psb_spk_ * solution + 0.5_psb_spk_ * transpose(solution)
     end if
-    if (any(.not. ieee_is_finite(abs(solution)))) info = psb_err_from_subroutine_
+    if (any(.not. ieee_is_finite(abs(solution)))) then
+      info = psb_err_internal_error_
+      call psb_errpush(info, name, a_err='Nonfinite projected solution')
+    end if
   end procedure solve_projected
 
   logical function select_none(wr, wi)

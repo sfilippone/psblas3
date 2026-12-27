@@ -408,9 +408,15 @@ subroutine psb_zkrylov_mvect(method, a, prec, b, x, eps, desc_a, info, &
   character(len=20)   :: name
   character(len=1)    :: trans_
 
-  name = 'psb_krylov'
+  name = 'psb_zkrylov_mvect'
+  info = psb_success_
   call psb_erractionsave(err_act)
   ctxt = desc_a%get_context()
+  if(psb_errstatus_fatal()) then
+    info = psb_err_internal_error_
+    goto 9999
+  end if
+
   itrace_ = -1
   if(present(itrace)) itrace_ = itrace
 

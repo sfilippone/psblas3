@@ -40,7 +40,7 @@
 ! complex NLA operation than solving a linear system, for which the direct Krylov solver
 ! in the linsolve module remain the standard.
 module psb_dkrylov_mod
-  use psb_base_mod, only : psb_ipk_, psb_lpk_, psb_dpk_, dzero, done, psb_desc_type, &
+  use psb_base_mod, only : psb_ipk_, psb_lpk_, psb_epk_, psb_dpk_, dzero, done, psb_desc_type, &
     psb_dspmat_type, psb_d_vect_type, psb_d_base_multivect_type, psb_d_multivect_type
   use psb_prec_mod, only : psb_dprec_type
   implicit none
@@ -62,7 +62,7 @@ module psb_dkrylov_mod
     logical :: issym = .false.  ! Symmetric for real and Hermitian for complex arithmetic.
     logical :: breakdown = .false.
     character, private :: trans = 'N'
-    real(psb_dpk_), allocatable, private :: residual(:)
+    real(psb_dpk_), allocatable, private :: residual(:), product(:), comm_work(:)
     real(psb_dpk_), private :: residual_norm = 0.0_psb_dpk_
   contains
     procedure, pass(space) :: init => psb_d_init_polynomial_krylov
@@ -155,6 +155,8 @@ module psb_dkrylov_mod
     character, private :: trans = 'N'
     ! The coupling is the QR factor R during expansion and W^* W at breakdown.
     real(psb_dpk_), allocatable, private :: next_basis(:,:), coupling(:,:)
+    real(psb_dpk_), allocatable, private :: comm_work(:), transpose_input(:,:)
+    type(psb_d_multivect_type), private :: qr_buffer
     real(psb_dpk_), private :: residual_norm = 0.0_psb_dpk_
   contains
     procedure, private, pass(space) :: init_base => psb_d_init_polynomial_blockkrylov
@@ -272,6 +274,7 @@ module psb_dkrylov_mod
     integer(psb_ipk_) :: inner_restart = 10
     class(psb_dprec_type), pointer, private :: prec => null()
     character(:), allocatable, private :: solver
+    real(psb_dpk_), allocatable, private :: comm_work(:), product_input(:,:)
     type(psb_d_vect_type), private :: inner_rhs, inner_solution
     integer(psb_ipk_), private :: inner_iter = 0
     real(psb_dpk_), private :: inner_err = huge(1.0_psb_dpk_)
@@ -393,6 +396,7 @@ module psb_dkrylov_mod
     integer(psb_ipk_) :: inner_restart = 10
     class(psb_dprec_type), pointer, private :: prec => null()
     character(:), allocatable, private :: solver
+    real(psb_dpk_), allocatable, private :: comm_work(:)
     type(psb_d_multivect_type), private :: inner_rhs, inner_solution
     integer(psb_ipk_), private :: inner_iter = 0
     real(psb_dpk_), private :: inner_err = huge(1.0_psb_dpk_)
@@ -509,6 +513,14 @@ module psb_dkrylov_mod
     ! Release owned storage and detach borrowed targets.
     module subroutine psb_d_free_extended_blockkrylov(space, info)
       class(psb_d_extended_blockkrylov_type), intent(inout) :: space
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
+    module subroutine allocate_comm_work(desc, width, min_size, work, info)
+      type(psb_desc_type), intent(inout), target :: desc
+      integer(psb_ipk_), intent(in) :: width
+      integer(psb_epk_), intent(in) :: min_size
+      real(psb_dpk_), allocatable, intent(out) :: work(:)
       integer(psb_ipk_), intent(out) :: info
     end subroutine
 
