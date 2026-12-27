@@ -48,6 +48,16 @@ module psb_d_psblas_mod
       integer(psb_ipk_), intent(out) :: info
       logical, optional, intent(in) :: complete
     end subroutine
+
+    ! Reuse caller-provided host workspace for the halo update.
+    subroutine psb_dgeqr_work(x, r, desc, info, work, complete)
+      import :: psb_d_multivect_type, psb_desc_type, psb_dpk_, psb_ipk_
+      type(psb_d_multivect_type), intent(inout) :: x
+      real(psb_dpk_), intent(inout) :: r(:,:), work(:)
+      type(psb_desc_type), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+      logical, optional, intent(in) :: complete
+    end subroutine
   end interface
 
   interface psb_gedot
