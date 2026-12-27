@@ -519,8 +519,8 @@ contains
     integer(psb_c_ipk_)            :: res
     type(psb_c_object_type)        :: cdh
 
-    integer(psb_c_lpk_)            :: idx(nidx)
     integer(psb_c_ipk_), value     :: nidx
+    integer(psb_c_lpk_)            :: idx(nidx)
     logical(c_bool), value         :: owned
 
 
