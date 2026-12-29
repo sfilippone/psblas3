@@ -107,7 +107,7 @@ the paths with `--with-libs`, or explicitly specifying the names in
 > module load gcc/14.2.0 openmpi/5.0.8
 > ```
 > This will delegate to the modules setup to make sure that the version of
-> openmpi in use is the one compiled with the gnu46 compilers. After the
+> openmpi in use is the one compiled with the gnu compilers. After the
 > configure script has completed you can always tweak the Make.inc file
 > yourself.
 
