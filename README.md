@@ -95,8 +95,8 @@ the paths with `--with-libs`, or explicitly specifying the names in
 > Please note that a common way for the configure script
 > to fail is to specify inconsistent MPI vs. plain compilers, either
 > directly or indirectly via environment variables; e.g. specifying the
-> Intel compiler with `FC=ifort` while at the same time having an 
-> `MPIFC=mpif90` which points to GNU Fortran. 
+> Intel compiler with `FC=ifx` while at the same time having an 
+> `MPIFC=mpifort` which points to GNU Fortran. 
 
 >[!TIP]
 > The best way to avoid this
