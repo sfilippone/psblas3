@@ -775,6 +775,8 @@ contains
     if((info == psb_success_) .and. (n > 0)) info = setScalDevice(czero, 1, n, 1, x%deviceVect)
     if(info == psb_success_) then
       call x%set_dev()
+      ! Halo exchange can resize this vector later, which requires an assembled vector.
+      call x%set_asb()
     else
       call psb_errpush(psb_err_alloc_request_, 'c_cuda_bld_mn', i_err = (/n, n, n, n, n/))
     end if
