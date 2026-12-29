@@ -73,6 +73,9 @@ The main reference for the serial sparse BLAS is:
    - `--with-cudadir=<path>`   to specify the CUDA toolkit location
    - `--with-cudacc=XX,YY,ZZ`  to specify a list of target CCs (compute
    								  capabilities).
+   - `--with-cuda-aware-mpi=auto|force|no` to use a CUDA-aware of MPI if available;
+									default `auto` 
+
    CUDA versions have specific compatibility requirements;
    for example:
      - CUDA version 11.8 supports GNU compilers up to version 11
@@ -199,7 +202,7 @@ To build with CUDA enabled:
 ```
 cmake -DPSB_BUILD_CUDA=ON ..
 ```
-The compilation then proceed as before through make
+The compilation then proceeds as before through make
 When this flag is active, CMake will search for the CUDAToolkit, enable the CUDA language, and define necessary macros such as PSB_HAVE_CUDA.
 
 ### Customizing Integer Sizes
