@@ -134,8 +134,8 @@ static int stage_status(MPI_Comm comm, int local)
 }
 #endif
 
-/* All matrix payloads are passed to MPI as device pointers. The only dense
- * host output is the final R required by the public Fortran interface. */
+/* Tree exchanges use device buffers. The Fortran interface returns R on
+ * the host on every rank, so broadcast it there after the factorization. */
 int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, int nc,
                      int element_type, int replicated, int fcomm, int root, void *host_r,
                      const int *left_rows)
@@ -241,7 +241,6 @@ int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, 
   }
   status = stage_status(comm,status);
   if (status != SPGPU_SUCCESS) goto done;
-  if (MPI_Bcast(r,n*n,datatype,root,comm) != MPI_SUCCESS) status = SPGPU_UNSPECIFIED;
 #endif
 
   /* Start with I on the root. The initial weights contain only small host
@@ -304,12 +303,17 @@ int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, 
       if (cudaPeekAtLastError() != cudaSuccess) status = SPGPU_UNSPECIFIED;
     }
   }
-  if (status == SPGPU_SUCCESS && cudaMemcpyAsync(host_r,r,block,cudaMemcpyDeviceToHost,w.stream) != cudaSuccess)
+  /* Only the root has the final R. Some CUDA-aware MPI transports accept
+   * device buffers for point-to-point calls but fail in MPI_Bcast. */
+  if (rank == root && status == SPGPU_SUCCESS &&
+      cudaMemcpyAsync(host_r,r,block,cudaMemcpyDeviceToHost,w.stream) != cudaSuccess)
     status = SPGPU_UNSPECIFIED;
   if (cudaStreamSynchronize(w.stream) != cudaSuccess) status = SPGPU_UNSPECIFIED;
 #if !defined(PSB_SERIAL_MPI)
   status = stage_status(comm,status);
-  if (status == SPGPU_SUCCESS && replicated && np > 1)
+  if (status != SPGPU_SUCCESS) goto done;
+  if (np > 1 && MPI_Bcast(host_r,n*n,datatype,root,comm) != MPI_SUCCESS) status = SPGPU_UNSPECIFIED;
+  if (replicated && np > 1)
     for (int j = 0; j < n; ++j)
       if (MPI_Bcast((char *)q->v_+(size_t)j*q->pitch_*s,nc,datatype,root,comm) != MPI_SUCCESS)
         status = SPGPU_UNSPECIFIED;
