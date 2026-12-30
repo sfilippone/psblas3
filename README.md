@@ -289,7 +289,7 @@ Harwell-Boeing and MatrixMarket file formats.
 
 ## The PSBLAS team. 
 **Project lead:**
-Salvatore Filippone
+Salvatore Filippone   (University of Rome Tor Vergata and IAC-CNR, IT)
 
 **Contributors** (_roughly reverse cronological order_):
 
