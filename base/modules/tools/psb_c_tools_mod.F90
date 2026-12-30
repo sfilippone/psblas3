@@ -91,7 +91,7 @@ Module psb_c_tools_mod
       logical, intent(in), optional        :: scratch
       integer(psb_ipk_), optional, intent(in) :: dupl
     end subroutine psb_casb_vect_r2
-    subroutine psb_casb_multivect(x, desc_a, info,mold, scratch, n)
+    subroutine psb_casb_multivect(x, desc_a, info, mold, scratch, n, dupl)
       import
       implicit none
       type(psb_desc_type), intent(in)      ::  desc_a
@@ -99,7 +99,7 @@ Module psb_c_tools_mod
       integer(psb_ipk_), intent(out)                 ::  info
       class(psb_c_base_multivect_type), intent(in), optional :: mold
       logical, intent(in), optional        :: scratch
-      integer(psb_ipk_), optional, intent(in)   :: n
+      integer(psb_ipk_), optional, intent(in)   :: n, dupl
     end subroutine psb_casb_multivect
   end interface
 

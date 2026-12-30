@@ -634,16 +634,30 @@ contains
     class(psb_l_multivect_type), intent(inout) :: x, y
     integer(psb_ipk_), intent(out)             :: info
 
-    class(psb_l_base_multivect_type), allocatable :: tmp
+    type(psb_l_multivect_type) :: tmp
 
     if(.not. allocated(x%v)) then
       info = psb_err_invalid_mvect_state_
       return
     end if
 
-    call move_alloc(x%v, tmp)
+    call move_alloc(x%v, tmp%v)
     call move_alloc(y%v, x%v)
-    call move_alloc(tmp, y%v)
+    call move_alloc(tmp%v, y%v)
+    if(x%is_remote_build() .or. y%is_remote_build()) then
+      call move_alloc(x%rmidx, tmp%rmidx)
+      call move_alloc(y%rmidx, x%rmidx)
+      call move_alloc(tmp%rmidx, y%rmidx)
+      call move_alloc(x%rmtv, tmp%rmtv)
+      call move_alloc(y%rmtv, x%rmtv)
+      call move_alloc(tmp%rmtv, y%rmtv)
+      tmp%nrmv = x%nrmv
+      x%nrmv = y%nrmv
+      y%nrmv = tmp%nrmv
+      tmp%remote_build = x%remote_build
+      x%remote_build = y%remote_build
+      y%remote_build = tmp%remote_build
+    end if
     info = psb_success_
   end subroutine psb_l_swap_multivect
 
@@ -666,6 +680,20 @@ contains
       x%remote_build = psb_matbld_remote_
     end if
   end subroutine l_mvect_set_remote_build
+
+  module function l_mvect_get_nrmv(x) result(res)
+    class(psb_l_multivect_type), intent(in) :: x
+    integer(psb_ipk_) :: res
+
+    res = x%nrmv
+  end function l_mvect_get_nrmv
+
+  module subroutine l_mvect_set_nrmv(x, val)
+    class(psb_l_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: val
+
+    x%nrmv = val
+  end subroutine l_mvect_set_nrmv
 
   module subroutine psb_l_set_multivect_default(v)
     implicit none
@@ -701,10 +729,25 @@ contains
     class(psb_l_multivect_type), intent(inout)  :: x, y
     integer(psb_ipk_), intent(out)                :: info
 
-    info = psb_success_
     call y%free(info)
-    if((info == psb_success_) .and. allocated(x%v)) then
-      call y%bld_x(x%get_vect(), mold = x%v)
+    if(info /= psb_success_ .or. .not.allocated(x%v)) return
+    allocate(y%v, mold=x%v, stat=info)
+    if(info /= psb_success_) then
+      info = psb_err_alloc_dealloc_
+      return
+    end if
+    call x%sync()
+    call x%v%base_cpy(y%v)
+    if(x%is_remote_build()) then
+      allocate(y%rmidx(x%nrmv),y%rmtv(x%nrmv,x%get_ncols()),stat=info)
+      if(info /= psb_success_) then
+        info = psb_err_alloc_dealloc_
+        return
+      end if
+      y%rmidx(:) = x%rmidx(1:x%nrmv)
+      y%rmtv(:,:) = x%rmtv(1:x%nrmv,:)
+      call y%set_remote_build()
+      call y%set_nrmv(x%nrmv)
     end if
   end subroutine l_mvect_clone
 
@@ -931,6 +974,10 @@ contains
       call x%v%free(info)
       if(info == psb_success_) deallocate(x%v, stat = info)
     end if
+    if(allocated(x%rmidx)) deallocate(x%rmidx)
+    if(allocated(x%rmtv)) deallocate(x%rmtv)
+    call x%set_nrmv(izero)
+    call x%set_remote_build(psb_matbld_noremote_)
   end subroutine l_mvect_free
   
   module subroutine l_mvect_reinit(x, info)
@@ -939,7 +986,10 @@ contains
 
     info = psb_success_
     if(allocated(x%v)) call x%v%reinit(info)
-    if(info == psb_success_) call x%set_upd()
+    if(info == psb_success_) then
+      call x%set_nrmv(izero)
+      call x%set_upd()
+    end if
   end subroutine l_mvect_reinit
 
   module subroutine l_mvect_set_ncfs(n, x)
@@ -967,6 +1017,7 @@ contains
     class(psb_l_multivect_type), intent(inout)  :: x
     integer(psb_ipk_) :: res
 
+    res = psb_dupl_null_
     if(allocated(x%v)) res = x%v%get_dupl()
   end function l_mvect_get_dupl
 
@@ -1060,6 +1111,7 @@ contains
   end subroutine l_mvect_ins
 
   module subroutine l_mvect_cnv(x, mold)
+    use psb_error_mod, only : psb_errpush, psb_errstatus_fatal
     class(psb_l_multivect_type), intent(inout)  :: x
     class(psb_l_base_multivect_type), intent(in), optional :: mold
 
@@ -1071,10 +1123,15 @@ contains
     else
       allocate(tmp, stat = info, mold = psb_l_get_base_multivect_default())
     endif
+    if(info /= psb_success_) then
+      call psb_errpush(psb_err_alloc_dealloc_, 'l_mvect_cnv')
+      return
+    end if
 
     if(allocated(x%v)) then
       call x%v%sync()
-      if(info == psb_success_) call tmp%bld(x%v%v)
+      call x%v%base_cpy(tmp)
+      if(psb_errstatus_fatal()) return
       call x%v%free(info)
     end if
 

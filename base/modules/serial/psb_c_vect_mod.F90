@@ -925,7 +925,8 @@ module psb_c_multivect_mod
       class(psb_c_base_multivect_type), allocatable :: v
       integer(psb_ipk_) :: nrmv = 0
       integer(psb_ipk_) :: remote_build = psb_matbld_noremote_
-    complex(psb_spk_), allocatable :: rmtv(:, :)
+      integer(psb_lpk_), allocatable :: rmidx(:)
+      complex(psb_spk_), allocatable :: rmtv(:, :)
   contains
     procedure, pass(x) :: qr_factor_local => c_mvect_qr_factor_local
     procedure, pass(x) :: get_nrows => c_mvect_get_nrows
@@ -934,6 +935,8 @@ module psb_c_multivect_mod
     procedure, pass(x) :: get_fmt  => c_mvect_get_fmt
     procedure, pass(x) :: is_remote_build => c_mvect_is_remote_build
     procedure, pass(x) :: set_remote_build => c_mvect_set_remote_build
+    procedure, pass(x) :: get_nrmv => c_mvect_get_nrmv
+    procedure, pass(x) :: set_nrmv => c_mvect_set_nrmv
 
     procedure, pass(x) :: all      => c_mvect_all
     procedure, pass(x) :: reall    => c_mvect_reall
@@ -1085,6 +1088,18 @@ module psb_c_multivect_mod
       class(psb_c_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in), optional :: val
     end subroutine c_mvect_set_remote_build
+  end interface
+
+  interface
+    module function c_mvect_get_nrmv(x) result(res)
+      class(psb_c_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function c_mvect_get_nrmv
+
+    module subroutine c_mvect_set_nrmv(x, val)
+      class(psb_c_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: val
+    end subroutine c_mvect_set_nrmv
   end interface
 
   interface psb_set_multivect_default

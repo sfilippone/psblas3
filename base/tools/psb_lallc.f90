@@ -243,18 +243,14 @@ subroutine psb_lalloc_multivect(x, desc_a,info,n, dupl, bldmode)
 
   !locals
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_) :: np,me,nr,i,err_act, n_, lb_
-  integer(psb_ipk_) :: dupl_, bldmode_, nrmt_
-  integer(psb_ipk_) :: exch(1)
-  integer(psb_ipk_) :: debug_level, debug_unit
-  character(len=20)  :: name
+  integer(psb_mpk_) :: np,me
+  integer(psb_ipk_) :: nr,err_act,n_,dupl_,bldmode_,nrmt_,exch(6),i
+  character(len=20) :: name
 
   info=psb_success_
   if (psb_errstatus_fatal()) return 
   name='psb_geall'
   call psb_erractionsave(err_act)
-  debug_unit  = psb_get_debug_unit()
-  debug_level = psb_get_debug_level()
 
   ctxt=desc_a%get_context()
 
@@ -273,63 +269,59 @@ subroutine psb_lalloc_multivect(x, desc_a,info,n, dupl, bldmode)
     goto 9999
   end if
 
-  if (present(n)) then 
-    n_ = n
-  else
-    n_ = 1
-  endif
+  n_ = ione
+  if (present(n)) n_ = n
+  bldmode_ = psb_matbld_noremote_
+  if (present(bldmode)) bldmode_ = bldmode
+  dupl_ = psb_dupl_def_
+  if (present(dupl)) dupl_ = dupl
 
-  !global check on n parameters
-  if (me == psb_root_) then
-    exch(1)=n_
-    call psb_bcast(ctxt,exch(1),root=psb_root_)
-  else
-    call psb_bcast(ctxt,exch(1),root=psb_root_)
-    if (exch(1) /= n_) then
-      info=psb_err_parm_differs_among_procs_
-      call psb_errpush(info,name,i_err=(/ione/))
+  ! All ranks must enter the same exchange with the same row width.
+  exch = [n_,dupl_,bldmode_,-n_,-dupl_,-bldmode_]
+  call psb_max(ctxt,exch)
+  do i = 1,3
+    if (exch(i) /= -exch(i+3)) then
+      info = psb_err_parm_differs_among_procs_
+      call psb_errpush(info,name,i_err=[ithree+i])
       goto 9999
-    endif
-  endif
-  ! As this is a rank-1 array, optional parameter N is actually ignored.
+    end if
+  end do
+  if (n_ < 0 .or. .not.any(dupl_ == [psb_dupl_add_,psb_dupl_ovwrt_,psb_dupl_err_]) .or. &
+       & .not.any(bldmode_ == [psb_matbld_noremote_,psb_matbld_remote_])) then
+    info = psb_err_invalid_input_
+    call psb_errpush(info,name)
+    goto 9999
+  end if
 
   !....allocate x .....
   if (desc_a%is_asb().or.desc_a%is_upd()) then
-    nr = max(1,desc_a%get_local_cols())
+    nr = max(ione,desc_a%get_local_cols())
   else if (desc_a%is_bld()) then
-    nr = max(1,desc_a%get_local_rows())
+    nr = max(ione,desc_a%get_local_rows())
   else
     info = psb_err_internal_error_
     call psb_errpush(info,name,a_err='Invalid desc_a')
     goto 9999
   endif
 
-  allocate(psb_l_base_multivect_type :: x%v, stat=info) 
-  if (info == 0) call x%all(nr,n_,info)
-  if (info == 0) call x%zero()
-  
-  if (psb_errstatus_fatal()) then 
-    info=psb_err_alloc_request_
-    call psb_errpush(info,name,i_err=(/nr/),a_err='real(psb_spk_)')
+  call x%all(nr,n_,info)
+  if (info /= psb_success_) then
+    call psb_errpush(info,name)
     goto 9999
-  endif
-  if (present(bldmode)) then
-    bldmode_ = bldmode
-  else
-    bldmode_ = psb_matbld_noremote_
   end if
-  if (present(dupl)) then
-    dupl_ = dupl 
-  else
-    dupl_ = psb_dupl_def_
-  end if
+  call x%zero()
   call x%set_dupl(dupl_)
   call x%set_remote_build(bldmode_)
   if (x%is_remote_build()) then
-    nrmt_ = max(100,(desc_a%get_local_cols()-desc_a%get_local_rows()))
-    allocate(x%rmtv(nrmt_,n_))
+    nrmt_ = max(100_psb_ipk_,desc_a%get_local_cols()-desc_a%get_local_rows())
+    allocate(x%rmidx(nrmt_),x%rmtv(nrmt_,n_),stat=info)
+    if (info /= 0) then
+      info = psb_err_alloc_dealloc_
+      call psb_errpush(info,name)
+      goto 9999
+    end if
+    call x%set_nrmv(izero)
   end if
-
 
   call psb_erractionrestore(err_act)
   return

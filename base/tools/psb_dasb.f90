@@ -294,7 +294,7 @@ subroutine psb_dasb_vect_r2(x, desc_a, info, mold, scratch, dupl)
   return
 end subroutine psb_dasb_vect_r2
 
-subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n)
+subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n, dupl)
   use psb_base_mod, psb_protect_name => psb_dasb_multivect
   implicit none
   type(psb_d_multivect_type), intent(inout) :: x
@@ -302,21 +302,22 @@ subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n)
   integer(psb_ipk_), intent(out)            :: info
   class(psb_d_base_multivect_type), intent(in), optional  :: mold
   logical, intent(in), optional                           :: scratch
-  integer(psb_ipk_), intent(in), optional                 :: n    
+  integer(psb_ipk_), intent(in), optional                 :: n, dupl
 
   ! Local variables
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_)   :: np, me
-  integer(psb_ipk_)   :: i1sz, nrow, ncol, err_act, n_, dupl_
+  integer(psb_mpk_)   :: np, me
+  integer(psb_ipk_)   :: nrow, ncol, err_act, n_, dupl_, checks(3)
   logical :: scratch_
   
   integer(psb_ipk_)   :: debug_level, debug_unit
-  character(len=20)   :: name, ch_err
+  character(len=20)   :: name
 
   info = psb_success_
-  if(psb_errstatus_fatal()) return 
+  if(psb_errstatus_fatal()) return
 
-  name = 'psb_dgeasb'
+  call psb_erractionsave(err_act)
+  name = 'psb_dasb_multivect'
 
   ctxt        = desc_a%get_context()
   debug_unit  = psb_get_debug_unit()
@@ -325,15 +326,12 @@ subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n)
   scratch_ = .false.
   if(present(scratch)) scratch_ = scratch
 
-  if(present(n)) then 
-    n_ = n
-  else
-    if(allocated(x%v)) then
-      n_ = x%v%get_ncols()
-    else
-      n_ = 1
-    end if
-  endif
+  n_ = ione
+  if(allocated(x%v)) n_ = x%get_ncols()
+  if(present(n)) n_ = n
+  dupl_ = x%get_dupl()
+  if(dupl_ == psb_dupl_null_) dupl_ = psb_dupl_def_
+  if(present(dupl)) dupl_ = dupl
 
   call psb_info(ctxt, me, np)
 
@@ -353,12 +351,64 @@ subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n)
   if(debug_level >= psb_debug_ext_) &
       & write(debug_unit, *) me, ' ', trim(name), ': sizes: ', nrow, ncol
 
-  dupl_ = x%get_dupl()
+  if(n_ < 0 .or. .not.any(dupl_ == [psb_dupl_add_,psb_dupl_ovwrt_,psb_dupl_err_])) &
+       & info = psb_err_invalid_input_
+
   if(scratch_) then
+    if(info /= psb_success_) goto 9000
     call x%free(info)
+    if(info /= psb_success_) goto 9999
     call x%bld(ncol, n_, mold = mold, scratch = .true.)
+    call x%set_dupl(dupl_)
   else
-    call x%asb(ncol, n_, info)
+    ! Only a deferred build can change how earlier insertions are combined.
+    if(.not.allocated(x%v)) then
+      info = psb_err_invalid_mvect_state_
+    else if(n_ /= x%get_ncols()) then
+      info = psb_err_invalid_mvect_size_
+    else if(present(dupl)) then
+      if(dupl_ /= x%get_dupl() .and. .not.(psb_get_vasb_newins() .and. x%is_bld())) &
+           & info = psb_err_invalid_input_
+    end if
+    checks = [info,dupl_,-dupl_]
+    call psb_max(ctxt,checks)
+    info = checks(1)
+    if(info /= psb_success_) goto 9000
+    if(checks(2) /= -checks(3)) then
+      info = psb_err_parm_differs_among_procs_
+      call psb_errpush(info,name,i_err=[7_psb_ipk_])
+      goto 9999
+    end if
+    call x%set_dupl(dupl_)
+
+    ! Append incoming rows after owned rows, in sender rank order. Even
+    ! processes with an empty send buffer can own rows from other ranks.
+    if(x%is_remote_build()) then
+      block
+        integer(psb_lpk_), allocatable :: global_rows(:)
+        integer(psb_ipk_), allocatable :: local_rows(:)
+        real(psb_dpk_), allocatable :: values(:,:)
+        integer(psb_ipk_) :: nr
+
+        call psb_remote_vect(x%get_nrmv(),x%rmtv,x%rmidx,desc_a,values,global_rows,info)
+        if(info /= psb_success_) goto 9999
+        call x%set_nrmv(izero)
+        nr = size(global_rows,kind=psb_ipk_)
+        if(nr > 0) then
+          call psb_realloc(nr,local_rows,info)
+          if(info == psb_success_) call desc_a%g2l(global_rows,local_rows,info,owned=.true.)
+          if(info == psb_success_) then
+            if(any(local_rows < 1 .or. local_rows > nrow)) info = psb_err_inconsistent_index_lists_
+          end if
+          if(info == psb_success_) call x%ins(nr,local_rows,values,nrow,info)
+        end if
+      end block
+    end if
+    if(info == psb_success_) call x%asb(ncol, n_, info)
+    ! A duplicate can be visible on just one owner. No rank may proceed
+    ! to halo exchange if any owner rejected the assembly.
+    call psb_max(ctxt,info)
+    if(info /= psb_success_) goto 9000
     ! ..update halo elements..
     call psb_halo(x, desc_a, info)
     if(info /= psb_success_) then
@@ -371,11 +421,20 @@ subroutine psb_dasb_multivect(x, desc_a, info, mold, scratch, n)
     end if
   end if
 
+  ! Both scratch allocation and conversion can replace the assembled storage.
+  if (.not. allocated(x%v) .or. psb_errstatus_fatal()) then
+    info = psb_err_from_subroutine_
+    call psb_errpush(info, name, a_err = 'multivector build')
+    goto 9999
+  end if
+  call x%set_asb()
+
   if(debug_level >= psb_debug_ext_) write(debug_unit, *) me, ' ', trim(name), ': end'
 
   call psb_erractionrestore(err_act)
   return
 
+9000 call psb_errpush(info, name)
 9999 call psb_error_handler(ctxt, err_act)
   return
 end subroutine psb_dasb_multivect

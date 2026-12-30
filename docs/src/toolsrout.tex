@@ -983,6 +983,8 @@ An integer value; 0 means no error has been detected.
 
 \begin{verbatim}
 call psb_geall(x, desc_a, info[, dupl, bldmode, n, lb])
+! Multivector
+call psb_geall(x, desc_a, info[, n, dupl, bldmode])
 \end{verbatim}
 
 \begin{description}
@@ -1009,8 +1011,10 @@ rank-1 array.
 Scope: {\bf global}.\\
 Type: {\bf optional}.\\
 Intent: {\bf in}.\\
-Specified as: integer, possible values: \verb|psb_dupl_ovwrt_|,
-\verb|psb_dupl_add_|; \verb|psb_dupl_err_| has no effect.
+The default is \verb|psb_dupl_add_|. Use \verb|psb_dupl_ovwrt_| to
+keep the last contribution. For a multivector, \verb|psb_dupl_err_|
+reports repeated row indices at assembly, including a repeated row
+whose first contribution was zero.
 \item[bldmode] Whether to keep track of matrix entries that do not
   belong to the current process.\\ 
 Scope: {\bf global}.\\
@@ -1039,6 +1043,9 @@ An integer value; 0 means no error has been detected.
 \begin{enumerate}
 \item Using \verb|psb_matbld_remote_| is likely to cause  a runtime  overhead at
   assembly time;
+\item For a multivector, all processes must agree on \verb|n|,
+  \verb|dupl| and \verb|bldmode|. Remote builds require extra storage
+  for pending rows and communication at assembly time.
 \end{enumerate}
 
 %
@@ -1070,8 +1077,8 @@ Specified as: an integer array.
 Scope:{\bf local}.\\
 Type:{\bf required}.\\
 Intent: {\bf in}.\\
-Specified as: a rank 1 or 2  array.
-Specified as: an integer value.
+Supply a rank one or rank two array. For a multivector, supply a rank
+two array with one row per index and one column per vector.
 \item[desc\_a] the communication descriptor.\\
 Scope:{\bf local}.\\
 Type:{\bf required}.\\
@@ -1103,19 +1110,25 @@ An integer value; 0 means no error has been detected.
 {\par\noindent\large\bfseries Notes}
 \begin{enumerate}
 \item Dense vectors/matrices do not have an associated state;
-\item Duplicate entries are either overwritten or added, there is no
-  provision for raising an error condition. 
+\item For a multivector, \verb|psb_geins| can be called any number
+  of times on each process. The default build ignores nonowned rows.
+  With \verb|bldmode=psb_matbld_remote_|, each process saves nonowned
+  global row indices and their values for \verb|psb_geasb|.
+\item With \verb|local=.true.| only owned local rows are inserted.
+  Local indices are never sent to other processes.
 \end{enumerate}
 
 
 %
 %%   psb_asb %%
 %
-\clearpage\subsection{psb\_geasb --- Assembly a dense matrix}
+\clearpage\subsection{psb\_geasb --- Assemble a dense matrix}
 %\addcontentsline{toc}{subsection}{psb\_geasb}
 
 \begin{verbatim}
 call psb_geasb(x, desc_a, info, mold)
+! Multivector
+call psb_geasb(x, desc_a, info[, mold, scratch, n, dupl])
 \end{verbatim}
 
 \begin{description}
@@ -1130,8 +1143,18 @@ Specified as: a variable of type \descdata.\\
 Scope: {\bf local}.\\
 Type: {\bf optional}.\\
 Intent: {\bf in}.\\
-Specified as: an object of a class derived from \vbasedata; this is
-only allowed when $x$ is of type \vdata.
+Use a base vector or base multivector of the appropriate arithmetic
+type, or an extension of that type. Conversion preserves the duplicate
+policy of a multivector.
+\item[scratch] If true, allocate fresh storage and discard any pending
+  entries. The caller must initialize the contents.
+\item[n] For multivectors, the number of columns. This defaults to the
+  allocated width, or one for a new scratch multivector.
+\item[dupl] For multivectors, the global duplicate policy defaults to
+  the value selected in \verb|psb_geall|. During a deferred build,
+  this optional argument overrides that choice for all insertions.
+  In compatibility mode and during updates, insertion applies the policy
+  immediately, so a conflicting override returns an error.
 \end{description}
 
 \begin{description}
@@ -1159,6 +1182,12 @@ An integer value; 0 means no error has been detected.
   belonging to a remote process will be handled accordingly. This is
   most likely to occur in finite element applications, with
   \verb|dupl=psb_dupl_add_|.
+\item All processes participate in multivector assembly, including
+  processes with no outgoing rows. The owner processes its own insertions
+  first, then incoming rows in increasing sender rank, preserving each
+  sender's insertion order. With \verb|psb_dupl_ovwrt_|, the last row
+  in this order wins. With \verb|psb_dupl_err_|, a repeated row returns
+  \verb|psb_err_duplicate_coo| on all processes before the halo exchange.
 \end{enumerate}
 
 

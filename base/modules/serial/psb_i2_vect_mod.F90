@@ -537,7 +537,8 @@ module psb_i2_multivect_mod
       class(psb_i2_base_multivect_type), allocatable :: v
       integer(psb_ipk_) :: nrmv = 0
       integer(psb_ipk_) :: remote_build = psb_matbld_noremote_
-    integer(psb_i2pk_), allocatable :: rmtv(:, :)
+      integer(psb_lpk_), allocatable :: rmidx(:)
+      integer(psb_i2pk_), allocatable :: rmtv(:, :)
   contains
     procedure, pass(x) :: get_nrows => i2_mvect_get_nrows
     procedure, pass(x) :: get_ncols => i2_mvect_get_ncols
@@ -545,6 +546,8 @@ module psb_i2_multivect_mod
     procedure, pass(x) :: get_fmt  => i2_mvect_get_fmt
     procedure, pass(x) :: is_remote_build => i2_mvect_is_remote_build
     procedure, pass(x) :: set_remote_build => i2_mvect_set_remote_build
+    procedure, pass(x) :: get_nrmv => i2_mvect_get_nrmv
+    procedure, pass(x) :: set_nrmv => i2_mvect_set_nrmv
 
     procedure, pass(x) :: all      => i2_mvect_all
     procedure, pass(x) :: reall    => i2_mvect_reall
@@ -622,6 +625,18 @@ module psb_i2_multivect_mod
       class(psb_i2_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in), optional :: val
     end subroutine i2_mvect_set_remote_build
+  end interface
+
+  interface
+    module function i2_mvect_get_nrmv(x) result(res)
+      class(psb_i2_multivect_type), intent(in) :: x
+      integer(psb_ipk_) :: res
+    end function i2_mvect_get_nrmv
+
+    module subroutine i2_mvect_set_nrmv(x, val)
+      class(psb_i2_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: val
+    end subroutine i2_mvect_set_nrmv
   end interface
 
   interface psb_set_multivect_default

@@ -129,6 +129,17 @@ Module psb_e_tools_a_mod
       integer(psb_lpk_), allocatable, intent(out)  :: ix(:)
       integer(psb_ipk_), intent(out)       :: info
     end subroutine psb_e_remote_vect
+    subroutine psb_e_remote_multivect(n,v,iv,desc_a,x,ix,info)
+      import
+      implicit none
+      integer(psb_ipk_), intent(in)  :: n
+      integer(psb_epk_),   intent(in)  :: v(:,:)
+      integer(psb_lpk_), intent(in)  :: iv(:)
+      type(psb_desc_type), intent(in) :: desc_a
+      integer(psb_epk_),   allocatable, intent(out) :: x(:,:)
+      integer(psb_lpk_), allocatable, intent(out) :: ix(:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine psb_e_remote_multivect
   end interface psb_remote_vect
 
 end module psb_e_tools_a_mod

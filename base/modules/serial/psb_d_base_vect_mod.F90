@@ -2078,7 +2078,7 @@ module psb_d_base_multivect_mod
   interface
     module subroutine d_base_mlv_reinit(x, info)
       implicit none
-      class(psb_d_base_multivect_type), intent(out) :: x
+      class(psb_d_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(out)                :: info
     end subroutine d_base_mlv_reinit
   end interface
@@ -2088,18 +2088,8 @@ module psb_d_base_multivect_mod
   !
   !> Function  base_mlv_ins:
   !! \memberof  psb_d_base_multivect_type
-  !! \brief Insert coefficients.
-  !!
-  !!         Given a list of N pairs
-  !!           (IRL(i), VAL(i))
-  !!         record a new coefficient in X such that
-  !!            X(IRL(1:N)) = VAL(1:N).
-  !!
-  !!         - the update operation will perform either
-  !!               X(IRL(1:n)) = VAL(1:N)
-  !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
-  !!           according to the value of DUPLICATE.
+  !! \brief Insert complete rows. Assembly reports repeated indices under
+  !!        psb_dupl_err_, even when earlier contributions were all zero.
   !!
   !! \param n     number of pairs in input
   !! \param irl(:)  the input row indices

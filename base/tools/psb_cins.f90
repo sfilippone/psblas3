@@ -391,11 +391,7 @@ subroutine psb_cins_multivect(m, irw, val, x, desc_a, info, local)
   use psi_mod
   implicit none
 
-  ! m rows number of submatrix belonging to val to be inserted
-  ! ix  x global-row corresponding to position at which val submatrix
-  !     must be inserted
-
-  !....parameters...
+  ! Each global row carries all columns of the multivector.
   integer(psb_ipk_), intent(in)                  :: m
   integer(psb_lpk_), intent(in)                  :: irw(:)
   complex(psb_spk_), intent(in)        :: val(:,:)
@@ -405,26 +401,24 @@ subroutine psb_cins_multivect(m, irw, val, x, desc_a, info, local)
   logical, intent(in), optional        :: local
 
   !locals.....
-  integer(psb_ipk_) :: i, loc_rows,loc_cols
-  integer(psb_lpk_) :: mglob
+  integer(psb_ipk_) :: loc_rows, ncols, err_act, j, k, nremote
   type(psb_ctxt_type) :: ctxt
-  integer(psb_ipk_) :: np, me, err_act
+  integer(psb_mpk_) :: np, me
   integer(psb_ipk_), allocatable   :: irl(:)
   logical :: local_
   character(len=20)      :: name
 
-  if (psb_errstatus_fatal()) return 
   info=psb_success_
+  if (psb_errstatus_fatal()) return
   call psb_erractionsave(err_act)
-  name = 'psb_cinsvi'
+  name = 'psb_cins_multivect'
+  ctxt = desc_a%get_context()
 
   if (.not.desc_a%is_ok()) then
     info = psb_err_invalid_cd_state_
     call psb_errpush(info,name)
     goto 9999
   end if
-
-  ctxt = desc_a%get_context()
 
   call psb_info(ctxt, me, np)
   if (np == -1) then
@@ -433,58 +427,64 @@ subroutine psb_cins_multivect(m, irw, val, x, desc_a, info, local)
     goto 9999
   endif
 
-  !... check parameters....
+  loc_rows = desc_a%get_local_rows()
+  ncols = x%get_ncols()
+  local_ = .false.
+  if (present(local)) local_ = local
   if (m < 0) then
     info = psb_err_iarg_neg_
-    call psb_errpush(info,name,i_err=(/ione,m/))
+    call psb_errpush(info,name,i_err=[ione,m])
     goto 9999
-  else if (x%get_nrows() < desc_a%get_local_rows()) then
-    info = 310
-    call psb_errpush(info,name,i_err=(/5_psb_ipk_,4_psb_ipk_/))
-    goto 9999
-  endif
-
-  if (m == 0) return  
-  loc_rows = desc_a%get_local_rows()
-  loc_cols = desc_a%get_local_cols()
-  mglob    = desc_a%get_global_rows()
-
-  if (.not.allocated(x%v)) then 
-    info = psb_err_invalid_vect_state_
-    call psb_errpush(info,name)
-    goto 9999
-  endif
-
-
-
-  allocate(irl(m),stat=info) 
-  if (info /= psb_success_) then 
-    info = psb_err_alloc_dealloc_
-    call psb_errpush(info,name)
-    goto 9999
-  endif
-
-  if (present(local)) then 
-    local_ = local
-  else
-    local_ = .false.
-  endif
-
-  if (local_) then 
-    irl(1:m) = irw(1:m)
-  else
-    call desc_a%indxmap%g2l(irw(1:m),irl(1:m),info,owned=.true.)
+  else if (m == 0) then
+    call psb_erractionrestore(err_act)
+    return
+  else if (.not.allocated(x%v)) then
+    info = psb_err_invalid_mvect_state_
+  else if (m > size(irw,kind=psb_ipk_) .or. m > size(val,1,kind=psb_ipk_) .or. &
+       & size(val,2,kind=psb_ipk_) < ncols .or. x%get_nrows() < loc_rows) then
+    info = psb_err_invalid_mvect_size_
   end if
-  call x%ins(m,irl,val,loc_rows,info) 
-  if (info /= 0) then 
-    call psb_errpush(info,name)
-    goto 9999
+  if (info /= psb_success_) goto 9000
+
+  call psb_realloc(m,irl,info)
+  if (info /= psb_success_) goto 9000
+  if (local_) then
+    irl(:) = int(irw(1:m),psb_ipk_)
+  else
+    call desc_a%g2l(irw(1:m),irl,info,owned=.true.)
+    if (info /= psb_success_) goto 9000
   end if
-  deallocate(irl)
+
+  ! Only global indices identify a destination on another process.
+  k = x%get_nrmv()
+  if (.not.local_ .and. x%is_remote_build()) then
+    nremote = count(irl < 1 .or. irl > loc_rows,kind=psb_ipk_)
+    if (nremote > huge(k)-k) then
+      info = psb_err_invalid_input_
+      goto 9000
+    end if
+    if (k+nremote > size(x%rmtv,1,kind=psb_ipk_)) then
+      call psb_ensure_size(k+nremote,x%rmidx,info)
+      if (info /= psb_success_) goto 9000
+      call psb_realloc(size(x%rmidx,kind=psb_ipk_),ncols,x%rmtv,info)
+      if (info /= psb_success_) goto 9000
+    end if
+    do j=1,m
+      if (irl(j) >= 1 .and. irl(j) <= loc_rows) cycle
+      k = k + 1
+      x%rmidx(k) = irw(j)
+      x%rmtv(k,:) = val(j,1:ncols)
+    end do
+  end if
+
+  call x%ins(m,irl,val,loc_rows,info)
+  if (info /= psb_success_) goto 9000
+  call x%set_nrmv(k)
 
   call psb_erractionrestore(err_act)
   return
 
+9000 call psb_errpush(info,name)
 9999 call psb_error_handler(ctxt,err_act)
 
   return

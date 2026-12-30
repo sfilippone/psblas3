@@ -1356,10 +1356,8 @@ contains
     integer(psb_ipk_), intent(out)                :: info
 
     call psb_realloc(m, n, x%v, info)
-    if(psb_get_vasb_newins()) then
-      call psb_realloc(n, x%iv, info)
-      call x%set_ncfs(izero)
-    end if
+    call x%set_ncfs(izero)
+    call x%set_dupl(psb_dupl_def_)
   end subroutine l_base_mlv_all
 
   !> Function  base_mlv_mold:
@@ -1379,43 +1377,24 @@ contains
 
   module subroutine l_base_mlv_reinit(x, info)
     implicit none
-    class(psb_l_base_multivect_type), intent(out) :: x
-    integer(psb_ipk_), intent(out)                :: info
+    class(psb_l_base_multivect_type), intent(inout) :: x
+    integer(psb_ipk_), intent(out)                  :: info
 
     info = psb_success_
-    if(allocated(x%v)) then 
-      call x%sync()
+    if(allocated(x%iv)) deallocate(x%iv)
+    call x%set_ncfs(izero)
+    if(allocated(x%v)) then
       x%v(:, :) = lzero
       call x%set_host()
       call x%set_upd()
     end if
   end subroutine l_base_mlv_reinit
 
-  !
-  ! Insert a bunch of values at specified positions.
-  !
   !> Function  base_mlv_ins:
   !! \memberof  psb_l_base_multivect_type
-  !! \brief Insert coefficients.
+  !! \brief Insert complete rows. Assembly reports repeated indices under
+  !!        psb_dupl_err_, even when earlier contributions were all zero.
   !!
-  !!         Given a list of N pairs
-  !!           (IRL(i), VAL(i))
-  !!         record a new coefficient in X such that
-  !!            X(IRL(1:N)) = VAL(1:N).
-  !!
-  !!         - the update operation will perform either
-  !!               X(IRL(1:n)) = VAL(1:N)
-  !!           or
-  !!               X(IRL(1:n)) = X(IRL(1:n)) + VAL(1:N)
-  !!           according to the value of DUPLICATE.
-  !!
-  !! \param n     number of pairs in input
-  !! \param irl(:)  the input row indices
-  !! \param val(:)  the input coefficients
-  !! \param dupl    how to treat duplicate entries
-  !! \param info  return code
-  !!
-  !
   module subroutine l_base_mlv_ins(n, irl, val, dupl, x, maxr, info)
     implicit none
     integer(psb_ipk_), intent(in)                   :: n, dupl, maxr
@@ -1424,115 +1403,63 @@ contains
     class(psb_l_base_multivect_type), intent(inout) :: x
     integer(psb_ipk_), intent(out)                  :: info
 
-    integer(psb_ipk_) :: i, isz, nc, dupl_, ncfs_, k
+    integer(psb_ipk_) :: i, k, row, nc, nlocal
+    logical :: deferred, track
 
     info = psb_success_
-    if(psb_errstatus_fatal()) return
+    if(psb_errstatus_fatal() .or. n == 0) return
 
-    if(psb_get_vasb_newins()) then 
-      if(x%is_bld()) then
-        nc = size(x%v, 2)
-        ncfs_ = x%get_ncfs()
-        isz = ncfs_ + n
-        call psb_realloc(isz, nc, x%v, info)
-        call psb_ensure_size(isz, x%iv, info)
-        k = ncfs_
-        do i = 1, n
-          !loop over all val's rows
-          ! row actual block row
-          if((1 <= irl(i)) .and. (irl(i) <= maxr)) then
-            k = k + 1
-            ! this row belongs to me
-            ! copy i-th row of block val in x
-            x%v(k, :)  = val(i, :)
-            x%iv(k) = irl(i)
-          end if
-        enddo
-        call x%set_ncfs(k)
-
-      else if(x%is_upd()) then
-        dupl_ = x%get_dupl()
-        if(.not. allocated(x%v)) then
-          info = psb_err_invalid_vect_state_
-        else if(n > min(size(irl), size(val))) then
-          info = psb_err_invalid_input_
-        else
-          isz = size(x%v, 1)
-          nc = size(x%v, 2)
-          select case(dupl_)
-            case(psb_dupl_ovwrt_)
-              do i = 1, n
-                !loop over all val's rows
-                ! row actual block row
-                if((1 <= irl(i)) .and. (irl(i) <= maxr)) then
-                  ! this row belongs to me
-                  ! copy i-th row of block val in x
-                  x%v(irl(i), :) = val(i, :)
-                end if
-              enddo
-
-            case(psb_dupl_add_)
-              do i = 1, n
-                !loop over all val's rows
-                if((1 <= irl(i)) .and. (irl(i) <= maxr)) then
-                  ! this row belongs to me
-                  ! copy i-th row of block val in x
-                  x%v(irl(i), :) = x%v(irl(i), :) + val(i, :)
-                end if
-              enddo
-
-            case default
-              info = 321
-              !!$      call psb_errpush(info, name)
-              !!$      goto 9999
-          end select
-        end if
-      else
-        info = psb_err_invalid_vect_state_
-      end if
-    else
-      if(.not. allocated(x%v)) then
-        info = psb_err_invalid_vect_state_
-      else if(n > min(size(irl), size(val))) then
-        info = psb_err_invalid_input_
-      else
-        isz = size(x%v, 1)
-        nc = size(x%v, 2)
-        select case(dupl)
-          case(psb_dupl_ovwrt_)
-            do i = 1, n
-              !loop over all val's rows
-              ! row actual block row
-              if((1 <= irl(i)) .and. (irl(i) <= isz)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i), :) = val(i, :)
-              end if
-            enddo
-
-          case(psb_dupl_add_)
-            do i = 1, n
-              !loop over all val's rows
-              if((1 <= irl(i)) .and. (irl(i) <= isz)) then
-                ! this row belongs to me
-                ! copy i-th row of block val in x
-                x%v(irl(i), :) = x%v(irl(i), :) + val(i, :)
-              end if
-            enddo
-
-          case default
-            info = 321
-            !!$      call psb_errpush(info, name)
-            !!$      goto 9999
-        end select
-      end if
+    deferred = psb_get_vasb_newins() .and. x%is_bld()
+    nc = x%get_ncols()
+    if(.not. allocated(x%v) .or. (psb_get_vasb_newins() .and. .not.(deferred .or. x%is_upd()))) then
+      info = psb_err_invalid_mvect_state_
+    else if(n < 0 .or. n > size(irl, kind=psb_ipk_) .or. n > size(val, 1, kind=psb_ipk_) .or. &
+         & size(val, 2, kind=psb_ipk_) < nc .or. (.not. deferred .and. maxr > x%get_nrows())) then
+      info = psb_err_invalid_input_
+    else if(.not. deferred .and. dupl /= psb_dupl_add_ .and. dupl /= psb_dupl_ovwrt_ .and. dupl /= psb_dupl_err_) then
+      info = psb_err_invalid_input_
     end if
-
-    call x%set_host()
     if(info /= psb_success_) then
       call psb_errpush(info, 'base_mlv_vect_ins')
       return
     end if
+
+    ! Build stores rows in insertion order. Updates and compatibility mode
+    ! write in place and only need the row history for duplicate checks.
+    track = deferred .or. dupl == psb_dupl_err_
+    if(track) then
+      nlocal = count(irl(1:n) >= 1 .and. irl(1:n) <= maxr, kind=psb_ipk_)
+      if(nlocal == 0) return
+      k = x%get_ncfs()
+      if(nlocal > huge(k) - k) then
+        info = psb_err_invalid_input_
+        call psb_errpush(info, 'base_mlv_vect_ins')
+        return
+      end if
+      call psb_ensure_size(k + nlocal, x%iv, info)
+      if(info /= psb_success_) return
+      if(deferred .and. k + nlocal > size(x%v, 1, kind=psb_ipk_)) then
+        call psb_realloc(size(x%iv, kind=psb_ipk_), nc, x%v, info)
+        if(info /= psb_success_) return
+      end if
+    end if
+
+    do i = 1, n
+      row = irl(i)
+      if(row < 1 .or. row > maxr) cycle
+      if(track) then
+        k = k + 1
+        x%iv(k) = row
+        if(deferred) row = k
+      end if
+      if(.not. deferred .and. dupl == psb_dupl_add_) then
+        x%v(row, 1:nc) = x%v(row, 1:nc) + val(i, 1:nc)
+      else
+        x%v(row, 1:nc) = val(i, 1:nc)
+      end if
+    end do
+    if(track) call x%set_ncfs(k)
+    call x%set_host()
   end subroutine l_base_mlv_ins
 
   !
@@ -1570,69 +1497,67 @@ contains
     logical, intent(in), optional :: scratch
 
     logical                     :: scratch_
-    integer(psb_ipk_)           :: i, ncfs, xvsz
+    logical, allocatable        :: seen(:)
+    integer(psb_ipk_)           :: i, ncfs
     integer(psb_lpk_), allocatable :: vv(:, :)
 
     info = psb_success_
-    if(present(scratch)) then
-      scratch_ = scratch
-    else
-      scratch_ = .false.
-    end if
-	
-    if(psb_get_vasb_newins()) then 
-      if(x%is_bld()) then
-        ncfs = x%get_ncfs()
-        xvsz = psb_size(x%v)
-        call psb_realloc(m, n, vv, info)
-        vv(:, :) = lzero
-        select case(x%get_dupl())
-          case(psb_dupl_add_)
-            do i = 1, ncfs
-              vv(x%iv(i), :) = vv(x%iv(i), :) + x%v(i, :)
-            end do
+    scratch_ = .false.
+    if(present(scratch)) scratch_ = scratch
 
-          case(psb_dupl_ovwrt_)
-            do i = 1, ncfs
-              vv(x%iv(i), :) = x%v(i, :)
-            end do
-
-          case(psb_dupl_err_)
-            do i = 1, ncfs
-              if(any(vv(x%iv(i), :).ne.lzero)) then
-                info = psb_err_duplicate_coo
-                call psb_errpush(info, 'mvect-asb')
-                return
-              else
-                vv(x%iv(i), :) = x%v(i, :)
-              end if
-            end do
-
-          case default
-            write(psb_err_unit, *) 'Error in mvect_asb: unsafe dupl', x%get_dupl()
-            info = -7
-        end select
-
-        call psb_move_alloc(vv, x%v, info)
-        if(allocated(x%iv)) deallocate(x%iv, stat = info)
-      else if(x%is_upd() .or. x%is_asb() .or. scratch_) then
-        if((x%get_nrows() < m) .or. (x%get_ncols() < n)) call psb_realloc(m, n, x%v, info)
-        if(info /= psb_success_) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_, 'mvect_asb')
-        end if
-      else
-        info = psb_err_invalid_vect_state_        
-        call psb_errpush(info, 'vect_asb')
-      end if
-    else
-      if((x%get_nrows() < m) .or. (x%get_ncols() < n)) call psb_realloc(m, n, x%v, info)
+    ! Check the full insertion history, including contributions received
+    ! from other ranks. A zero row is a valid insertion.
+    ncfs = x%get_ncfs()
+    if(ncfs > 0 .and. x%get_dupl() == psb_dupl_err_) then
+      allocate(seen(m), stat=info)
       if(info /= psb_success_) then
-          info = psb_err_alloc_dealloc_
-          call psb_errpush(psb_err_alloc_dealloc_, 'mvect_asb')
+        info = psb_err_alloc_dealloc_
+        call psb_errpush(info, 'mvect_asb')
+        return
+      end if
+      seen = .false.
+      do i = 1, ncfs
+        if(seen(x%iv(i))) then
+          info = psb_err_duplicate_coo
+          call psb_errpush(info, 'mvect_asb')
+          return
         end if
+        seen(x%iv(i)) = .true.
+      end do
+      deallocate(seen)
     end if
 
+    if(psb_get_vasb_newins() .and. x%is_bld()) then
+      call psb_realloc(m, n, vv, info)
+      if(info /= psb_success_) return
+      vv(:, :) = lzero
+      select case(x%get_dupl())
+        case(psb_dupl_add_)
+          do i = 1, ncfs
+            vv(x%iv(i), :) = vv(x%iv(i), :) + x%v(i, :)
+          end do
+        case(psb_dupl_ovwrt_, psb_dupl_err_)
+          do i = 1, ncfs
+            vv(x%iv(i), :) = x%v(i, :)
+          end do
+        case default
+          info = psb_err_invalid_input_
+          call psb_errpush(info, 'mvect_asb')
+          return
+      end select
+      call psb_move_alloc(vv, x%v, info)
+      if(info /= psb_success_) return
+    else if(psb_get_vasb_newins() .and. .not.(x%is_upd() .or. x%is_asb() .or. scratch_)) then
+      info = psb_err_invalid_mvect_state_
+      call psb_errpush(info, 'mvect_asb')
+      return
+    else if(x%get_nrows() < m .or. x%get_ncols() < n) then
+      call psb_realloc(m, n, x%v, info)
+      if(info /= psb_success_) return
+    end if
+
+    if(allocated(x%iv)) deallocate(x%iv)
+    call x%set_ncfs(izero)
     call x%set_host()
     call x%set_asb()
     call x%sync()
@@ -1653,7 +1578,13 @@ contains
 
     info = psb_success_
     if(allocated(x%v)) deallocate(x%v, stat = info)
-    if(info /= psb_success_) call psb_errpush(psb_err_alloc_dealloc_, 'vect_free')
+    if(info == psb_success_ .and. allocated(x%iv)) deallocate(x%iv, stat = info)
+    if(info /= psb_success_) then
+      call psb_errpush(psb_err_alloc_dealloc_, 'mvect_free')
+      return
+    end if
+    call x%set_ncfs(izero)
+    call x%set_null()
   end subroutine l_base_mlv_free
 
   module function l_base_mlv_get_ncfs(x) result(res)
@@ -1862,12 +1793,18 @@ contains
     implicit none
     class(psb_l_base_multivect_type), intent(in)  :: x
     class(psb_l_base_multivect_type), intent(out) :: y
+    integer(psb_ipk_) :: m
 
-    if(allocated(x%v)) call y%bld(x%v)
+    if(allocated(x%v)) then
+      ! Omit device padding but keep every row awaiting assembly.
+      m = x%get_nrows()
+      if(psb_get_vasb_newins() .and. x%is_bld()) m = max(m, x%get_ncfs())
+      call y%bld(x%v(1:m, 1:x%get_ncols()))
+    end if
     call y%set_state(x%get_state())
     call y%set_dupl(x%get_dupl())
     call y%set_ncfs(x%get_ncfs())
-    if(allocated(x%iv)) y%iv = x%iv
+    if(x%get_ncfs() > 0) y%iv = x%iv(1:x%get_ncfs())
   end subroutine l_base_mlv_cpy
 
   !

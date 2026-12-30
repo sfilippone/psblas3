@@ -214,3 +214,153 @@ subroutine psb_z_remote_vect(n,v,iv,desc_a,x,ix, info)
   return
 
 End Subroutine psb_z_remote_vect
+
+! Send the first n rows of v to their owners. Each received row has one
+! global index in ix and all its coefficients in the corresponding row of x.
+subroutine psb_z_remote_multivect(n,v,iv,desc_a,x,ix,info)
+  use psb_base_mod, psb_protect_name => psb_z_remote_multivect
+  implicit none
+  integer(psb_ipk_), intent(in)  :: n
+  complex(psb_dpk_),   intent(in)  :: v(:,:)
+  integer(psb_lpk_), intent(in)  :: iv(:)
+  type(psb_desc_type), intent(in) :: desc_a
+  complex(psb_dpk_),   allocatable, intent(out) :: x(:,:)
+  integer(psb_lpk_), allocatable, intent(out) :: ix(:)
+  integer(psb_ipk_), intent(out) :: info
+
+  type(psb_ctxt_type) :: ctxt
+  integer(psb_ipk_) :: err_act
+  integer(psb_mpk_) :: me, np, icomm, minfo, p, width
+  integer(psb_epk_) :: limits(4), ncols, max_rows, nrecv, i, pos
+  integer(psb_ipk_), allocatable :: owner(:)
+  integer(psb_mpk_), allocatable :: scount(:), rcount(:), sdisp(:), rdisp(:), cursor(:)
+  integer(psb_lpk_), allocatable :: send_idx(:)
+  complex(psb_dpk_), allocatable :: send_val(:), recv_val(:)
+  character(len=*), parameter :: name = 'psb_z_remote_mvect'
+  character(len=32) :: stage
+
+  info = psb_success_
+  call psb_erractionsave(err_act)
+  ctxt = desc_a%get_context()
+  call psb_info(ctxt,me,np)
+  if (me < 0 .or. np < 1) then
+    info = psb_err_context_error_
+    call psb_errpush(info,name)
+    call psb_error_handler(err_act)
+    return
+  end if
+
+  ! Check the full payload before narrowing counts and displacements to MPI
+  ! integers. All ranks must agree on the row width, including empty senders.
+  stage = 'multivector dimensions'
+  ncols = size(v,2,kind=psb_epk_)
+  max_rows = huge(0_psb_mpk_)/max(1_psb_epk_,ncols)
+  if (psb_errstatus_fatal()) then
+    info = psb_err_internal_error_
+  else if (.not. desc_a%is_ok()) then
+    info = psb_err_invalid_cd_state_
+  else if (n < 0 .or. n > size(v,1,kind=psb_epk_) .or. n > size(iv,kind=psb_epk_)) then
+    info = psb_err_invalid_mvect_size_
+  else if (ncols > huge(0_psb_mpk_) .or. n > max_rows) then
+    info = psb_err_mpi_int_ovflw_
+  else if (any(iv(1:n) < 1) .or. any(iv(1:n) > desc_a%get_global_rows())) then
+    info = psb_err_invalid_input_
+  end if
+  limits = [int(info,psb_epk_), ncols, -ncols, int(n,psb_epk_)]
+  call psb_max(ctxt,limits)
+  info = int(limits(1),psb_ipk_)
+  if (info /= psb_success_) goto 9999
+  if (limits(2) /= -limits(3)) then
+    info = psb_err_parm_differs_among_procs_
+    goto 9999
+  end if
+  if (np == 1 .or. limits(4) == 0) then
+    allocate(x(n,ncols),ix(n),stat=info)
+    if (info /= 0) info = psb_err_alloc_dealloc_
+    call psb_max(ctxt,info)
+    if (info /= psb_success_) goto 9999
+    ix(:) = iv(1:n)
+    x(:,:) = v(1:n,:)
+    call psb_erractionrestore(err_act)
+    return
+  end if
+
+  ! Owner lookup can itself be collective. Never skip it on an empty sender.
+  stage = 'fnd_owner'
+  call desc_a%indxmap%fnd_owner(iv(1:n),owner,info)
+  if (info /= psb_success_ .or. psb_errstatus_fatal() .or. .not. allocated(owner)) then
+    info = psb_err_from_subroutine_
+  else if (size(owner,kind=psb_epk_) /= n .or. any(owner < 0) .or. any(owner >= np)) then
+    info = psb_err_inconsistent_index_lists_
+  else
+    allocate(scount(0:np-1),rcount(0:np-1),sdisp(0:np-1),rdisp(0:np-1),cursor(0:np-1),stat=info)
+    if (info /= 0) info = psb_err_alloc_dealloc_
+  end if
+  call psb_max(ctxt,info)
+  if (info /= psb_success_) goto 9999
+
+  scount = 0
+  do i = 1,n
+    scount(owner(i)) = scount(owner(i)) + 1
+  end do
+  icomm = psb_get_mpi_comm(ctxt)
+  stage = 'mpi_alltoall counts'
+  call mpi_alltoall(scount,1,psb_mpi_mpk_,rcount,1,psb_mpi_mpk_,icomm,minfo)
+  if (minfo /= mpi_success) then
+    info = psb_err_from_subroutine_
+  else
+    nrecv = sum(int(rcount,psb_epk_))
+    if (nrecv > max_rows) then
+      info = psb_err_mpi_int_ovflw_
+    else
+      allocate(send_idx(n),send_val(n*ncols),recv_val(nrecv*ncols),ix(nrecv),x(nrecv,ncols),stat=info)
+      if (info /= 0) info = psb_err_alloc_dealloc_
+    end if
+  end if
+  call psb_max(ctxt,info)
+  if (info /= psb_success_) goto 9999
+
+  ! Prefix sums group arrivals by source rank. Advancing each destination's
+  ! cursor in input order keeps repeated rows in their original order.
+  sdisp(0) = 0
+  rdisp(0) = 0
+  do p = 1,np-1
+    sdisp(p) = sdisp(p-1) + scount(p-1)
+    rdisp(p) = rdisp(p-1) + rcount(p-1)
+  end do
+  cursor = sdisp
+  do i = 1,n
+    p = owner(i)
+    pos = cursor(p)
+    send_idx(pos+1) = iv(i)
+    send_val(pos*ncols+1:(pos+1)*ncols) = v(i,:)
+    cursor(p) = cursor(p) + 1
+  end do
+
+  stage = 'mpi_alltoallv row indices'
+  call mpi_alltoallv(send_idx,scount,sdisp,psb_mpi_lpk_,ix,rcount,rdisp,psb_mpi_lpk_,icomm,minfo)
+  if (minfo /= mpi_success) info = psb_err_from_subroutine_
+  call psb_max(ctxt,info)
+  if (info /= psb_success_) goto 9999
+
+  ! Reuse the row layout in units of scalar coefficients for one exchange.
+  width = int(ncols,psb_mpk_)
+  scount = scount*width
+  sdisp = sdisp*width
+  rcount = rcount*width
+  rdisp = rdisp*width
+  stage = 'mpi_alltoallv coefficients'
+  call mpi_alltoallv(send_val,scount,sdisp,psb_mpi_c_dpk_,recv_val,rcount,rdisp,psb_mpi_c_dpk_,icomm,minfo)
+  if (minfo /= mpi_success) info = psb_err_from_subroutine_
+  call psb_max(ctxt,info)
+  if (info /= psb_success_) goto 9999
+  do i = 1,nrecv
+    x(i,:) = recv_val((i-1)*ncols+1:i*ncols)
+  end do
+
+  call psb_erractionrestore(err_act)
+  return
+
+9999 call psb_errpush(info,name,a_err=stage,i_err=[itwo])
+  call psb_error_handler(ctxt,err_act)
+end subroutine psb_z_remote_multivect
