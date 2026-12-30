@@ -334,7 +334,7 @@ program pdgenmv
   call psb_barrier(ctxt)
   t1 = psb_wtime()
   do i=1,ntests 
-    call psb_spmm(sone,a,xv,szero,bv,desc_a,info)
+    call psb_spmm(done,a,xv,dzero,bv,desc_a,info)
   end do
   call psb_barrier(ctxt)
   t2 = psb_wtime() - t1
@@ -352,7 +352,7 @@ program pdgenmv
   call psb_barrier(ctxt)
   gt1 = psb_wtime()
   do i=1,ntests*ngpu
-    call psb_spmm(sone,acuda,xg,szero,bg,desc_acuda,info)
+    call psb_spmm(done,acuda,xg,dzero,bg,desc_acuda,info)
      ! For timing purposes we need to make sure all threads
     ! in the device are done. 
     if ((info /= 0).or.(psb_get_errstatus()/=0)) then 
@@ -381,7 +381,7 @@ program pdgenmv
   call psb_barrier(ctxt)
   ot1 = psb_wtime()
   do i=1,ntests*ngpu
-    call psb_spmm(sone,aoacc,xo,szero,bo,desc_aoacc,info)
+    call psb_spmm(done,aoacc,xo,dzero,bo,desc_aoacc,info)
      ! For timing purposes we need to make sure all threads
     ! in the device are done. 
     if ((info /= 0).or.(psb_get_errstatus()/=0)) then 
