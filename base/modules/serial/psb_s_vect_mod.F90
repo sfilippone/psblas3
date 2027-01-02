@@ -979,6 +979,7 @@ module psb_s_multivect_mod
       integer(psb_lpk_), allocatable :: rmidx(:)
       real(psb_spk_), allocatable :: rmtv(:, :)
   contains
+    procedure, pass(x) :: trsm => s_mvect_trsm
     procedure, pass(x) :: qr_factor_local => s_mvect_qr_factor_local
     procedure, pass(x) :: get_nrows => s_mvect_get_nrows
     procedure, pass(x) :: get_ncols => s_mvect_get_ncols
@@ -1101,6 +1102,13 @@ module psb_s_multivect_mod
   end type psb_s_multivect_type
 
   interface
+    module subroutine s_mvect_trsm(x, nr, t, info)
+      class(psb_s_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: nr
+      real(psb_spk_), contiguous, target, intent(in) :: t(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
     module subroutine s_mvect_qr_factor_local(x, rows, factor, tau, r, info)
       class(psb_s_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in) :: rows(:)

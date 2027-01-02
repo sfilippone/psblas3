@@ -1,5 +1,5 @@
 ! Benchmark the double-precision distributed thin QR.
-! Standard input on rank zero: global_rows columns repetitions [CPU|GPU].
+! Standard input on rank zero: global_rows columns repetitions [CPU|GPU [TSQR|CHOLESKY [k [s]]]].
 program d_allreduceqr
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use psb_base_mod
@@ -21,19 +21,19 @@ program d_allreduceqr
   type(psb_i_vect_cuda), target :: gpu_index
   type(psb_d_multivect_cuda), target :: gpu_panel
 #endif
-  character(len=32) :: fmt
+  character(len=32) :: fmt, method
   integer(psb_mpk_) :: iam, np
-  integer(psb_ipk_) :: n, repetitions, nr, nth, i, j, rep, info
+  integer(psb_ipk_) :: n, repetitions, nr, nth, i, j, rep, info, k
   integer(psb_epk_) :: matrix_bytes, desc_bytes, tasks
   integer(psb_lpk_) :: m, block, remainder
   integer(psb_lpk_), allocatable :: rows(:)
   real(psb_dpk_), allocatable :: original(:,:), r(:,:), root_r(:,:), gram(:,:), col_norms(:)
-  real(psb_dpk_) :: input_norm
+  real(psb_dpk_) :: input_norm, s
   real(psb_dpk_) :: t0, setup_time, elapsed, total_time, min_time, max_time, position
   real(psb_dpk_) :: warmup_time, reset_time, validation_time
   real(psb_dpk_) :: reconstruction, orthogonality, triangularity, agreement, tol, qr_flops
   real(psb_dpk_) :: errors(4)
-  logical :: passed, use_gpu
+  logical :: passed, use_gpu, has_shift, shifted_once
   real(psb_dpk_), parameter :: pi = acos(-1.0_psb_dpk_)
 
   call psb_init(ctxt)
@@ -48,13 +48,14 @@ program d_allreduceqr
 !$omp end parallel
   call get_parms()
   use_gpu = (fmt == 'GPU')
+  shifted_once = (method == 'CHOLESKY' .and. k == 1 .and. s > dzero)
   if (use_gpu) then
 #if defined(PSB_HAVE_CUDA)
     if (m < np) call check(psb_err_invalid_input_, 'GPU QR requires at least one row per rank')
     if (psb_cuda_getDeviceCount() < 1) call check(psb_err_invalid_input_, 'no CUDA device available')
     call psb_cuda_init(ctxt)
-    if (np > 1 .and. .not. psb_cuda_get_dev_comm()) &
-      call check(psb_err_invalid_input_, 'distributed GPU QR requires CUDA-aware MPI')
+    if (method == 'TSQR' .and. np > 1 .and. .not. psb_cuda_get_dev_comm()) &
+      call check(psb_err_invalid_input_, 'distributed GPU TSQR requires CUDA-aware MPI')
     imold => gpu_index
     mvmold => gpu_panel
 #else
@@ -122,7 +123,7 @@ program d_allreduceqr
   r = dzero
   call psb_barrier(ctxt)
   t0 = psb_wtime()
-  call psb_geqr(x,r,desc,info)
+  call factor()
 #if defined(PSB_HAVE_CUDA)
   if (use_gpu) call psb_cuda_DeviceSync()
 #endif
@@ -151,7 +152,7 @@ program d_allreduceqr
 
     call psb_barrier(ctxt)
     t0 = psb_wtime()
-    call psb_geqr(x,r,desc,info)
+    call factor()
 #if defined(PSB_HAVE_CUDA)
     if (use_gpu) call psb_cuda_DeviceSync()
 #endif
@@ -180,6 +181,15 @@ program d_allreduceqr
     qr_flops = 4*real(n,psb_dpk_)**2*(real(m,psb_dpk_)-real(n,psb_dpk_)/3)
     write(psb_out_unit,'(a)') 'Double-precision AllReduce QR'
     write(psb_out_unit,'("Format                      : ",a)') trim(fmt)
+    write(psb_out_unit,'("QR method                   : ",a)') trim(method)
+    if (method == 'CHOLESKY') then
+      write(psb_out_unit,'("Cholesky QR passes          : ",i12)') k
+      if (k == 3 .and. .not. has_shift) then
+        write(psb_out_unit,'(a)') 'First-pass shift            : automatic'
+      else
+        write(psb_out_unit,'("First-pass shift            : ",es12.5)') s
+      end if
+    end if
     write(psb_out_unit,'("Number of processes         : ",i12)') np
     write(psb_out_unit,'("Number of threads on root   : ",i12)') nth
     write(psb_out_unit,'("Total number of tasks       : ",i12)') tasks
@@ -198,7 +208,11 @@ program d_allreduceqr
     if (total_time > dzero) &
       write(psb_out_unit,'("Effective thin-QR MFLOP/s   : ",es12.5)') (qr_flops*repetitions/total_time)/1.0e6_psb_dpk_
     write(psb_out_unit,'("Max relative reconstruction : ",es12.5)') errors(1)
-    write(psb_out_unit,'("Max orthogonality error     : ",es12.5)') errors(2)
+    if (shifted_once) then
+      write(psb_out_unit,'("Max shifted Gram error      : ",es12.5)') errors(2)
+    else
+      write(psb_out_unit,'("Max orthogonality error     : ",es12.5)') errors(2)
+    end if
     write(psb_out_unit,'("Max relative lower R entry  : ",es12.5)') errors(3)
     write(psb_out_unit,'("Max relative R disagreement : ",es12.5)') errors(4)
     write(psb_out_unit,'("Accuracy tolerance          : ",es12.5)') tol
@@ -221,29 +235,45 @@ program d_allreduceqr
 
 contains
   subroutine get_parms()
-    integer :: status
-    character(len=512) :: line
+    integer :: status, comment
+    character(len=512) :: line, k_arg, s_arg
 
     if (iam == psb_root_) then
       m = 0
       n = 0
       repetitions = 0
       fmt = 'CPU'
-      ! Read one record so a legacy three-field input needs no extra line.
+      method = 'TSQR'
+      k = 2
+      s = dzero
+      k_arg = ''
+      s_arg = ''
+      ! A list-directed terminator preserves defaults for missing fields.
       read(psb_inp_unit,'(a)',iostat=status) line
       if (status == 0) then
-        read(line,*,iostat=status) m, n, repetitions, fmt
-        if (is_iostat_end(status)) then
-          ! A read that encounters EOF can leave its input variables undefined.
-          fmt = 'CPU'
-          read(line,*,iostat=status) m, n, repetitions
-        end if
+        comment = scan(line,'!#')
+        if (comment > 0) line(comment:) = ' '
+        line = trim(line)//' /'
+        read(line,*,iostat=status) m, n, repetitions, fmt, method, k_arg, s_arg
       end if
       if (status /= 0) &
-        call check(psb_err_invalid_input_, 'expected global_rows columns repetitions [CPU|GPU]')
+        call check(psb_err_invalid_input_, 'expected global_rows columns repetitions [CPU|GPU [TSQR|CHOLESKY [k [s]]]]')
       fmt = psb_toupper(fmt)
+      method = psb_toupper(method)
       if (fmt /= 'CPU' .and. fmt /= 'GPU') &
         call check(psb_err_invalid_input_, 'format must be CPU or GPU')
+      if (method /= 'TSQR' .and. method /= 'CHOLESKY') &
+        call check(psb_err_invalid_input_, 'method must be TSQR or CHOLESKY')
+      has_shift = (s_arg /= '')
+      if (method == 'TSQR' .and. (k_arg /= '' .or. has_shift)) &
+        call check(psb_err_invalid_input_, 'k and s apply only to CHOLESKY')
+      if (k_arg /= '') read(k_arg,*,iostat=status) k
+      if (status /= 0) call check(psb_err_invalid_input_, 'invalid k')
+      if (k < 1) call check(psb_err_invalid_input_, 'require k >= 1')
+      if (has_shift) read(s_arg,*,iostat=status) s
+      if (status /= 0) call check(psb_err_invalid_input_, 'invalid s')
+      if (.not. ieee_is_finite(s)) call check(psb_err_invalid_input_, 'require finite s')
+      if (s < dzero) call check(psb_err_invalid_input_, 'require s >= 0')
       if (n < 1 .or. m < n .or. repetitions < 1) &
         call check(psb_err_invalid_input_, 'require rows >= columns >= 1 and repetitions >= 1')
       if (n > huge(0_psb_mpk_)/n) &
@@ -253,7 +283,21 @@ contains
     call psb_bcast(ctxt,n)
     call psb_bcast(ctxt,repetitions)
     call psb_bcast(ctxt,fmt)
+    call psb_bcast(ctxt,method)
+    call psb_bcast(ctxt,k)
+    call psb_bcast(ctxt,has_shift)
+    call psb_bcast(ctxt,s)
   end subroutine get_parms
+
+  subroutine factor()
+    if (method == 'TSQR') then
+      call psb_geqr(x,r,desc,info)
+    else if (has_shift) then
+      call psb_gecholeskyqr(x,r,desc,info,k,s)
+    else
+      call psb_gecholeskyqr(x,r,desc,info,k)
+    end if
+  end subroutine factor
 
   subroutine validate()
     real(psb_dpk_) :: rscale
@@ -273,6 +317,15 @@ contains
     do col = 1, n
       gram(col,col) = gram(col,col) - done
     end do
+    if (shifted_once) then
+      ! A single shifted pass satisfies R^T (Q^T Q - I) R + s I = 0.
+      rscale = max(maxval(abs(r)),tiny(done))
+      root_r = r/rscale
+      gram = matmul(transpose(root_r),matmul(gram,root_r))
+      do col = 1, n
+        gram(col,col) = gram(col,col) + s/rscale/rscale
+      end do
+    end if
     orthogonality = norm2(norm2(gram,dim=1))/sqrt(real(n,psb_dpk_))
 
     root_r = r

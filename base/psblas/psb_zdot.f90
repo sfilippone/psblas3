@@ -471,22 +471,25 @@ subroutine psb_zdot_mvect(x, y, xty, desc_a, info, global)
     goto 9999
   end if
 
-  nr = desc_a%get_local_rows() 
+  nr = desc_a%get_local_rows()
+  ! Only the root contributes a replicated block, also for deferred sums.
+  if (desc_a%is_repl() .and. me /= psb_root_) nr = 0
   if(nr > 0) then
     call x%dot(nr, y, xty, info)
     if(info /= psb_success_) then
       info = psb_err_from_subroutine_
-      ch_err = 'psb_d_base_vect_dot_mm'
+      ch_err = 'psb_z_base_vect_dot_mm'
       call psb_errpush(info, name, a_err = ch_err)
       goto 9999
     end if
     
     ! Adjust dot_local because overlapped elements are computed more than once
     ! Note: the correction is performed using multiple zger, maybe is not optimal...
-    ovrlap_size = size(desc_a%ovrlap_elem, 1)
+    ovrlap_size = 0
+    if (allocated(desc_a%ovrlap_elem) .and. .not. desc_a%is_repl()) ovrlap_size = size(desc_a%ovrlap_elem, 1)
     if(ovrlap_size > 0) then
-      ! if(x%is_dev()) call x%sync()
-      ! if(y%is_dev()) call y%sync()
+      if (x%v%is_dev()) call x%sync()
+      if (y%v%is_dev()) call y%sync()
 
       outm = x%get_ncols()
       outn = y%get_ncols()
@@ -645,21 +648,24 @@ subroutine psb_zdot_mvect_vect(x, y, xty, desc_a, info, global)
     goto 9999
   end if
 
-  nr = desc_a%get_local_rows() 
+  nr = desc_a%get_local_rows()
+  ! Only the root contributes a replicated block, also for deferred sums.
+  if (desc_a%is_repl() .and. me /= psb_root_) nr = 0
   if(nr > 0) then
     call x%dot(nr, y, xty, info)
     if(info /= psb_success_) then
       info = psb_err_from_subroutine_
-      ch_err = 'psb_d_base_vect_dot_mm'
+      ch_err = 'psb_z_base_vect_dot_mm'
       call psb_errpush(info, name, a_err = ch_err)
       goto 9999
     end if
     
     ! Adjust dot_local because overlapped elements are computed more than once
-    ovrlap_size = size(desc_a%ovrlap_elem, 1)
+    ovrlap_size = 0
+    if (allocated(desc_a%ovrlap_elem) .and. .not. desc_a%is_repl()) ovrlap_size = size(desc_a%ovrlap_elem, 1)
     if(ovrlap_size > 0) then
-      ! if(x%is_dev()) call x%sync()
-      ! if(y%is_dev()) call y%sync()
+      if (x%v%is_dev()) call x%sync()
+      if (y%v%is_dev()) call y%sync()
 
       outm = x%get_ncols()
       allocate(ovrlap_xval(outm))

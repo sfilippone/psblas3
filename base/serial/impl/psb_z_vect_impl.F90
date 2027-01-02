@@ -1144,6 +1144,19 @@ submodule (psb_z_multivect_mod) psb_z_multivect_impl
   use psb_realloc_mod
   use psb_z_vect_mod
 contains
+  module procedure z_mvect_trsm
+    integer(psb_ipk_) :: n
+
+    info = psb_err_invalid_mvect_state_
+    if (.not. allocated(x%v)) return
+    n = x%get_ncols()
+    info = psb_err_invalid_mvect_size_
+    if (nr < 0 .or. nr > x%get_nrows() .or. x%get_nrows() > huge(0_psb_mpk_) .or. &
+        n > huge(0_psb_mpk_) .or. size(t,1,kind=psb_ipk_) /= n .or. size(t,2,kind=psb_ipk_) /= n) return
+    info = psb_success_
+    if (nr > 0 .and. n > 0) call x%v%trsm(nr, t, info)
+  end procedure
+
   module procedure z_mvect_qr_factor_local
     use psb_error_mod, only : psb_get_errstatus
     if (.not. x%v%is_host()) then

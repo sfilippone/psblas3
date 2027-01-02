@@ -60,6 +60,20 @@ module psb_d_psblas_mod
     end subroutine
   end interface
 
+  interface psb_gecholeskyqr
+    ! k passes (default 2). A shift applies to the first Gram matrix only.
+    ! With k=3 and no explicit s, use the shiftedCholeskyQR3 shift.
+    subroutine psb_d_choleskyqr(x, r, desc, info, k, s)
+      import :: psb_d_multivect_type, psb_desc_type, psb_dpk_, psb_ipk_
+      type(psb_d_multivect_type), intent(inout) :: x
+      real(psb_dpk_), intent(inout) :: r(:,:)
+      type(psb_desc_type), intent(in) :: desc
+      integer(psb_ipk_), intent(out) :: info
+      integer(psb_ipk_), optional, intent(in) :: k
+      real(psb_dpk_), optional, intent(in) :: s
+    end subroutine
+  end interface
+
   interface psb_gedot
     function psb_ddot_vect(x, y, desc_a,info, global) result(res)
       import :: psb_d_vect_type, psb_desc_type, psb_dpk_, psb_ipk_

@@ -244,6 +244,17 @@ is a rank one array.
 
 \fortinline| call psb_gedots(res, x, y, desc_a, info)|
 
+For multivector objects, the following overload computes the full Gram
+matrix $G=X^H Y$. Its dimensions are the number of columns of $X$ by
+the number of columns of $Y$.
+
+\fortinline| call psb_gedots(x, y, g, desc_a, info [,global])|
+
+The default is to return $G$ on every process. With
+\fortinline|global=.false.| the result is the local contribution to
+the sum. Shared rows are weighted by the reciprocal of their multiplicity.
+For replicated data only the root contributes to the sum.
+
 \begin{table}[h]
 \begin{center}
 \begin{tabular}{ll}
@@ -296,6 +307,47 @@ Type: {\bf required} \\
 Intent: {\bf out}.\\
 An integer value; 0 means no error has been detected.
 \end{description}
+
+\clearpage\subsection{psb\_gecholeskyqr --- Distributed Cholesky QR}
+
+\fortinline| call psb_gecholeskyqr(x, r, desc, info [,k] [,s])|
+
+This collective routine computes a thin QR factorization of an assembled
+$m\times n$ multivector $X$ with full column rank. It supports single
+and double precision, real and complex arithmetic, and requires LAPACK.
+The multivector keeps its storage format, including CUDA storage.
+
+\begin{description}
+\item[x] On entry, the distributed multivector $X$. On successful
+return, it contains $Q$ such that $X=QR$.
+\item[r] A dense array of the same arithmetic type as $X$, with at
+least $n$ rows and $n$ columns. On success its leading $n\times n$
+block contains the upper triangular factor $R$ on every process.
+\item[desc] The assembled communication descriptor for $X$.
+\item[info] Zero on success. A nonzero value indicates an error,
+including a failed Cholesky factorization or a numerically singular
+final factor. A failure during a later pass can leave $x$ partially
+transformed.
+\item[k] Optional positive integer giving the number of passes.
+The default is two.
+\item[s] Optional finite, nonnegative real shift in the precision of
+$X$. An explicit value, including zero, overrides the default.
+All processes must use the same settings.
+\end{description}
+
+Each pass forms $G=Q^H Q$, starting with $Q=X$. The root factors
+$G+sI=T^H T$ on the first pass and $G=T^H T$ on subsequent passes.
+Each process solves $Q_{\rm new}T=Q$ and updates $R\leftarrow TR$,
+starting with $R=I$. A single pass with $s>0$ gives
+$R^H R=X^H X+sI$, so the columns of $Q$ need not be orthonormal.
+
+The default shift is zero except when $k=3$. In that case the routine
+uses~\cite[Algorithm~4.2]{Fukaya},
+\[
+  s=11\bigl(mn+n(n+1)\bigr)u\,\lambda_{\max}(X^H X),
+\]
+where $u$ is half the machine epsilon. The largest eigenvalue comes
+from the first Gram matrix and equals $\|X\|_2^2$ in exact arithmetic.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %

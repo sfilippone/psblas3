@@ -409,6 +409,10 @@ set(PSB_base_source_files
   psblas/psb_dgeqr.f90
   psblas/psb_cgeqr.f90
   psblas/psb_zgeqr.f90
+  psblas/psb_s_choleskyqr.F90
+  psblas/psb_d_choleskyqr.F90
+  psblas/psb_c_choleskyqr.F90
+  psblas/psb_z_choleskyqr.F90
   psblas/psb_ddot.f90
   psblas/psb_camax.f90
   psblas/psb_cdiv_vect.f90

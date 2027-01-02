@@ -42,6 +42,13 @@ module psb_base_vectordev_mod
   end type multivec_dev_parms
 
   interface
+    function trsmMultiVecDevice(input, nr, n, elementType, t) result(status) bind(c, name='trsmMultiVecDevice')
+      import :: c_ptr, c_int
+      type(c_ptr), value :: input, t
+      integer(c_int), value :: nr, n, elementType
+      integer(c_int) :: status
+    end function
+
     function qrMultiVecDevice(input, output, rows, rowCount, n, localRows, elementType, replicated, comm, root, r, &
         leftRows) &
         result(status) bind(c, name='qrMultiVecDevice')

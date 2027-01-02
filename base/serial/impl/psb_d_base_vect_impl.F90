@@ -4146,6 +4146,19 @@ contains
     if(n > 0) x%combuf(dst : dst+n-1) = x%combuf(src : src+n-1)
   end subroutine d_base_mlv_comm_buf_copy
 
+  module procedure d_base_mlv_trsm
+    integer(psb_mpk_) :: n
+    external :: dtrsm
+
+    ! Solve X T = B in place on the active rows, retaining the storage stride.
+    info = psb_success_
+    n = size(t,1,kind=psb_mpk_)
+    if (nr == 0 .or. n == 0) return
+    if (x%is_dev()) call x%sync()
+    call dtrsm('R', 'U', 'N', 'N', int(nr,psb_mpk_), n, done, t, n, x%v, size(x%v,1,kind=psb_mpk_))
+    call x%set_host()
+  end procedure
+
   module procedure d_base_mlv_qr_factor_local
     ! Pad a short or empty local block with zero rows to give each rank a square R.
     factor = dzero

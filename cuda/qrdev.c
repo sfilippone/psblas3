@@ -17,6 +17,7 @@ struct qr_ops {
   cusolverStatus_t (*form)(cusolverDnHandle_t, int, int, void *, void *, void *, int, int *);
   cublasStatus_t (*merge)(cublasHandle_t, int, void *, void *, int *);
   cublasStatus_t (*multiply)(cublasHandle_t, int, int, const void *, const void *, void *);
+  cublasStatus_t (*trsm)(cublasHandle_t, int, int, const void *, void *, int);
   void (*gather)(spgpuHandle_t, void *, int, const int *, const void *);
   void (*scatter)(spgpuHandle_t, void *, int, const int *, const void *);
 };
@@ -39,17 +40,50 @@ static cublasStatus_t P##_multiply(cublasHandle_t h, int m, int n, const void *a
   const T one = ONE, zero = ZERO; \
   return cublas##P##gemm(h,CUBLAS_OP_N,CUBLAS_OP_N,m,n,n,&one,a,m,b,n,&zero,c,m); \
 } \
+static cublasStatus_t P##_trsm(cublasHandle_t h, int m, int n, const void *t, void *x, int ldx) \
+{ \
+  const T one = ONE; \
+  return cublas##P##trsm(h,CUBLAS_SIDE_RIGHT,CUBLAS_FILL_MODE_UPPER,CUBLAS_OP_N, \
+                         CUBLAS_DIAG_NON_UNIT,m,n,&one,t,n,x,ldx); \
+} \
 static void P##_gather(spgpuHandle_t h, void *y, int n, const int *i, const void *x) \
 { spgpu##P##gath(h,y,n,i,1,x); } \
 static void P##_scatter(spgpuHandle_t h, void *y, int n, const int *i, const void *x) \
 { spgpu##P##scat(h,y,n,x,i,1,ZERO); } \
 static const struct qr_ops P##_ops = {sizeof(T), P##_factor_size, P##_factor, P##_form_size, P##_form, \
-                                     P##_merge, P##_multiply, P##_gather, P##_scatter};
+                                     P##_merge, P##_multiply, P##_trsm, P##_gather, P##_scatter};
 
 QR_OPS(S, float, orgqr, 1.0f, 0.0f)
 QR_OPS(D, double, orgqr, 1.0, 0.0)
 QR_OPS(C, cuComplex, ungqr, make_cuComplex(1,0), make_cuComplex(0,0))
 QR_OPS(Z, cuDoubleComplex, ungqr, make_cuDoubleComplex(1,0), make_cuDoubleComplex(0,0))
+
+static const struct qr_ops *const ops[] = {NULL, &S_ops, &D_ops, &C_ops, &Z_ops};
+
+/* Cholesky QR only transfers the small triangular factor to the device. */
+int trsmMultiVecDevice(void *input, int nr, int n, int element_type, const void *host_t)
+{
+  struct MultiVectDevice *x = input;
+  cudaStream_t stream;
+  void *t = NULL;
+  int status = SPGPU_SUCCESS;
+
+  if (!x || !host_t || nr < 0 || nr > x->size_ || n < 1 || n > x->count_ || n > INT_MAX/n ||
+      element_type < SPGPU_TYPE_FLOAT || element_type > SPGPU_TYPE_COMPLEX_DOUBLE)
+    return SPGPU_UNSPECIFIED;
+  if (nr == 0) return SPGPU_SUCCESS;
+
+  cublasHandle_t blas = psb_cudaGetCublasHandle();
+  if (!blas || cublasGetStream(blas,&stream) != CUBLAS_STATUS_SUCCESS) return SPGPU_UNSPECIFIED;
+  size_t bytes = (size_t)n*n*ops[element_type]->size;
+  if (cudaMalloc(&t,bytes) != cudaSuccess) return SPGPU_OUTOFMEMORY;
+  if (cudaMemcpyAsync(t,host_t,bytes,cudaMemcpyHostToDevice,stream) != cudaSuccess ||
+      ops[element_type]->trsm(blas,nr,n,t,x->v_,x->pitch_) != CUBLAS_STATUS_SUCCESS ||
+      cudaStreamSynchronize(stream) != cudaSuccess)
+    status = SPGPU_UNSPECIFIED;
+  cudaFree(t);
+  return status;
+}
 
 struct qr_work {
   const struct qr_ops *ops;
@@ -140,7 +174,6 @@ int qrMultiVecDevice(void *input, void *output, const int *rows, int nr, int n, 
                      int element_type, int replicated, int fcomm, int root, void *host_r,
                      const int *left_rows)
 {
-  const struct qr_ops *const ops[] = {NULL, &S_ops, &D_ops, &C_ops, &Z_ops};
   const struct MultiVectDevice *x = input;
   struct MultiVectDevice *q = output;
   struct qr_work w = {0};

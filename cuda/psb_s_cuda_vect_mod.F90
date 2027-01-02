@@ -1557,7 +1557,7 @@ module psb_s_cuda_multivect_mod
   use psb_i_cuda_vect_mod
   use psb_i_vectordev_mod
   use psb_s_vectordev_mod
-  use psb_base_vectordev_mod, only : qrMultiVecDevice
+  use psb_base_vectordev_mod, only : qrMultiVecDevice, trsmMultiVecDevice
   use psb_i_base_vect_mod, only : psb_i_base_vect_type
 
   integer(psb_ipk_), parameter, private :: is_host = -1
@@ -1619,6 +1619,7 @@ module psb_s_cuda_multivect_mod
     !
     procedure, pass(x) :: set_scal  => s_cuda_multi_set_scal
     procedure, pass(x) :: set_vect  => s_cuda_multi_set_vect
+    procedure, pass(x) :: trsm => s_cuda_mvect_trsm
     procedure, nopass :: has_device_qr => s_cuda_has_device_qr
     procedure, pass(x) :: device_qr => s_cuda_device_qr
 
@@ -2709,6 +2710,25 @@ contains
     call x%psb_s_base_multivect_type%set_vect(val)
     call x%set_host()
   end subroutine s_cuda_multi_set_vect
+
+  subroutine s_cuda_mvect_trsm(x, nr, t, info)
+    class(psb_s_multivect_cuda), intent(inout) :: x
+    integer(psb_ipk_), intent(in) :: nr
+    real(psb_spk_), contiguous, target, intent(in) :: t(:,:)
+    integer(psb_ipk_), intent(out) :: info
+    integer(c_int) :: status
+
+    info = psb_success_
+    if (nr == 0 .or. size(t,1) == 0) return
+    if (x%is_host()) then
+      call x%sync()
+      info = psb_err_internal_error_
+      if (.not. x%is_sync()) return
+    end if
+    status = trsmMultiVecDevice(x%deviceVect, int(nr,c_int), size(t,1,kind=c_int), spgpu_type_float, c_loc(t))
+    info = s_cuda_qr_info(status)
+    if (info == psb_success_) call x%set_dev()
+  end subroutine
 
   logical function s_cuda_has_device_qr() result(res)
     res = .true.

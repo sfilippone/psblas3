@@ -1657,6 +1657,7 @@ module psb_z_base_multivect_mod
     integer(psb_ipk_), allocatable  :: iv(:)
 
   contains
+    procedure, pass(x) :: trsm => z_base_mlv_trsm
     procedure, pass(x) :: qr_factor_local => z_base_mlv_qr_factor_local
     procedure, nopass :: has_device_qr => z_base_mlv_has_device_qr
     procedure, pass(x) :: device_qr => z_base_mlv_device_qr
@@ -1845,6 +1846,13 @@ module psb_z_base_multivect_mod
   end type psb_z_base_multivect_type
 
   interface
+    module subroutine z_base_mlv_trsm(x, nr, t, info)
+      class(psb_z_base_multivect_type), intent(inout) :: x
+      integer(psb_ipk_), intent(in) :: nr
+      complex(psb_dpk_), contiguous, target, intent(in) :: t(:,:)
+      integer(psb_ipk_), intent(out) :: info
+    end subroutine
+
     module subroutine z_base_mlv_qr_factor_local(x, rows, factor, tau, r, info)
       class(psb_z_base_multivect_type), intent(inout) :: x
       integer(psb_ipk_), intent(in) :: rows(:)
